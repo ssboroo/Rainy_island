@@ -9,6 +9,7 @@ import {
   RAINY_PROFILE,
   RAINY_PROJECTS,
   filterProjectsByDistrict,
+  getAllPortfolioProjects,
   getDistrictById,
   getProjectByCreationId,
   getProjectById,
@@ -84,6 +85,9 @@ export function createPortfolioUIController({
   dialogEl,
   navRootEl,
   onFlyToPoint,
+  onEnterBuilding,
+  onNavAction,
+  onProjectVisited,
   onRecenter,
   onNotify,
   onDialogOpen,
@@ -143,6 +147,8 @@ export function createPortfolioUIController({
       "cam-pan-label": "pan",
       "cam-orbit-label": "orbit",
       "cam-walk-label": "walk",
+      "cam-horse-label": "horseRide",
+      "cam-photo-label": "navPhoto",
       "recenter-label": "recenter",
       "avatar-label": "character",
       "add-btn": "addCreation",
@@ -165,6 +171,8 @@ export function createPortfolioUIController({
     activeView = view;
     if (view === "project" && opts.projectId) {
       activeProjectId = opts.projectId;
+      const proj = getProjectById(opts.projectId);
+      if (proj) onProjectVisited?.(proj);
     }
     if (view === "works") {
       if (opts.filter) activeFilter = opts.filter;
@@ -179,6 +187,7 @@ export function createPortfolioUIController({
   function flyToProject(project) {
     if (!project) return;
     closeDialog();
+    onProjectVisited?.(project);
     onFlyToPoint?.(project.x, project.z, 1.55);
     onNotify?.(`${project.title} · ${project.stationName[locale]}`);
   }
@@ -250,8 +259,9 @@ export function createPortfolioUIController({
   }
 
   function renderWorksView() {
+    const allProjects = getAllPortfolioProjects();
     const districtTabsHtml = RAINY_DISTRICTS.map((d) => {
-      const count = RAINY_PROJECTS.filter((p) => p.district === d.id).length;
+      const count = allProjects.filter((p) => p.district === d.id).length;
       const isAct = activeFilter === d.id;
       return `
         <button type="button" role="tab" aria-selected="${isAct}" class="folio-filter-btn ${isAct ? "is-active" : ""}" data-folio-filter="${escapeHtml(d.id)}">
@@ -265,7 +275,7 @@ export function createPortfolioUIController({
       <div class="folio-filter-bar">
         <div class="folio-filter-tabs" role="tablist" aria-label="${escapeHtml(t("catalogTitle"))}">
           <button type="button" role="tab" aria-selected="${activeFilter === "all"}" class="folio-filter-btn ${activeFilter === "all" ? "is-active" : ""}" data-folio-filter="all">
-            ${escapeHtml(t("all"))} <span class="tabular-nums">(${RAINY_PROJECTS.length})</span>
+            ${escapeHtml(t("all"))} <span class="tabular-nums">(${allProjects.length})</span>
           </button>
           ${districtTabsHtml}
         </div>
@@ -288,14 +298,15 @@ export function createPortfolioUIController({
   }
 
   function renderProjectView() {
-    const project = getProjectById(activeProjectId) || RAINY_PROJECTS[0];
-    const idx = project.index;
-    const prevProj = RAINY_PROJECTS[(idx - 1 + RAINY_PROJECTS.length) % RAINY_PROJECTS.length];
-    const nextProj = RAINY_PROJECTS[(idx + 1) % RAINY_PROJECTS.length];
+    const allProjects = getAllPortfolioProjects();
+    const project = getProjectById(activeProjectId) || allProjects[0];
+    const listIdx = Math.max(0, allProjects.findIndex((p) => p.id === project.id));
+    const prevProj = allProjects[(listIdx - 1 + allProjects.length) % allProjects.length];
+    const nextProj = allProjects[(listIdx + 1) % allProjects.length];
     const pubUrl = safePublicUrl(project.website);
     const district = getDistrictById(project.district);
     const archLabel = RAINY_ARCH_LABELS[project.archStyle]?.[locale] || "";
-    const stationNum = String(idx + 1).padStart(2, "0");
+    const stationNum = String(listIdx + 1).padStart(2, "0");
 
     const featuresHtml = project.features[locale]
       .map(
@@ -314,7 +325,7 @@ export function createPortfolioUIController({
           <div class="project-hero-emblem">${getEmblemSvg(project.emblem)}</div>
           <div>
             <div class="project-hero-kicker">
-              <span class="tabular-nums">${stationNum} / ${RAINY_PROJECTS.length}</span>
+              <span class="tabular-nums">${stationNum} / ${allProjects.length}</span>
               <span aria-hidden="true">·</span>
               <span>${escapeHtml(district.name[locale])}</span>
               <span aria-hidden="true">·</span>
@@ -348,7 +359,10 @@ export function createPortfolioUIController({
               ? `<a class="folio-btn folio-btn-accent" href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openSite"))} ↗</a>`
               : ""
           }
-          <button type="button" class="folio-btn folio-btn-primary" data-folio-action="fly-project" data-project-id="${escapeHtml(project.id)}">
+          <button type="button" class="folio-btn folio-btn-primary" data-folio-action="enter-building" data-creation-id="${escapeHtml(project.creationId)}" data-project-id="${escapeHtml(project.id)}">
+            ${escapeHtml(t("enterBuilding"))}
+          </button>
+          <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-project" data-project-id="${escapeHtml(project.id)}">
             ${escapeHtml(t("visitStation"))}
           </button>
           <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="open-works">
@@ -369,8 +383,9 @@ export function createPortfolioUIController({
   }
 
   function renderAboutView() {
+    const allProjects = getAllPortfolioProjects();
     const districtsHtml = RAINY_DISTRICTS.map((d) => {
-      const count = RAINY_PROJECTS.filter((p) => p.district === d.id).length;
+      const count = allProjects.filter((p) => p.district === d.id).length;
       return `
         <button type="button" class="empire-district-card" data-folio-action="open-district" data-district-id="${escapeHtml(d.id)}">
           <div class="empire-district-top">
@@ -392,7 +407,7 @@ export function createPortfolioUIController({
 
         <div class="about-stats-row about-stats-four">
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">${RAINY_PROJECTS.length}</div>
+            <div class="about-stat-val tabular-nums">${allProjects.length}</div>
             <div class="about-stat-label">${escapeHtml(t("statWorks"))}</div>
           </div>
           <div class="about-stat">
@@ -456,7 +471,8 @@ export function createPortfolioUIController({
   }
 
   function renderMapDistrictRows(districtId) {
-    return RAINY_PROJECTS.filter((p) => p.district === districtId)
+    return getAllPortfolioProjects()
+      .filter((p) => p.district === districtId)
       .map((p) => {
         const archLabel = RAINY_ARCH_LABELS[p.archStyle]?.[locale] || p.stationName[locale];
         return `
@@ -475,19 +491,21 @@ export function createPortfolioUIController({
     // Map world [-100..100] onto SVG viewBox [0..380]
     const toSvg = (val) => (190 + val * 1.78).toFixed(1);
 
-    const pinsSvg = RAINY_PROJECTS.map((p) => {
-      const sx = toSvg(p.x);
-      const sy = toSvg(p.z);
-      const r = p.ring === 0 ? 8.2 : p.ring === 1 ? 7.2 : 6.4;
-      const fs = p.ring === 2 ? 6.5 : 7.5;
-      const d = getDistrictById(p.district);
-      return `
+    const pinsSvg = getAllPortfolioProjects()
+      .map((p) => {
+        const sx = toSvg(p.x);
+        const sy = toSvg(p.z);
+        const r = p.ring === 0 ? 8.2 : p.ring === 1 ? 7.2 : 6.4;
+        const fs = p.ring === 2 ? 6.5 : 7.5;
+        const d = getDistrictById(p.district);
+        return `
         <g class="map-svg-pin" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="${escapeHtml(p.title)}">
           <circle cx="${sx}" cy="${sy}" r="${r}" fill="${escapeHtml(d.accentHex)}" stroke="#fbfaf5" stroke-width="1.6" />
           <text x="${sx}" y="${(Number(sy) + 2.5).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#ffffff">${p.index + 1}</text>
         </g>
       `;
-    }).join("");
+      })
+      .join("");
 
     const districtDirHtml = RAINY_DISTRICTS.map(
       (d) => `
@@ -531,15 +549,21 @@ export function createPortfolioUIController({
               <circle cx="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" cy="${toSvg(RAINY_CAMP_COORDS.horsePasture.z)}" r="9.5" fill="#9c5432" stroke="#fbfaf5" stroke-width="2" />
               <text x="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.horsePasture.z)) + 3).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#ffffff">H</text>
             </g>
-            <!-- Central Kharkhorum Khan's Palace -->
+            <!-- Kharkhorum Silver Tree Fountain -->
+            <g class="map-svg-pin" data-folio-action="fly-silver-tree" role="button" tabindex="0" aria-label="${escapeHtml(t("mapSilverTree"))}">
+              <circle cx="${toSvg(RAINY_CAMP_COORDS.silverTree.x)}" cy="${toSvg(RAINY_CAMP_COORDS.silverTree.z)}" r="7.5" fill="#2f8f9d" stroke="#fbfaf5" stroke-width="1.8" />
+              <text x="${toSvg(RAINY_CAMP_COORDS.silverTree.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.silverTree.z)) + 2.5).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">S</text>
+            </g>
+            <!-- Central BORO ISLAND Hall -->
             <g class="map-svg-pin" data-folio-action="fly-home" role="button" tabindex="0" aria-label="${escapeHtml(t("mapCentralGer"))}">
-              <circle cx="190" cy="190" r="14" fill="#b8352a" stroke="#efb83e" stroke-width="2.4" />
-              <text x="190" y="193" text-anchor="middle" font-size="7.2" font-weight="800" fill="#ffffff">KHAN</text>
+              <circle cx="190" cy="190" r="14" fill="#9a3428" stroke="#d8a848" stroke-width="2.4" />
+              <text x="190" y="193" text-anchor="middle" font-size="7.2" font-weight="800" fill="#ffffff">BORO</text>
             </g>
             ${pinsSvg}
           </svg>
           <div class="map-landmarks-row">
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-home">${escapeHtml(t("mapCentralGer"))}</button>
+            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-silver-tree">${escapeHtml(t("mapSilverTree"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-herds">${escapeHtml(t("mapHerds"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-gate">${escapeHtml(t("mapGate"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-ovoo">${escapeHtml(t("mapOvoo"))}</button>
@@ -647,15 +671,28 @@ export function createPortfolioUIController({
       activeFilter = actionEl.getAttribute("data-district-id") || "all";
       openView("works");
     } else if (action === "open-contact") {
-      openView("contact");
+      closeDialog();
+      onNavAction?.("contact");
     } else if (action === "open-project" && projectId) {
       openView("project", { projectId });
+    } else if (action === "enter-building") {
+      const creationId = actionEl.getAttribute("data-creation-id");
+      const proj = projectId ? getProjectById(projectId) : null;
+      if (proj) onProjectVisited?.(proj);
+      closeDialog();
+      if (creationId) {
+        onEnterBuilding?.(creationId);
+      }
     } else if (action === "fly-project" && projectId) {
       const proj = getProjectById(projectId);
       if (proj) flyToProject(proj);
     } else if (action === "fly-home") {
       closeDialog();
       onFlyToPoint?.(RAINY_CAMP_COORDS.homeGer.x, RAINY_CAMP_COORDS.homeGer.z, 1.3);
+    } else if (action === "fly-silver-tree") {
+      closeDialog();
+      onFlyToPoint?.(RAINY_CAMP_COORDS.silverTree.x, RAINY_CAMP_COORDS.silverTree.z, 1.55);
+      onNotify?.(t("mapSilverTree"));
     } else if (action === "fly-gate") {
       closeDialog();
       onFlyToPoint?.(RAINY_CAMP_COORDS.imperialGate.x, RAINY_CAMP_COORDS.imperialGate.z, 1.65);
@@ -702,6 +739,11 @@ export function createPortfolioUIController({
       onRecenter?.();
       return;
     }
+    if (view === "tour" || view === "games" || view === "character" || view === "settings" || view === "contact") {
+      closeDialog();
+      onNavAction?.(view);
+      return;
+    }
     if (view) {
       openView(view);
     }
@@ -711,6 +753,9 @@ export function createPortfolioUIController({
     if (!creation?.id) return null;
     if (creation.id === RAINY_LANDMARK_IDS.homeGer) {
       return { name: t("aboutTitle"), status: t("homeGerSubtitle") };
+    }
+    if (creation.id === RAINY_LANDMARK_IDS.silverTree) {
+      return { name: t("mapSilverTree"), status: t("silverTreeSubtitle") };
     }
     if (creation.id === RAINY_LANDMARK_IDS.mailbox) {
       return { name: t("contactTitle"), status: t("mailboxSubtitle") };
@@ -749,10 +794,11 @@ export function createPortfolioUIController({
       return true;
     }
     if (creation.id === RAINY_LANDMARK_IDS.mailbox) {
-      openView("contact");
+      onNavAction?.("contact");
       return true;
     }
     if (
+      creation.id === RAINY_LANDMARK_IDS.silverTree ||
       creation.id === RAINY_LANDMARK_IDS.ovoo ||
       creation.id === RAINY_LANDMARK_IDS.hitchingPost ||
       creation.id === RAINY_LANDMARK_IDS.nineBanners ||
@@ -769,12 +815,19 @@ export function createPortfolioUIController({
     return false;
   }
 
+  function refreshIfOpen() {
+    if (dialogEl?.open && activeView) {
+      renderDialog();
+    }
+  }
+
   document.documentElement.lang = locale;
   syncChromeLabels();
 
   return {
     openView,
     closeDialog,
+    refreshIfOpen,
     setLocale,
     getLocale: () => locale,
     getLocalizedCreationHover,

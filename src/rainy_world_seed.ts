@@ -1312,11 +1312,11 @@ export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> 
   const now = Date.now();
   const creations: WorldCreation[] = [];
 
-  // 1. Central Kharkhorum Khan's Palace Complex (Их Хааны Ордон · RAINY Төв)
+  // 1. Central Hall (BORO ISLAND · Төв өргөө)
   creations.push({
     id: RAINY_LANDMARK_IDS.homeGer,
-    name: "Хархорум · Их Хааны Ордон (RAINY)",
-    description: "Central Mongolian Khan's Palace Complex representing RAINY Khanate HQ.",
+    name: "BORO ISLAND · Төв өргөө",
+    description: "13th-century Mongolian royal ger-palace inspired by historic Kharkhorum — heart of BORO ISLAND.",
     category: "building",
     scaleClass: "large",
     x: RAINY_CAMP_COORDS.homeGer.x,
@@ -1326,7 +1326,7 @@ export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> 
     behavior: {
       type: "landmark",
       facingYaw: 0,
-      activity: "Welcome to RAINY Khanate — The Great Mongolian Digital Empire",
+      activity: "Welcome to BORO ISLAND · Төв өргөө",
       statusLine: "Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ.",
     },
     integratedLevel: 2,
@@ -1403,8 +1403,8 @@ export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> 
 
   creations.push({
     id: RAINY_LANDMARK_IDS.imperialGate,
-    name: "Хархорумын Их Хаалга · Imperial South Gate",
-    description: "Grand crimson-and-gold Mongolian archway flanked by twin sentinel watchtowers at Kharkhorum's entrance.",
+    name: "BORO ISLAND · Их Хаалга",
+    description: "Monumental 13th-century Mongolian timber-and-stone entrance archway opening onto BORO ISLAND's central plaza.",
     category: "building",
     scaleClass: "medium",
     x: RAINY_CAMP_COORDS.imperialGate.x,
@@ -1414,19 +1414,40 @@ export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> 
     behavior: {
       type: "landmark",
       facingYaw: 0,
-      activity: "Kharkhorum Imperial South Entrance",
-      statusLine: "Эзэнт гүрний нийслэлийн Их хаалга",
+      activity: "BORO ISLAND Central Entrance",
+      statusLine: "Төв талбайн Их хаалга",
     },
     integratedLevel: 2,
     createdAt: now - 142_000,
     isSeed: true,
   });
 
+  creations.push({
+    id: RAINY_LANDMARK_IDS.silverTree,
+    name: "Хархорумын Мөнгөн мод · Silver Tree Fountain",
+    description: "Legendary 13th-century Kharkhorum Silver Tree fountain inspiration with four silver lions and shimmering pool.",
+    category: "prop",
+    scaleClass: "medium",
+    x: RAINY_CAMP_COORDS.silverTree.x,
+    z: RAINY_CAMP_COORDS.silverTree.z,
+    yaw: 0.35,
+    blueprint: buildStoneTurtleBlueprint(),
+    behavior: {
+      type: "landmark",
+      facingYaw: 0.35,
+      activity: "Kharkhorum Silver Tree Fountain",
+      statusLine: "Хархорумын Мөнгөн мод · Түүхэн хийцээс сэдэвлэсэн усан оргилуур",
+    },
+    integratedLevel: 2,
+    createdAt: now - 141_000,
+    isSeed: true,
+  });
+
   // 3. Camp Mailbox (Contact Station)
   creations.push({
     id: RAINY_LANDMARK_IDS.mailbox,
-    name: "RAINY Mailbox · Холбоо барих",
-    description: "Send a note via email or Telegram · Click to open Contact",
+    name: "BORO ISLAND · Холбоо барих",
+    description: "Contact via verified email or Telegram · Click to open Contact",
     category: "prop",
     scaleClass: "small",
     x: RAINY_CAMP_COORDS.mailbox.x,
@@ -1436,7 +1457,7 @@ export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> 
     behavior: {
       type: "landmark",
       facingYaw: -0.65,
-      activity: "Contact RAINY",
+      activity: "Contact BORO ISLAND",
       statusLine: "business@rainy.studio · @boroobro",
     },
     integratedLevel: 2,
@@ -2093,7 +2114,7 @@ export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> 
   ];
 
   return {
-    version: 3,
+    version: 4,
     creations,
     paths,
     props,
@@ -2102,6 +2123,6 @@ export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> 
     contributorCount: RAINY_PROJECTS.length,
     contributionCount: RAINY_PROJECTS.length,
     lastWeaveNote:
-      "RAINY Khanate — The Great Mongolian Digital Empire: Kharkhorum Palace, 6 Imperial Districts, 54 unique Mongolian landmarks & 20 steppe horses.",
+      "BORO ISLAND — 13th-century Mongolian digital world: BORO ISLAND · Төв өргөө, 6 districts, 54 real creations & 20 steppe horses.",
   };
 }

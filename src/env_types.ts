@@ -1,6 +1,7 @@
 export interface AppEnv {
   GEMINI_API_KEY?: string;
   CREATOR_HMAC_SECRET?: string;
+  RAINY_ADMIN_PASSCODE?: string;
   HYDROGEN_MODEL?: string;
   HYDROGEN_MODELS?: string;
   NEON_MODEL?: string;
@@ -29,6 +30,7 @@ export function resolveRuntimeEnv(): AppEnv {
   return {
     GEMINI_API_KEY: resolvedApiKey || undefined,
     CREATOR_HMAC_SECRET: process.env.CREATOR_HMAC_SECRET?.trim() || undefined,
+    RAINY_ADMIN_PASSCODE: process.env.RAINY_ADMIN_PASSCODE?.trim() || undefined,
     HYDROGEN_MODEL: process.env.HYDROGEN_MODEL?.trim() || "gemini-4-hydrogen",
     HYDROGEN_MODELS: process.env.HYDROGEN_MODELS?.trim() || undefined,
     NEON_MODEL: process.env.NEON_MODEL?.trim() || "gemini-4-neon",

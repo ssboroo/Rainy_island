@@ -2,6 +2,15 @@ import { createMeadowWorldEngine } from "./voxel/meadow_engine.js";
 import { createCharacterBuilderController } from "./character_builder.js";
 import { createMultiplayerClient } from "./multiplayer_client.js";
 import { createPortfolioUIController } from "./portfolio_ui.js";
+import { createCinematicAndTourController } from "./cinematic_tour.js";
+import { createMongolianMiniGamesController } from "./mongolian_minigames.js";
+import { createWorldHudV3 } from "./world_hud_v3.js";
+import {
+  RAINY_I18N,
+  RAINY_PROFILE,
+  getAllPortfolioProjects,
+  safePublicUrl,
+} from "../src/rainy_portfolio_data.ts";
 
 const urlParams = new URLSearchParams(location.search);
 const isOgCapture = urlParams.get("og") === "1";
@@ -46,6 +55,11 @@ const weaveToast = document.getElementById("weave-toast");
 const camPanBtn = document.getElementById("cam-pan-btn");
 const camOrbitBtn = document.getElementById("cam-orbit-btn");
 const camWalkBtn = document.getElementById("cam-walk-btn");
+const camHorseBtn = document.getElementById("cam-horse-btn");
+const camPhotoBtn = document.getElementById("cam-photo-btn");
+const camAudioBtn = document.getElementById("cam-audio-btn");
+const camAudioIconOn = document.getElementById("cam-audio-icon-on");
+const camAudioIconOff = document.getElementById("cam-audio-icon-off");
 const recenterBtn = document.getElementById("recenter-btn");
 const recenterCompass = document.getElementById("recenter-compass");
 const avatarBtn = document.getElementById("avatar-btn");
@@ -59,6 +73,130 @@ const walkEscHintBtn = document.getElementById("walk-esc-hint");
 const avatarDialog = document.getElementById("avatar-dialog");
 const portfolioDialog = document.getElementById("portfolio-dialog");
 const portfolioNav = document.getElementById("portfolio-nav");
+const loadingIndicatorEl = document.getElementById("rw-loading-indicator");
+const contactOverlayEl = document.getElementById("rw-contact-overlay");
+const contactOverlayBodyEl = document.getElementById("rw-contact-overlay-body");
+const contactOverlayTitleEl = document.getElementById("rw-contact-overlay-title");
+const contactOverlayCloseBtn = document.getElementById("rw-contact-overlay-close");
+
+let loadingHidden = false;
+function hideLoadingIndicator() {
+  if (loadingHidden) return;
+  loadingHidden = true;
+  if (loadingIndicatorEl) {
+    loadingIndicatorEl.hidden = true;
+  }
+}
+window.setTimeout(hideLoadingIndicator, 4200);
+
+function escapeOverlayHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+let contactCopyResetTimer = null;
+let contactEmailCopied = false;
+
+function renderContactOverlay() {
+  if (!contactOverlayBodyEl) return;
+  const loc = portfolioUI?.getLocale?.() === "en" ? "en" : "mn";
+  const dict = RAINY_I18N[loc] || RAINY_I18N.mn;
+  if (contactOverlayTitleEl) {
+    contactOverlayTitleEl.textContent = dict.contactTitle || "Холбоо барих";
+  }
+
+  const verifiedCards = [];
+  const email = typeof RAINY_PROFILE.email === "string" ? RAINY_PROFILE.email.trim() : "";
+  if (email) {
+    verifiedCards.push(`
+      <div class="contact-card">
+        <div class="contact-card-label">${escapeOverlayHtml(dict.emailLabel || "Имэйл")}</div>
+        <div class="contact-card-value">${escapeOverlayHtml(email)}</div>
+        <div class="contact-card-actions">
+          <a class="folio-btn folio-btn-accent" href="mailto:${escapeOverlayHtml(email)}">
+            ${escapeOverlayHtml(dict.sendEmail || "Имэйл бичих")} ↗
+          </a>
+          <button type="button" class="folio-btn folio-btn-ghost" data-contact-action="copy-email">
+            ${escapeOverlayHtml(contactEmailCopied ? (dict.copiedEmail || "Хуулагдлаа") : (dict.copyEmail || "Хуулах"))}
+          </button>
+        </div>
+      </div>
+    `);
+  }
+
+  const tgUrl = typeof RAINY_PROFILE.telegram === "string" ? safePublicUrl(RAINY_PROFILE.telegram) : "";
+  const tgHandle = typeof RAINY_PROFILE.telegramHandle === "string" ? RAINY_PROFILE.telegramHandle.trim() : "";
+  if (tgUrl && tgHandle) {
+    verifiedCards.push(`
+      <div class="contact-card">
+        <div class="contact-card-label">${escapeOverlayHtml(dict.telegramLabel || "Telegram")}</div>
+        <div class="contact-card-value">${escapeOverlayHtml(tgHandle)}</div>
+        <div class="contact-card-actions">
+          <a class="folio-btn folio-btn-primary" href="${escapeOverlayHtml(tgUrl)}" target="_blank" rel="noopener noreferrer">
+            ${escapeOverlayHtml(dict.openTelegram || "Telegram нээх")} ↗
+          </a>
+        </div>
+      </div>
+    `);
+  }
+
+  contactOverlayBodyEl.innerHTML = `
+    <p class="rw-contact-overlay-intro">${escapeOverlayHtml(dict.contactIntro || "")}</p>
+    <div class="rw-contact-overlay-list">
+      ${verifiedCards.join("")}
+    </div>
+  `;
+}
+
+function openContactOverlay() {
+  if (!contactOverlayEl) return;
+  hoverCard.hidden = true;
+  resetWalkJoystick();
+  engine?.releaseWalkPointerLock?.();
+  renderContactOverlay();
+  contactOverlayEl.hidden = false;
+}
+
+function closeContactOverlay() {
+  if (!contactOverlayEl || contactOverlayEl.hidden) return;
+  contactOverlayEl.hidden = true;
+}
+
+contactOverlayCloseBtn?.addEventListener("click", () => closeContactOverlay());
+contactOverlayEl?.addEventListener("click", (e) => {
+  if (e.target === contactOverlayEl) {
+    closeContactOverlay();
+    return;
+  }
+  const copyBtn = e.target.closest?.('[data-contact-action="copy-email"]');
+  if (copyBtn && RAINY_PROFILE.email) {
+    navigator.clipboard?.writeText(RAINY_PROFILE.email).catch(() => {});
+    contactEmailCopied = true;
+    renderContactOverlay();
+    if (contactCopyResetTimer) clearTimeout(contactCopyResetTimer);
+    contactCopyResetTimer = setTimeout(() => {
+      contactEmailCopied = false;
+      if (contactOverlayEl && !contactOverlayEl.hidden) renderContactOverlay();
+    }, 2200);
+  }
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && contactOverlayEl && !contactOverlayEl.hidden) {
+    e.preventDefault();
+    closeContactOverlay();
+    return;
+  }
+  // Discreet owner sign-in trigger (never shown in Settings or primary nav)
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "O" || e.key === "o")) {
+    e.preventDefault();
+    worldHudV3?.openOwnerAuth?.();
+  }
+});
 
 const walkJoystick = document.getElementById("walk-joystick");
 const walkJoystickKnob = document.getElementById("walk-joystick-knob");
@@ -168,6 +306,9 @@ let engine = null;
 let characterBuilder = null;
 let portfolioUI = null;
 let mpClient = null;
+let miniGames = null;
+let cinematicTour = null;
+let worldHudV3 = null;
 let activeInteractionPrompt = null;
 let lastAvatarDialogCloseMs = -1000;
 let currentCamMode = "pan";
@@ -228,9 +369,10 @@ function syncWalkJoystickVisibility() {
 
 function syncCameraModeUI(mode) {
   currentCamMode = mode;
-  const isPan = mode === "pan";
-  const isOrbit = mode === "orbit";
-  const isWalk = mode === "walk";
+  const isHorse = Boolean(engine?.isHorseRiding?.());
+  const isPan = mode === "pan" && !isHorse;
+  const isOrbit = mode === "orbit" && !isHorse;
+  const isWalk = mode === "walk" && !isHorse;
   if (camPanBtn) {
     camPanBtn.classList.toggle("is-active", isPan);
     camPanBtn.setAttribute("aria-pressed", isPan ? "true" : "false");
@@ -243,9 +385,13 @@ function syncCameraModeUI(mode) {
     camWalkBtn.classList.toggle("is-active", isWalk);
     camWalkBtn.setAttribute("aria-pressed", isWalk ? "true" : "false");
   }
+  if (camHorseBtn) {
+    camHorseBtn.classList.toggle("is-active", isHorse);
+    camHorseBtn.setAttribute("aria-pressed", isHorse ? "true" : "false");
+  }
   syncWalkJoystickVisibility();
   if (walkEscHintBtn) {
-    walkEscHintBtn.hidden = isOgCapture || !isWalk || isMobileWalkViewport();
+    walkEscHintBtn.hidden = isOgCapture || !(isWalk || isHorse) || isMobileWalkViewport();
   }
 }
 
@@ -296,121 +442,161 @@ async function reportTrafficIncidentToObserver(incident) {
   }
 }
 
-engine = createMeadowWorldEngine(
-  worldCanvas,
-  {
-    onHoverCreation(creation, clientX, clientY, reading) {
-      if (
-        !creation ||
-        uiState === "picking" ||
-        isOgCapture ||
-        (activeInteractionPrompt && engine?.isFirstPerson?.())
-      ) {
-        hoverCard.hidden = true;
-        return;
-      }
-      const portfolioHover = portfolioUI?.getLocalizedCreationHover?.(creation);
-      hoverName.textContent = portfolioHover ? portfolioHover.name : creation.name;
-      if (reading?.summary) {
-        hoverFeed.textContent = reading.summary;
-        hoverFeed.hidden = false;
-      } else {
-        hoverFeed.hidden = true;
-      }
-      hoverStatus.textContent = portfolioHover
-        ? portfolioHover.status
-        : creation.description || creation.behavior?.statusLine || "";
-      hoverCard.style.left = `${clientX}px`;
-      hoverCard.style.top = `${clientY}px`;
-      hoverCard.hidden = false;
-    },
-    onSelectCreation(creation, reading) {
-      if (!creation || isOgCapture) return;
-      if (portfolioUI?.handleCreationClick?.(creation)) {
-        hoverCard.hidden = true;
-        return;
-      }
-      const baseDesc = creation.description || creation.behavior?.statusLine || "";
-      const detail = reading?.summary
-        ? baseDesc
-          ? `${reading.summary} · ${baseDesc}`
-          : reading.summary
-        : baseDesc;
-      showToast(detail ? `${creation.name} — ${detail}` : creation.name);
-    },
-    onInteractiveEvent(_creation, message) {
-      if (!message || isOgCapture) return;
-      showToast(message);
-    },
-    onPickGroundSpot(x, z) {
-      chosenSpot = { x, z };
-      uiState = "composing";
-      syncDockUI();
-      if (window.innerWidth > 640) {
-        promptInput.focus({ preventScroll: true });
-      }
-    },
-    onAutoNudgeSpot(x, z) {
-      if (chosenSpot) {
-        chosenSpot = { x, z };
-      }
-    },
-    onDragModeChange(mode) {
-      syncCameraModeUI(mode);
-    },
-    onIntroDemoStep(mode) {
-      triggerCameraButtonClickFX(mode);
-    },
-    onCameraChange(camState) {
-      if (recenterCompass && typeof camState?.azDeltaFromHome === "number") {
-        const deg = ((camState.azDeltaFromHome * 180) / Math.PI).toFixed(1);
-        recenterCompass.setAttribute("transform", `rotate(${deg} 12 12)`);
-      }
-    },
-    onInteractionPromptChange(promptInfo) {
-      activeInteractionPrompt = promptInfo || null;
-      if (!interactPromptBtn) return;
-      if (!promptInfo || isOgCapture) {
-        interactPromptBtn.hidden = true;
-        return;
-      }
-      if (interactKeyEl) {
-        interactKeyEl.textContent = promptInfo.keyHint || "E";
-      }
-      if (interactLabelEl) {
-        interactLabelEl.textContent = promptInfo.label || "Interact";
-      }
-      interactPromptBtn.hidden = false;
-      if (engine?.isFirstPerson?.()) {
-        hoverCard.hidden = true;
-      }
-    },
-    onLocalEmote(kind) {
-      mpClient?.sendEmote(kind);
-    },
-    onInteriorChange(roomInfo) {
-      if (roomInfo) {
-        document.body.dataset.inInterior = "1";
-        if (uiState === "picking" || uiState === "composing") {
-          hideError();
-          chosenSpot = null;
-          uiState = "idle";
-          syncDockUI();
-        }
-      } else {
-        delete document.body.dataset.inInterior;
-      }
-      hoverCard.hidden = true;
-      mpClient?.forcePoseSync();
-    },
-    onTrafficIncident(incident) {
-      void reportTrafficIncidentToObserver(incident);
-    },
-  },
-  { ogMode: isOgCapture },
-);
+function showWebglFallback() {
+  const fb = document.getElementById("rw-webgl-fallback");
+  const grid = document.getElementById("rw-webgl-fallback-grid");
+  if (!fb) return;
+  if (grid) {
+    const projects = getAllPortfolioProjects();
+    grid.innerHTML = projects
+      .map((p) => {
+        const href = safePublicUrl(p.website);
+        return `
+          <article class="rw-fallback-card">
+            <h3>${p.title}</h3>
+            <p>${p.summary?.mn || ""}</p>
+            <div class="rw-fallback-meta">${p.tech}${href ? ` · <a href="${href}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}</div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+  fb.hidden = false;
+}
 
-window.__geminIslandCam = () => engine.getCameraState();
+try {
+  engine = createMeadowWorldEngine(
+    worldCanvas,
+    {
+      onHoverCreation(creation, clientX, clientY, reading) {
+        if (
+          !creation ||
+          uiState === "picking" ||
+          isOgCapture ||
+          (activeInteractionPrompt && engine?.isFirstPerson?.())
+        ) {
+          hoverCard.hidden = true;
+          return;
+        }
+        const portfolioHover = portfolioUI?.getLocalizedCreationHover?.(creation);
+        hoverName.textContent = portfolioHover ? portfolioHover.name : creation.name;
+        if (reading?.summary) {
+          hoverFeed.textContent = reading.summary;
+          hoverFeed.hidden = false;
+        } else {
+          hoverFeed.hidden = true;
+        }
+        hoverStatus.textContent = portfolioHover
+          ? portfolioHover.status
+          : creation.description || creation.behavior?.statusLine || "";
+        hoverCard.style.left = `${clientX}px`;
+        hoverCard.style.top = `${clientY}px`;
+        hoverCard.hidden = false;
+      },
+      onSelectCreation(creation, reading) {
+        if (!creation || isOgCapture) return;
+        if (portfolioUI?.handleCreationClick?.(creation)) {
+          hoverCard.hidden = true;
+          return;
+        }
+        const baseDesc = creation.description || creation.behavior?.statusLine || "";
+        const detail = reading?.summary
+          ? baseDesc
+            ? `${reading.summary} · ${baseDesc}`
+            : reading.summary
+          : baseDesc;
+        showToast(detail ? `${creation.name} — ${detail}` : creation.name);
+      },
+      onInteractiveEvent(_creation, message) {
+        if (!message || isOgCapture) return;
+        showToast(message);
+      },
+      onPickGroundSpot(x, z) {
+        chosenSpot = { x, z };
+        uiState = "composing";
+        syncDockUI();
+        if (window.innerWidth > 640) {
+          promptInput.focus({ preventScroll: true });
+        }
+      },
+      onAutoNudgeSpot(x, z) {
+        if (chosenSpot) {
+          chosenSpot = { x, z };
+        }
+      },
+      onDragModeChange(mode) {
+        syncCameraModeUI(mode);
+      },
+      onIntroDemoStep(mode) {
+        triggerCameraButtonClickFX(mode);
+      },
+      onCameraChange(camState) {
+        if (recenterCompass && typeof camState?.azDeltaFromHome === "number") {
+          const deg = ((camState.azDeltaFromHome * 180) / Math.PI).toFixed(1);
+          recenterCompass.setAttribute("transform", `rotate(${deg} 12 12)`);
+        }
+        if (worldHudV3) {
+          const fullState = engine?.getCameraState?.();
+          worldHudV3.updateCameraTelemetry(fullState || camState);
+        }
+      },
+      onInteractionPromptChange(promptInfo) {
+        activeInteractionPrompt = promptInfo || null;
+        if (!interactPromptBtn) return;
+        if (!promptInfo || isOgCapture) {
+          interactPromptBtn.hidden = true;
+          return;
+        }
+        if (interactKeyEl) {
+          interactKeyEl.textContent = promptInfo.keyHint || "E";
+        }
+        if (interactLabelEl) {
+          interactLabelEl.textContent = promptInfo.label || "Interact";
+        }
+        interactPromptBtn.hidden = false;
+        if (engine?.isFirstPerson?.()) {
+          hoverCard.hidden = true;
+        }
+      },
+      onLocalEmote(kind) {
+        mpClient?.sendEmote(kind);
+      },
+      onInteriorChange(roomInfo) {
+        if (roomInfo) {
+          document.body.dataset.inInterior = "1";
+          if (uiState === "picking" || uiState === "composing") {
+            hideError();
+            chosenSpot = null;
+            uiState = "idle";
+            syncDockUI();
+          }
+        } else {
+          delete document.body.dataset.inInterior;
+        }
+        hoverCard.hidden = true;
+        mpClient?.forcePoseSync();
+      },
+      onTrafficIncident(incident) {
+        void reportTrafficIncidentToObserver(incident);
+      },
+      onFirstFrameRendered() {
+        hideLoadingIndicator();
+      },
+      onOpenOwnerPanel() {
+        hoverCard.hidden = true;
+        resetWalkJoystick();
+        engine?.releaseWalkPointerLock?.();
+        worldHudV3?.openOwnerPanel?.();
+      },
+    },
+    { ogMode: isOgCapture },
+  );
+} catch (err) {
+  console.error("WebGL initialization failed; rendering fallback portfolio:", err);
+  showWebglFallback();
+}
+
+window.__geminIslandCam = () => engine?.getCameraState?.();
 window.__geminIslandEngine = engine;
 
 interactPromptBtn?.addEventListener("click", (e) => {
@@ -467,13 +653,56 @@ portfolioUI = createPortfolioUIController({
   navRootEl: portfolioNav,
   onFlyToPoint(x, z, zoom = 1.55) {
     hoverCard.hidden = true;
+    if (engine?.isHorseRiding?.()) {
+      engine.setHorseRiding(false);
+    }
     if (engine?.isFirstPerson?.()) {
       engine.setDragMode("pan");
     }
     engine?.focusOn?.(x, z, zoom);
   },
+  onEnterBuilding(creationId) {
+    hoverCard.hidden = true;
+    if (engine?.isHorseRiding?.()) {
+      engine.setHorseRiding(false);
+    }
+    const ok = engine?.enterBuildingById?.(creationId);
+    if (!ok) {
+      engine?.focusCreationById?.(creationId);
+    }
+  },
+  onNavAction(action) {
+    hoverCard.hidden = true;
+    resetWalkJoystick();
+    engine?.releaseWalkPointerLock?.();
+    if (action === "contact") {
+      openContactOverlay();
+    } else if (action === "tour") {
+      worldHudV3?.openTourModal?.();
+    } else if (action === "games") {
+      miniGames?.open?.("race");
+    } else if (action === "character") {
+      characterBuilder?.open?.(engine?.getLocalAppearance?.());
+    } else if (action === "settings") {
+      worldHudV3?.openSettings?.("environment");
+    }
+  },
+  onProjectVisited(project) {
+    if (project?.district) {
+      const res = miniGames?.recordDistrictVisit?.(project.district);
+      if (res?.isNew && res.completed) {
+        showToast(
+          portfolioUI?.getLocale?.() === "mn"
+            ? "Баяр хүргэе! Та 6 их бүсийг бүгдийг нь нээлээ!"
+            : "Congratulations! You discovered all 6 imperial districts!",
+          4800,
+        );
+      }
+    }
+  },
   onRecenter() {
     hoverCard.hidden = true;
+    if (engine?.isHorseRiding?.()) engine.setHorseRiding(false);
     engine?.recenterCamera?.();
     engine?.setDragMode?.("pan");
   },
@@ -488,18 +717,100 @@ portfolioUI = createPortfolioUIController({
 });
 window.__rainyPortfolioUI = portfolioUI;
 
+miniGames = createMongolianMiniGamesController({
+  getLocale: () => portfolioUI?.getLocale?.() || "mn",
+  getSoundscape: () => engine?.getSoundscape?.(),
+  onVisitDistrictProject(project) {
+    if (!project) return;
+    hoverCard.hidden = true;
+    if (engine?.isHorseRiding?.()) engine.setHorseRiding(false);
+    if (engine?.isFirstPerson?.()) engine.setDragMode("pan");
+    engine?.focusOn?.(project.x, project.z, 1.4);
+    miniGames?.recordDistrictVisit?.(project.district);
+    showToast(`${project.title} · ${project.stationName?.[portfolioUI?.getLocale?.() || "mn"] || ""}`);
+  },
+});
+
+cinematicTour = createCinematicAndTourController({
+  world: engine || {},
+  getLocale: () => portfolioUI?.getLocale?.() || "mn",
+  onEnterWorld() {
+    engine?.getSoundscape?.()?.ensureStarted?.();
+  },
+  onOpenCatalog() {
+    engine?.getSoundscape?.()?.ensureStarted?.();
+    portfolioUI?.openView?.("works");
+  },
+  onOpenProject(projectId) {
+    portfolioUI?.openView?.("project", { projectId });
+  },
+  onTourStateChange(active) {
+    document.body.classList.toggle("is-tour-active", Boolean(active));
+  },
+});
+
+worldHudV3 = createWorldHudV3({
+  world: engine || {},
+  getLocale: () => portfolioUI?.getLocale?.() || "mn",
+  onStartTour(tourId) {
+    cinematicTour?.startTour?.(tourId);
+  },
+  onReplayIntro() {
+    cinematicTour?.startIntro?.({ force: true });
+  },
+  onOpenGames(tab) {
+    miniGames?.open?.(tab || "race");
+  },
+  onOpenProject(projectId) {
+    portfolioUI?.openView?.("project", { projectId });
+  },
+  onOpenMap() {
+    portfolioUI?.openView?.("map");
+  },
+  onCatalogUpdated() {
+    portfolioUI?.refreshIfOpen?.();
+  },
+  onOwnerAuthChange(verified) {
+    engine?.setOwnerVerified?.(Boolean(verified));
+  },
+  onCustomToursUpdated(stops) {
+    cinematicTour?.setCustomTourStops?.(stops || []);
+  },
+  onNotify(msg) {
+    showToast(msg, 3600);
+  },
+});
+
+window.__rainyWorld = {
+  engine,
+  worldHudV3,
+  cinematicTour,
+  miniGames,
+  portfolioUI,
+  openContactOverlay,
+  closeContactOverlay,
+};
+
 camPanBtn?.addEventListener("click", () => {
-  engine.setDragMode("pan");
+  if (engine?.isHorseRiding?.()) engine.setHorseRiding(false);
+  engine?.setDragMode?.("pan");
+  syncCameraModeUI("pan");
 });
 
 camOrbitBtn?.addEventListener("click", () => {
-  engine.setDragMode("orbit");
+  if (engine?.isHorseRiding?.()) engine.setHorseRiding(false);
+  engine?.setDragMode?.("orbit");
+  syncCameraModeUI("orbit");
 });
 
 camWalkBtn?.addEventListener("click", () => {
   hoverCard.hidden = true;
-  if (engine.isFirstPerson()) {
+  if (engine?.isHorseRiding?.()) {
+    engine.setHorseRiding(false);
+  }
+  if (engine?.isFirstPerson?.()) {
     engine.setDragMode("pan");
+    syncCameraModeUI("pan");
     return;
   }
   if (uiState === "picking" || uiState === "composing") {
@@ -508,13 +819,81 @@ camWalkBtn?.addEventListener("click", () => {
     uiState = "idle";
     syncDockUI();
   }
-  engine.setDragMode("walk");
+  engine?.setDragMode?.("walk");
+  syncCameraModeUI("walk");
   camWalkBtn.blur();
 });
 
+camHorseBtn?.addEventListener("click", () => {
+  hoverCard.hidden = true;
+  const nextRide = !engine?.isHorseRiding?.();
+  if (nextRide && (uiState === "picking" || uiState === "composing")) {
+    hideError();
+    chosenSpot = null;
+    uiState = "idle";
+    syncDockUI();
+  }
+  engine?.setHorseRiding?.(nextRide);
+  syncCameraModeUI(nextRide ? "walk" : "pan");
+  if (nextRide) {
+    engine?.getSoundscape?.()?.ensureStarted?.();
+    showToast(
+      portfolioUI?.getLocale?.() === "mn"
+        ? "Хүлэгт мордлоо — WASD-ээр давхиж, E дарж Хүлгээс бууна уу!"
+        : "Mounted Хүлэг — use WASD to ride, Shift to gallop, and E to dismount!",
+      3800,
+    );
+  } else {
+    showToast(
+      portfolioUI?.getLocale?.() === "mn" ? "Хүлгээс буулаа" : "Dismounted Хүлэг",
+      2200,
+    );
+  }
+  camHorseBtn.blur();
+});
+
+camPhotoBtn?.addEventListener("click", () => {
+  hoverCard.hidden = true;
+  worldHudV3?.setPhotoMode?.(!worldHudV3?.isPhotoMode?.());
+  camPhotoBtn.blur();
+});
+
+function syncAudioButtonUI() {
+  const snd = engine?.getSoundscape?.();
+  const muted = snd ? snd.isMuted() : true;
+  if (camAudioBtn) {
+    camAudioBtn.setAttribute("aria-pressed", muted ? "false" : "true");
+    camAudioBtn.classList.toggle("is-active", !muted);
+  }
+  if (camAudioIconOn) camAudioIconOn.hidden = muted;
+  if (camAudioIconOff) camAudioIconOff.hidden = !muted;
+}
+
+camAudioBtn?.addEventListener("click", () => {
+  const snd = engine?.getSoundscape?.();
+  if (!snd) return;
+  snd.ensureStarted();
+  snd.setMuted(!snd.isMuted());
+  syncAudioButtonUI();
+  showToast(
+    snd.isMuted()
+      ? portfolioUI?.getLocale?.() === "mn"
+        ? "Дуу хаагдлаа"
+        : "Soundscape muted"
+      : portfolioUI?.getLocale?.() === "mn"
+        ? "Морин хуур ба талын салхи аслаа"
+        : "Mongolian morin khuur & steppe wind enabled",
+    2400,
+  );
+  camAudioBtn.blur();
+});
+syncAudioButtonUI();
+
 recenterBtn?.addEventListener("click", () => {
-  engine.recenterCamera();
-  engine.setDragMode("pan");
+  if (engine?.isHorseRiding?.()) engine.setHorseRiding(false);
+  engine?.recenterCamera?.();
+  engine?.setDragMode?.("pan");
+  syncCameraModeUI("pan");
 });
 
 window.addEventListener(
@@ -791,13 +1170,37 @@ window.addEventListener("keydown", (e) => {
     ) {
       return;
     }
+    if (worldHudV3?.isPhotoMode?.()) {
+      e.preventDefault();
+      worldHudV3.setPhotoMode(false);
+      return;
+    }
+    if (cinematicTour?.isTourActive?.()) {
+      e.preventDefault();
+      cinematicTour.stopTour();
+      return;
+    }
+    const openModal = document.querySelector(".rw-modal-backdrop:not([hidden])");
+    if (openModal) {
+      e.preventDefault();
+      if (openModal.id === "rainy-games-modal") {
+        miniGames?.close?.();
+      } else {
+        openModal.hidden = true;
+      }
+      return;
+    }
     if (uiState === "picking" || uiState === "composing") {
       e.preventDefault();
       hideError();
       chosenSpot = null;
       uiState = "idle";
       syncDockUI();
-    } else if (engine.isFirstPerson()) {
+    } else if (engine?.isHorseRiding?.()) {
+      e.preventDefault();
+      engine.setHorseRiding(false);
+      syncCameraModeUI("pan");
+    } else if (engine?.isFirstPerson?.()) {
       e.preventDefault();
       hoverCard.hidden = true;
       engine.setDragMode("pan");
@@ -1162,7 +1565,7 @@ async function initWorld() {
       worldData = await res.json();
       if (worldData?.visitorToken) storeVisitorToken(worldData.visitorToken);
       myCreationId = worldData.myCreationId || myCreationId || null;
-      engine.applyWorldSnapshot(worldData);
+      engine?.applyWorldSnapshot?.(worldData);
       if (!isOgCapture) {
         if (myCreationId) {
           uiState = "placed";
@@ -1177,6 +1580,14 @@ async function initWorld() {
     }
   } catch (err) {
     console.error("Failed to fetch initial world:", err);
+  }
+
+  hideLoadingIndicator();
+
+  // Direct 3D entry into BORO ISLAND plaza — no blocking start screen or auto-intro
+  document.body.dataset.introState = "direct";
+  if (urlParams.get("owner") === "1") {
+    worldHudV3?.openOwnerAuth?.();
   }
 
   refreshLiveFeeds();

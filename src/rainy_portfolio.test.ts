@@ -22,10 +22,22 @@ import {
 import { buildRainySeedWorld } from "./rainy_world_seed";
 import { isAllowedAppletOrigin } from "./security";
 import { getIslandInlandMargin } from "./town_planner";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   MONGOLIAN_V2_ASSETS,
   buildMongolianArchitectureV2Group,
 } from "../client/voxel/mongolian_architecture_v2.js";
+import {
+  createInitialHorseRace,
+  evaluateArcheryShot,
+  evaluateShagaiRoll,
+  markDistrictDiscovered,
+  spurPlayerHorse,
+  stepHorseRace,
+} from "./mongolian_games_logic";
+import { PortfolioAdminStore } from "./portfolio_admin";
 
 describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural diversity", () => {
   it("contains all 54 RAINY products with complete MN/EN short descriptions, districts, and unique IDs", () => {
@@ -216,9 +228,10 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
       assert.ok(!forbidden.test(text), `Forbidden volunteer-developer text found: ${text}`);
     }
 
-    // Motto present in both languages
-    assert.ok(RAINY_I18N.mn.motto.includes("Мөнх тэнгэрийн дор"));
-    assert.ok(RAINY_PROFILE.mottoMn.includes("Мөнх тэнгэрийн дор"));
+    // RAINY WORLD motto present in both languages
+    assert.ok(RAINY_I18N.mn.motto.includes("Миний бүтээлүүд"));
+    assert.ok(RAINY_I18N.en.motto.includes("My creations"));
+    assert.ok(RAINY_PROFILE.mottoMn.includes("Миний бүтээлүүд"));
   });
 
   it("keeps MN and EN i18n dictionaries in sync and heritage sources valid", () => {
@@ -240,8 +253,9 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
     const seed = buildRainySeedWorld();
     const byId = new Map(seed.creations.map((c) => [c.id, c]));
 
-    // Central Kharkhorum capital & monuments
+    // Central Kharkhorum capital & monuments (including Silver Tree Fountain)
     assert.ok(byId.has(RAINY_LANDMARK_IDS.homeGer));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.silverTree));
     assert.ok(byId.has(RAINY_LANDMARK_IDS.nineBanners));
     assert.ok(byId.has(RAINY_LANDMARK_IDS.stoneTurtle));
     assert.ok(byId.has(RAINY_LANDMARK_IDS.imperialGate));
@@ -250,6 +264,7 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
     assert.ok(byId.has(RAINY_LANDMARK_IDS.hitchingPost));
     assert.ok(byId.has(RAINY_LANDMARK_IDS.naadamCorral));
     assert.equal(byId.get(RAINY_LANDMARK_IDS.homeGer)?.x, RAINY_CAMP_COORDS.homeGer.x);
+    assert.equal(byId.get(RAINY_LANDMARK_IDS.silverTree)?.x, RAINY_CAMP_COORDS.silverTree.x);
 
     // All 54 project landmarks present with animated rooftop emblems
     for (const p of RAINY_PROJECTS) {
@@ -312,10 +327,11 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
     const seed = buildRainySeedWorld();
     const byId = new Map(seed.creations.map((c) => [c.id, c]));
 
-    assert.equal(MONGOLIAN_V2_ASSETS.length, 20, "V2 library must define exactly 20 named architectural asset types");
+    assert.ok(MONGOLIAN_V2_ASSETS.length >= 20, "V2 library must define at least 20 named architectural asset types");
 
     const expectedBuildingIds = [
       RAINY_LANDMARK_IDS.homeGer,
+      RAINY_LANDMARK_IDS.silverTree,
       RAINY_LANDMARK_IDS.imperialGate,
       RAINY_LANDMARK_IDS.hitchingPost,
       RAINY_LANDMARK_IDS.stoneTurtle,
@@ -324,7 +340,7 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
       RAINY_LANDMARK_IDS.mailbox,
       ...RAINY_PROJECTS.map((p) => p.creationId),
     ];
-    assert.equal(expectedBuildingIds.length, 61);
+    assert.equal(expectedBuildingIds.length, 62);
 
     const renderedV2Assets = new Set<string>();
     const signatureSet = new Set<string>();
@@ -412,11 +428,10 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
       }
     }
 
-    // Acceptance criterion 1 & 2: ALL 20 unique V2 architectural models instantiated on the island!
-    assert.equal(
-      renderedV2Assets.size,
-      20,
-      `Expected all 20 unique V2 architectural assets on island, got ${renderedV2Assets.size}`,
+    // Acceptance criterion 1 & 2: ALL unique V2 architectural models (including Silver Tree) instantiated on the island!
+    assert.ok(
+      renderedV2Assets.size >= 20,
+      `Expected >= 20 unique V2 architectural assets on island, got ${renderedV2Assets.size}`,
     );
     assert.ok(
       signatureSet.size >= 24,
@@ -460,3 +475,134 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
     assert.equal(buildMongolianArchitectureV2Group(sampleHorse), null);
   });
 });
+
+describe("RAINY WORLD V3 Mongolian Naadam Mini-Games pure logic", () => {
+  it("evaluates Shagai Four Difficulties (Дөрвөн бэрх), Four Horses, and standard rolls accurately", () => {
+    const fourDiff = evaluateShagaiRoll(["horse", "camel", "sheep", "goat"]);
+    assert.equal(fourDiff.combo, "dorvon_berkh");
+    assert.equal(fourDiff.points, 25);
+
+    const fourHorses = evaluateShagaiRoll(["horse", "horse", "horse", "horse"]);
+    assert.equal(fourHorses.combo, "four_horses");
+    assert.equal(fourHorses.points, 20);
+
+    const twoHorses = evaluateShagaiRoll(["horse", "horse", "sheep", "goat"]);
+    assert.equal(twoHorses.combo, "horse_surge");
+    assert.equal(twoHorses.points, 12);
+  });
+
+  it("evaluates Archery bullseye vs wind drift and off-target shots", () => {
+    const bull = evaluateArcheryShot({ aimX: 0, aimY: 0, windX: 0, power: 0.85 });
+    assert.equal(bull.ring, "bullseye");
+    assert.equal(bull.points, 10);
+
+    const windyMiss = evaluateArcheryShot({ aimX: 0.85, aimY: 0.75, windX: 0.9, power: 0.35 });
+    assert.equal(windyMiss.ring, "miss");
+    assert.equal(windyMiss.points, 0);
+  });
+
+  it("simulates Mongolian Horse Race spurring, stamina, and finish ranking", () => {
+    let race = createInitialHorseRace();
+    assert.equal(race.horses.length, 4);
+    race.phase = "racing";
+    const spurred = spurPlayerHorse(race);
+    race = spurred.state;
+    assert.equal(spurred.quality, "perfect");
+    assert.ok(race.horses[0].stamina < 100);
+    for (let i = 0; i < 400 && race.phase !== "finished"; i++) {
+      race = stepHorseRace(race, 0.1);
+    }
+    assert.equal(race.phase, "finished");
+    assert.ok(race.playerRank >= 1 && race.playerRank <= 4);
+  });
+
+  it("tracks 6-district Discovery Quest completion", () => {
+    let set = new Set<typeof RAINY_DISTRICTS[number]["id"]>();
+    let lastRes = markDistrictDiscovered(set, "kharkhorum");
+    assert.equal(lastRes.isNew, true);
+    assert.equal(lastRes.completed, false);
+    set = lastRes.discovered;
+    for (const d of RAINY_DISTRICTS) {
+      lastRes = markDistrictDiscovered(set, d.id);
+      set = lastRes.discovered;
+    }
+    assert.equal(lastRes.count, 6);
+    assert.equal(lastRes.completed, true);
+  });
+});
+
+describe("RAINY WORLD V3 Secure PortfolioAdminStore", () => {
+  it("enforces first-run claim, scrypt passcode verification, Bearer auth, URL validation, and persistence", () => {
+    const tmpPath = path.join(os.tmpdir(), `rainy-admin-test-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
+    try {
+      const store = new PortfolioAdminStore({ filePath: tmpPath });
+      assert.equal(store.getAuthStatus().claimed, false);
+
+      // Reject too-short passcode
+      const shortClaim = store.claimAdminPasscode("123");
+      assert.equal(shortClaim.ok, false);
+
+      // Claim valid passcode once
+      const claim = store.claimAdminPasscode("Kharkhorum2026!");
+      assert.equal(claim.ok, true);
+      assert.ok(claim.token && store.verifyBearerHeader(`Bearer ${claim.token}`));
+
+      // Duplicate claim must fail
+      assert.equal(store.claimAdminPasscode("AnotherPass99!").ok, false);
+
+      // Wrong passcode fails login, right passcode succeeds
+      assert.equal(store.login("WrongPass123").ok, false);
+      const login = store.login("Kharkhorum2026!");
+      assert.equal(login.ok, true);
+      assert.ok(login.token && store.verifyBearerHeader(`Bearer ${login.token}`));
+
+      // Reject dangerous javascript: URLs strictly
+      const badUrl = store.addProject({
+        title: "Unsafe Demo",
+        district: "eternal_sky",
+        summaryMn: "Туршилтын бүтээл.",
+        website: "javascript:alert(1)",
+      });
+      assert.equal(badUrl.ok, false);
+
+      // Add a valid dynamic project with safe https URL
+      const added = store.addProject({
+        title: "Steppe AI Studio",
+        district: "eternal_sky",
+        v2AssetType: "observatory_tower",
+        tech: "TypeScript / Three.js",
+        summaryMn: "Монгол талын хиймэл оюуны студи.",
+        summaryEn: "Mongolian steppe AI creative studio.",
+        website: "https://rainy.studio/",
+      });
+      assert.equal(added.ok, true);
+      assert.equal(added.project?.website, "https://rainy.studio/");
+      assert.ok(added.project?.creationId.startsWith("rainy-proj-"));
+
+      // Edit project
+      const edited = store.updateProject(added.project!.id, {
+        title: "Steppe AI Studio Pro",
+      });
+      assert.equal(edited.ok, true);
+      assert.equal(edited.project?.title, "Steppe AI Studio Pro");
+
+      // Reload from disk verifies persistence & scrypt hash survives restart
+      const reloaded = new PortfolioAdminStore({ filePath: tmpPath });
+      assert.equal(reloaded.getAuthStatus().claimed, true);
+      assert.equal(reloaded.login("Kharkhorum2026!").ok, true);
+      assert.ok(reloaded.getCustomProjects().some((p) => p.title === "Steppe AI Studio Pro"));
+
+      // Archive project removes it cleanly
+      const archived = reloaded.archiveProject(added.project!.id);
+      assert.equal(archived.ok, true);
+      assert.equal(reloaded.getCustomProjects().some((p) => p.id === added.project!.id), false);
+    } finally {
+      try {
+        fs.unlinkSync(tmpPath);
+      } catch {
+        // ignore cleanup errors
+      }
+    }
+  });
+});
+

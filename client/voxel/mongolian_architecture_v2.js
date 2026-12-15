@@ -2610,6 +2610,86 @@ function buildAsset20OrtooDispatchPavilion(creation) {
   return group;
 }
 
+function buildAsset20SilverTreeFountain(creation) {
+  const b = new V2ArchComposer();
+  const animators = [];
+
+  // Stepped octagonal Kharkhorum marble & granite fountain basin
+  b.cyl(5.2, 5.7, 0.55, 8, "graniteDark", 0, 0, 0, Math.PI / 8);
+  b.cyl(4.5, 4.9, 0.85, 8, "marble", 0, 0.55, 0, Math.PI / 8);
+  // Shimmering turquoise-blue sacred pool surface
+  b.cyl(4.05, 4.05, 0.14, 16, "turquoise", 0, 1.24, 0);
+  b.torus(4.35, 0.16, 6, 8, "gold", 0, 1.4, 0, Math.PI * 0.5, 0, Math.PI / 8);
+
+  // Four silver-carved guardian lions around the base of the tree
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const lx = Math.sin(a) * 2.15;
+    const lz = Math.cos(a) * 2.15;
+    b.box(0.85, 1.15, 1.35, "marble", lx, 1.35, lz, a);
+    b.sphere(0.45, 8, 6, "gold", Math.sin(a) * 2.65, 2.25, Math.cos(a) * 2.65);
+  }
+
+  // Iconic sculpted Kharkhorum Silver Tree trunk & flaring boughs
+  b.cyl(0.68, 1.15, 4.6, 10, "marble", 0, 1.3, 0);
+  b.cyl(0.48, 0.72, 3.2, 10, "marble", 0, 5.8, 0);
+  b.torus(0.92, 0.14, 6, 12, "gold", 0, 4.2, 0);
+  b.torus(0.7, 0.12, 6, 12, "gold", 0, 6.4, 0);
+
+  // Sweeping metallic silver branches & golden fruit orbs
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const bx = Math.sin(a) * 1.85;
+    const bz = Math.cos(a) * 1.85;
+    b.addGeo(new THREE.CylinderGeometry(0.14, 0.28, 3.3, 7), "marble", bx * 0.62, 6.45, bz * 0.62, Math.cos(a) * 0.68, 0, -Math.sin(a) * 0.68);
+    b.sphere(0.75, 8, 6, "marble", bx, 7.8, bz);
+    b.sphere(0.32, 8, 6, "gold", bx * 1.18, 7.55, bz * 1.18);
+  }
+  // Upper crown canopy & Golden Imperial Herald Finial
+  b.sphere(1.35, 10, 8, "marble", 0, 8.95, 0);
+  b.goldenFinial(0, 9.95, 0, 1.25);
+
+  const { group, disposables, topY, maxR } = b.finalize(creation.id);
+
+  // Animated shimmering water arcs & floating silver-blue water droplets
+  const dropletGeo = new THREE.SphereGeometry(0.18, 6, 6);
+  disposables.push(dropletGeo);
+  const droplets = [];
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(dropletGeo, SHARED_MATS.cyanGlow);
+    m.userData.creationId = creation.id;
+    group.add(m);
+    droplets.push({ mesh: m, arm: i % 4, phase: (i / 16) * Math.PI * 2 });
+  }
+  animators.push((t) => {
+    for (let i = 0; i < droplets.length; i++) {
+      const d = droplets[i];
+      const u = ((t * 0.85 + d.phase) % 1 + 1) % 1;
+      const a = (d.arm / 4) * Math.PI * 2 + Math.PI / 4;
+      const dist = 1.6 + u * 2.25;
+      const y = 2.45 + Math.sin(u * Math.PI) * 1.55 - u * 1.05;
+      d.mesh.position.set(Math.sin(a) * dist, Math.max(1.35, y), Math.cos(a) * dist);
+      const sc = 0.65 + Math.sin(u * Math.PI) * 0.55;
+      d.mesh.scale.setScalar(sc);
+    }
+  });
+
+  group.userData.topY = topY + 0.5;
+  group.userData.footprintRadius = Math.max(5.8, maxR + 0.35);
+  group.userData.isMongolianAsset = true;
+  group.userData.isV2Asset = true;
+  group.userData.assetType = "cultural_monument";
+  group.userData.archStyle = "silver_tree";
+  group.userData.animatorCount = animators.length;
+  group.userData.animate = (t) => {
+    for (const fn of animators) fn(t);
+  };
+  group.userData.dispose = () => {
+    for (const g of disposables) g.dispose();
+  };
+  return group;
+}
+
 // ---------------- Complete 20-Asset Public Registry & Entry Point ----------------
 
 export const MONGOLIAN_V2_ASSETS = [
@@ -2636,9 +2716,9 @@ export const MONGOLIAN_V2_ASSETS = [
 ];
 
 /**
- * RAINY ISLAND V2 — Builds independent procedural Mongolian Imperial Architecture
- * with real THREE.LOD optimization for ALL 61 island buildings & Kharkhorum monuments.
- * Returns null for living creatures (horses, camels, sheep, yaks, eagles) & user-added builds.
+ * RAINY WORLD V3 — Builds independent procedural Mongolian Imperial Architecture
+ * with real THREE.LOD optimization for ALL island buildings, Kharkhorum monuments & dynamic admin landmarks.
+ * Returns null for living creatures (horses, camels, sheep, yaks, eagles) & user-added freeform builds.
  */
 export function buildMongolianArchitectureV2Group(creation, options = {}) {
   if (!creation || !creation.id) return null;
@@ -2649,6 +2729,8 @@ export function buildMongolianArchitectureV2Group(creation, options = {}) {
     group = buildAsset01GiganticImperialPalace(creation);
   } else if (creation.id === RAINY_LANDMARK_IDS.imperialGate) {
     group = buildAsset09HugeImperialGateComplex(creation);
+  } else if (creation.id === RAINY_LANDMARK_IDS.silverTree) {
+    group = buildAsset20SilverTreeFountain(creation);
   } else if (creation.id === RAINY_LANDMARK_IDS.hitchingPost) {
     group = buildAsset20BronzeWarhorseMonument(creation);
   } else if (creation.id === RAINY_LANDMARK_IDS.stoneTurtle) {
@@ -2663,6 +2745,21 @@ export function buildMongolianArchitectureV2Group(creation, options = {}) {
     const project = getProjectByCreationId(creation.id);
     if (project) {
       group = buildProductV2Asset(creation, project, seedIndex);
+    } else if (creation.id.startsWith("rainy-proj-")) {
+      // Fallback for dynamically added portfolio projects synced before catalog hydration
+      group = buildProductV2Asset(
+        creation,
+        {
+          id: creation.id.replace(/^rainy-proj-/, ""),
+          title: creation.name || "RAINY Creation",
+          v2AssetType: creation.v2AssetType || "courtyard_complex",
+          sizeTier: "medium",
+          accentHex: "#d4b16a",
+          colorHex: "#397dad",
+          district: "kharkhorum",
+        },
+        seedIndex,
+      );
     }
   }
 

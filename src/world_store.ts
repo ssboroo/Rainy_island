@@ -2141,4 +2141,66 @@ export class WorldStore {
       audit: this.getWorldAuditReport(),
     };
   }
+
+  public upsertAdminCreation(creation: WorldCreation): void {
+    const idx = this.creations.findIndex((c) => c.id === creation.id);
+    if (idx >= 0) {
+      this.creations[idx] = creation;
+    } else {
+      this.creations.push(creation);
+    }
+    this.version += 1;
+    this.schedulePersist();
+    this.onBroadcast({
+      type: "world_updated",
+      note: "",
+      world: { ...this.readBaseWorld(), myCreationId: null },
+    });
+  }
+
+  public removeAdminCreation(creationId: string): void {
+    const before = this.creations.length;
+    this.creations = this.creations.filter((c) => c.id !== creationId);
+    if (this.creations.length !== before) {
+      this.version += 1;
+      this.schedulePersist();
+      this.onBroadcast({
+        type: "world_updated",
+        note: "",
+        world: { ...this.readBaseWorld(), myCreationId: null },
+      });
+    }
+  }
+
+  public updateCreationLocation(
+    creationId: string,
+    x: number,
+    z: number,
+    yaw?: number,
+  ): boolean {
+    const idx = this.creations.findIndex((c) => c.id === creationId);
+    if (idx < 0) return false;
+    const prev = this.creations[idx];
+    const nextYaw = typeof yaw === "number" && Number.isFinite(yaw) ? yaw : prev.yaw;
+    this.creations[idx] = {
+      ...prev,
+      x,
+      z,
+      yaw: nextYaw,
+      behavior: prev.behavior
+        ? {
+            ...prev.behavior,
+            facingYaw: nextYaw,
+          }
+        : prev.behavior,
+    };
+    this.version += 1;
+    this.schedulePersist();
+    this.onBroadcast({
+      type: "world_updated",
+      note: "",
+      world: { ...this.readBaseWorld(), myCreationId: null },
+    });
+    return true;
+  }
 }

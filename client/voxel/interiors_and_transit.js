@@ -549,7 +549,404 @@ function addPottedPlant(vox, gx, gz, potCol = "terracotta") {
   vox.sphere(gx + 1.6, 7.4, gz + 1.2, 1.8, 1.6, 1.8, "leafLight");
 }
 
-function buildProceduralRoom(creation) {
+function buildMongolianGerRoom(creation, { onOpenOwnerPanel } = {}) {
+  const isHomeHall = creation?.id === "rainy-home-ger";
+  const group = new THREE.Group();
+  group.name = `interior-ger-${creation?.id || "default"}`;
+
+  const boxObstacles = [];
+  const circleObstacles = [];
+  const hotspots = [];
+  const animHooks = [];
+  const disposableGeos = [];
+  const disposableMats = [];
+
+  const trackGeo = (g) => {
+    disposableGeos.push(g);
+    return g;
+  };
+  const trackMat = (m) => {
+    disposableMats.push(m);
+    return m;
+  };
+
+  // Authentic 13th-century palette: warm timber brown, milky white felt, gray-brown stone, subtle crimson/gold accents
+  const feltMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xf4eee2, roughness: 0.92, side: THREE.DoubleSide }));
+  const feltInnerMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xebe3d3, roughness: 0.9, side: THREE.DoubleSide }));
+  const woodMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x8a5832, roughness: 0.84 }));
+  const woodDarkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x56351d, roughness: 0.86 }));
+  const stoneMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x867e73, roughness: 0.92 }));
+  const crimsonMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x8f2d24, roughness: 0.72 }));
+  const goldMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xc99c43, roughness: 0.45, metalness: 0.35 }));
+  const skyMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x9cd1f2, side: THREE.DoubleSide }));
+  const rugMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xb58d58, roughness: 0.94 }));
+  const rugBorderMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x7f3626, roughness: 0.88 }));
+
+  const gerRadius = 5.25;
+  const wallH = 2.38;
+  const toonoY = 4.42;
+  const toonoR = 1.22;
+
+  // 1. Circular timber plank floor + traditional stitched felt carpet (ширдэг)
+  const floorGeo = trackGeo(new THREE.CylinderGeometry(gerRadius + 0.12, gerRadius + 0.12, 0.18, 32));
+  const floorMesh = new THREE.Mesh(floorGeo, woodMat);
+  floorMesh.position.y = -0.09;
+  group.add(floorMesh);
+
+  const rugOuter = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(3.4, 3.4, 0.025, 28)), rugBorderMat);
+  rugOuter.position.y = 0.012;
+  group.add(rugOuter);
+  const rugInner = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(3.05, 3.05, 0.03, 28)), rugMat);
+  rugInner.position.y = 0.016;
+  group.add(rugInner);
+
+  // 2. Milky-white felt circular wall lining (with opening at rear if isHomeHall for the secret chamber)
+  const wallSegs = 28;
+  const segArc = (Math.PI * 2) / wallSegs;
+  const panelGeo = trackGeo(new THREE.BoxGeometry(2 * gerRadius * Math.sin(segArc * 0.5) + 0.08, wallH, 0.16));
+  for (let i = 0; i < wallSegs; i++) {
+    const ang = (i / wallSegs) * Math.PI * 2;
+    const px = Math.sin(ang) * gerRadius;
+    const pz = Math.cos(ang) * gerRadius;
+    // Leave clean opening at rear (-Z) for secret chamber behind bookshelf in Central Hall
+    if (isHomeHall && pz < -4.4 && Math.abs(px) < 1.25) continue;
+    const panel = new THREE.Mesh(panelGeo, feltMat);
+    panel.position.set(px, wallH * 0.5, pz);
+    panel.rotation.y = ang;
+    group.add(panel);
+  }
+
+  // 3. Visible wooden lattice wall (ХАНА) — crisp criss-cross diagonal slats around the inner perimeter
+  const khanaR = gerRadius - 0.16;
+  const slatGeo = trackGeo(new THREE.BoxGeometry(0.055, 2.55, 0.045));
+  const khanaCount = 36;
+  for (let i = 0; i < khanaCount; i++) {
+    const ang = (i / khanaCount) * Math.PI * 2;
+    const px = Math.sin(ang) * khanaR;
+    const pz = Math.cos(ang) * khanaR;
+    // Skip front doorway (+Z) and rear secret doorway (-Z in home hall)
+    if (pz > 4.2 && Math.abs(px) < 0.95) continue;
+    if (isHomeHall && pz < -4.2 && Math.abs(px) < 1.22) continue;
+
+    const slatA = new THREE.Mesh(slatGeo, woodMat);
+    slatA.position.set(px, wallH * 0.5, pz);
+    slatA.rotation.y = ang;
+    slatA.rotation.z = 0.42;
+    group.add(slatA);
+
+    const slatB = new THREE.Mesh(slatGeo, woodDarkMat);
+    slatB.position.set(px, wallH * 0.5, pz);
+    slatB.rotation.y = ang;
+    slatB.rotation.z = -0.42;
+    group.add(slatB);
+  }
+  // Upper & lower wooden wall rings (хананы толгой)
+  const khanaRingGeo = trackGeo(new THREE.TorusGeometry(khanaR, 0.055, 8, 36));
+  const khanaTopRing = new THREE.Mesh(khanaRingGeo, woodDarkMat);
+  khanaTopRing.rotation.x = Math.PI * 0.5;
+  khanaTopRing.position.y = wallH;
+  group.add(khanaTopRing);
+
+  // 4. Conical Milky-White Felt Roof + 28 Radial Wooden Rafters (УНЬ) sloping up to the Тооно
+  const roofConeGeo = trackGeo(new THREE.CylinderGeometry(toonoR, gerRadius + 0.08, toonoY - wallH, 32, 1, true));
+  const roofCone = new THREE.Mesh(roofConeGeo, feltInnerMat);
+  roofCone.position.y = (wallH + toonoY) * 0.5 + 0.06;
+  group.add(roofCone);
+
+  const uniCount = 28;
+  const uniDx = khanaR - toonoR;
+  const uniDy = toonoY - wallH;
+  const uniLen = Math.hypot(uniDx, uniDy);
+  const uniPitch = Math.atan2(uniDx, uniDy);
+  const uniGeo = trackGeo(new THREE.CylinderGeometry(0.036, 0.044, uniLen, 6));
+  for (let i = 0; i < uniCount; i++) {
+    const ang = (i / uniCount) * Math.PI * 2;
+    const midR = (khanaR + toonoR) * 0.5;
+    const midY = (wallH + toonoY) * 0.5;
+    const pole = new THREE.Mesh(uniGeo, i % 2 === 0 ? woodMat : woodDarkMat);
+    pole.position.set(Math.sin(ang) * midR, midY, Math.cos(ang) * midR);
+    pole.rotation.order = "YXZ";
+    pole.rotation.y = ang;
+    pole.rotation.x = -uniPitch;
+    group.add(pole);
+  }
+
+  // 5. Overhead Skylight Crown (ТООНО) with crossed timber spokes & open sky daylight
+  const toonoRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(toonoR, 0.09, 10, 28)), crimsonMat);
+  toonoRim.rotation.x = Math.PI * 0.5;
+  toonoRim.position.y = toonoY;
+  group.add(toonoRim);
+
+  const toonoInnerRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(toonoR * 0.58, 0.045, 8, 24)), goldMat);
+  toonoInnerRim.rotation.x = Math.PI * 0.5;
+  toonoInnerRim.position.y = toonoY + 0.08;
+  group.add(toonoInnerRim);
+
+  const spokeGeo = trackGeo(new THREE.BoxGeometry(toonoR * 1.95, 0.06, 0.06));
+  for (let k = 0; k < 4; k++) {
+    const spoke = new THREE.Mesh(spokeGeo, woodMat);
+    spoke.position.y = toonoY + 0.05;
+    spoke.rotation.y = (k * Math.PI) / 4;
+    group.add(spoke);
+  }
+
+  const skyDisc = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(toonoR * 0.96, 24)), skyMat);
+  skyDisc.rotation.x = Math.PI * 0.5;
+  skyDisc.position.y = toonoY + 0.16;
+  group.add(skyDisc);
+
+  // 6. Twin Carved Central Pillars (БАГАНА) supporting the Тооно
+  const baganaGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.135, toonoY, 10));
+  const collarGeo = trackGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 10));
+  for (const sx of [-1, 1]) {
+    const bx = sx * 1.12;
+    const bz = -0.35;
+    const pillar = new THREE.Mesh(baganaGeo, crimsonMat);
+    pillar.position.set(bx, toonoY * 0.5, bz);
+    group.add(pillar);
+
+    const topCollar = new THREE.Mesh(collarGeo, goldMat);
+    topCollar.position.set(bx, toonoY - 0.32, bz);
+    group.add(topCollar);
+
+    const basePlinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.42, 0.14, 0.42)), stoneMat);
+    basePlinth.position.set(bx, 0.07, bz);
+    group.add(basePlinth);
+
+    circleObstacles.push({ x: bx, z: bz, r: 0.28 });
+  }
+
+  // 7. Traditional Painted Wooden Entrance Door (ХААЛГА) at +Z
+  const doorFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.75, 2.08, 0.18)), crimsonMat);
+  doorFrame.position.set(0, 1.04, gerRadius - 0.15);
+  group.add(doorFrame);
+  const doorInner = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.36, 1.84, 0.21)), woodDarkMat);
+  doorInner.position.set(0, 0.96, gerRadius - 0.15);
+  group.add(doorInner);
+  const doorOrnament = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.24, 0.032, 8, 16)), goldMat);
+  doorOrnament.position.set(0, 1.15, gerRadius - 0.27);
+  group.add(doorOrnament);
+
+  // 8. Central Hearth / Exhibition Table (between the two Багана pillars)
+  const hearthBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.74, 0.84, 0.22, 12)), stoneMat);
+  hearthBase.position.set(0, 0.11, -0.35);
+  group.add(hearthBase);
+  const hearthBody = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.46, 0.52, 0.56, 10)), woodDarkMat);
+  hearthBody.position.set(0, 0.48, -0.35);
+  group.add(hearthBody);
+  const emberMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xff9f40 }));
+  const hearthEmber = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.22, 8, 8)), emberMat);
+  hearthEmber.position.set(0, 0.72, -0.35);
+  group.add(hearthEmber);
+  circleObstacles.push({ x: 0, z: -0.35, r: 0.86 });
+
+  // Side traditional chests (Авдар) & low seating benches
+  for (const sx of [-1, 1]) {
+    const chest = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.75, 0.68, 1.55)), woodMat);
+    chest.position.set(sx * 3.75, 0.34, 0.2);
+    group.add(chest);
+    const chestTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.78, 0.12, 1.58)), crimsonMat);
+    chestTrim.position.set(sx * 3.75, 0.62, 0.2);
+    group.add(chestTrim);
+    boxObstacles.push({
+      minX: sx * 3.75 - 0.42,
+      maxX: sx * 3.75 + 0.42,
+      minZ: -0.62,
+      maxZ: 1.02,
+    });
+  }
+
+  // Lighting: bright daylight from тооно skylight + warm hearth glow
+  const mainLight = new THREE.PointLight(0xfff3de, 2.55, 16.0, 1.35);
+  mainLight.position.set(0, 3.7, 0);
+  group.add(mainLight);
+
+  const hearthLight = new THREE.PointLight(0xffa954, 1.35, 9.0, 1.6);
+  hearthLight.position.set(0, 1.25, -0.35);
+  group.add(hearthLight);
+
+  animHooks.push((_dt, t) => {
+    const flicker = 1 + Math.sin(t * 7.2) * 0.12 + Math.cos(t * 11.4) * 0.06;
+    hearthLight.intensity = 1.25 * flicker;
+    hearthEmber.scale.setScalar(0.95 + Math.sin(t * 8.5) * 0.08);
+  });
+
+  // 9. Rear Carved Wooden Bookshelf (Номын тавиур) + Hidden Secret Owner Control Room (Central Hall only)
+  const roomMeta = {
+    hasSecretRoom: isHomeHall,
+    secretDoorOpen: false,
+    secretDoorSlide: 0,
+  };
+
+  if (isHomeHall) {
+    // Carved wooden bookshelf concealing the rear doorway (z = -4.92)
+    const bookshelfGroup = new THREE.Group();
+    bookshelfGroup.name = "secret-bookshelf-door";
+    bookshelfGroup.position.set(0, 0, -4.92);
+
+    const shelfFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.42, 2.34, 0.42)), woodDarkMat);
+    shelfFrame.position.set(0, 1.17, 0);
+    bookshelfGroup.add(shelfFrame);
+
+    // Subtle carved top cornice & shelf dividers
+    const cornice = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.58, 0.14, 0.5)), woodMat);
+    cornice.position.set(0, 2.34, 0.02);
+    bookshelfGroup.add(cornice);
+
+    const bookColors = [0x8f2d24, 0x2d4e6e, 0x9b7236, 0x4c6244, 0x6f432b];
+    const bookMats = bookColors.map((hex) => trackMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.78 })));
+    const shelfY = [0.42, 0.94, 1.46, 1.94];
+    for (let row = 0; row < shelfY.length; row++) {
+      const plank = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.26, 0.06, 0.44)), woodMat);
+      plank.position.set(0, shelfY[row] - 0.18, 0.02);
+      bookshelfGroup.add(plank);
+      for (let b = 0; b < 9; b++) {
+        const bw = 0.16 + ((b + row) % 3) * 0.03;
+        const bh = 0.24 + ((b * 2 + row) % 3) * 0.05;
+        const book = new THREE.Mesh(
+          trackGeo(new THREE.BoxGeometry(bw, bh, 0.24)),
+          bookMats[(b + row * 2) % bookMats.length],
+        );
+        book.position.set(-0.96 + b * 0.24, shelfY[row] - 0.15 + bh * 0.5, 0.12);
+        bookshelfGroup.add(book);
+      }
+    }
+    group.add(bookshelfGroup);
+
+    // Hidden Secret Owner Control Room chamber behind z = -5.15..-8.45
+    const secretFloor = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.8, 0.18, 3.6)), stoneMat);
+    secretFloor.position.set(0, -0.09, -6.85);
+    group.add(secretFloor);
+
+    const secretCeil = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.8, 0.18, 3.6)), woodDarkMat);
+    secretCeil.position.set(0, 2.82, -6.85);
+    group.add(secretCeil);
+
+    // Secret chamber walls (rear, left, right)
+    const secretBackWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(6.8, 2.85, 0.22)), stoneMat);
+    secretBackWall.position.set(0, 1.42, -8.58);
+    group.add(secretBackWall);
+    for (const sx of [-1, 1]) {
+      const sideW = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 2.85, 3.6)), stoneMat);
+      sideW.position.set(sx * 3.35, 1.42, -6.85);
+      group.add(sideW);
+    }
+
+    // Command Table inside Secret Owner Control Room
+    const deskTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.4, 0.12, 1.05)), woodMat);
+    deskTop.position.set(0, 0.86, -7.25);
+    group.add(deskTop);
+    const deskBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.15, 0.82, 0.86)), woodDarkMat);
+    deskBase.position.set(0, 0.41, -7.25);
+    group.add(deskBase);
+    const mapGlowMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xe6c173 }));
+    const commandMap = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.55, 0.04, 0.72)), mapGlowMat);
+    commandMap.position.set(0, 0.94, -7.25);
+    group.add(commandMap);
+
+    const secretLight = new THREE.PointLight(0xffcf82, 1.7, 8.5, 1.4);
+    secretLight.position.set(0, 2.35, -6.95);
+    group.add(secretLight);
+
+    boxObstacles.push({
+      minX: -1.25,
+      maxX: 1.25,
+      minZ: -7.85,
+      maxZ: -6.65,
+      secretRoomOnly: true,
+    });
+
+    // Smoothly slide bookshelf sideways when secretDoorOpen toggles
+    animHooks.push((dt) => {
+      const target = roomMeta.secretDoorOpen ? 1 : 0;
+      const stepDelta = Math.min(1, dt * 3.4);
+      roomMeta.secretDoorSlide += (target - roomMeta.secretDoorSlide) * stepDelta;
+      if (Math.abs(target - roomMeta.secretDoorSlide) < 0.004) {
+        roomMeta.secretDoorSlide = target;
+      }
+      bookshelfGroup.position.x = roomMeta.secretDoorSlide * 2.38;
+    });
+
+    // Owner-only hotspot on the bookshelf (NEVER visible or triggerable for guests!)
+    hotspots.push({
+      id: "secret_bookshelf_door",
+      kind: "secret_door",
+      ownerOnly: true,
+      getLabel: () => (roomMeta.secretDoorOpen ? "Нууц хаалга хаах" : "Нууц хаалга нээх"),
+      label: "Нууц хаалга нээх",
+      x: 0,
+      y: 1.25,
+      z: -4.65,
+      onTrigger: () => {
+        roomMeta.secretDoorOpen = !roomMeta.secretDoorOpen;
+        playSoftNoise(0.28, 0.04);
+        playChime(roomMeta.secretDoorOpen ? [293.66, 392.0, 587.33] : [392.0, 293.66], 0.06, 0.16, "triangle", 0.05);
+      },
+    });
+
+    // Owner-only control console hotspot inside the Secret Owner Control Room
+    hotspots.push({
+      id: "owner_control_table",
+      kind: "owner_panel",
+      ownerOnly: true,
+      requireSecretOpen: true,
+      label: "Удирдлагын самбар нээх",
+      x: 0,
+      y: 1.05,
+      z: -7.05,
+      onTrigger: () => {
+        playChime([440, 554.37, 659.25], 0.05, 0.12, "triangle", 0.045);
+        onOpenOwnerPanel?.();
+      },
+    });
+  } else {
+    // Non-central project gers get a clean decorative timber display cabinet at rear wall
+    const rearCabinet = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.1, 1.35, 0.52)), woodMat);
+    rearCabinet.position.set(0, 0.68, -4.45);
+    group.add(rearCabinet);
+    const cabinetTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.22, 0.09, 0.6)), crimsonMat);
+    cabinetTop.position.set(0, 1.38, -4.45);
+    group.add(cabinetTop);
+    boxObstacles.push({ minX: -1.15, maxX: 1.15, minZ: -4.85, maxZ: -4.05 });
+  }
+
+  return {
+    roomId: creation.id,
+    theme: "mongolian_ger",
+    sig: `ger:${creation.id}:${creation.name || ""}`,
+    group,
+    boxObstacles,
+    circleObstacles,
+    hotspots,
+    get hasSecretRoom() {
+      return roomMeta.hasSecretRoom;
+    },
+    get secretDoorOpen() {
+      return roomMeta.secretDoorOpen;
+    },
+    set secretDoorOpen(v) {
+      roomMeta.secretDoorOpen = Boolean(v);
+    },
+    get secretDoorSlide() {
+      return roomMeta.secretDoorSlide;
+    },
+    step(dt, t) {
+      for (let i = 0; i < animHooks.length; i++) {
+        animHooks[i](dt, t);
+      }
+    },
+    dispose() {
+      for (const geo of disposableGeos) geo.dispose();
+      for (const mat of disposableMats) mat.dispose();
+    },
+  };
+}
+
+function buildProceduralRoom(creation, opts = {}) {
+  // All BORO ISLAND / Mongolian landmarks use authentic ger interior structure (хана, унь, багана, тооно)
+  if (typeof creation?.id === "string" && creation.id.startsWith("rainy-")) {
+    return buildMongolianGerRoom(creation, opts);
+  }
   const seed = hashString(creation?.id || creation?.name || "room");
   const theme = classifyInteriorTheme(creation);
   const pal = extractRoomPalette(creation, theme);
@@ -1370,11 +1767,14 @@ export function createInteriorAndTransitSystem({
   getCreationEntities,
   getWorld,
   resolveExteriorWalkPosition,
+  isOwner,
+  onOpenOwnerPanel,
 } = {}) {
   const safeResolveExterior =
     typeof resolveExteriorWalkPosition === "function"
       ? resolveExteriorWalkPosition
       : (x, z) => [x, z];
+  const checkIsOwner = () => Boolean(typeof isOwner === "function" ? isOwner() : false);
 
   // Root container at (0, 520, 0) — strictly hidden when outdoors so 0 lights/meshes run outside!
   const interiorGroup = new THREE.Group();
@@ -1497,7 +1897,7 @@ export function createInteriorAndTransitSystem({
       roomCache.delete(id);
     }
 
-    const built = buildProceduralRoom(creation);
+    const built = buildProceduralRoom(creation, { onOpenOwnerPanel });
     built.group.visible = false;
     interiorGroup.add(built.group);
     roomCache.set(id, built);
@@ -1635,9 +2035,42 @@ export function createInteriorAndTransitSystem({
   }
 
   function resolveInteriorWalkPosition(localX, localZ) {
-    let x = Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, Number(localX) || 0));
-    let z = Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, Number(localZ) || 0));
-    if (!activeRoom) return [x, z];
+    let x = Number(localX) || 0;
+    let z = Number(localZ) || 0;
+    if (!activeRoom) {
+      return [
+        Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, x)),
+        Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, z)),
+      ];
+    }
+
+    const secretPassable = Boolean(activeRoom.hasSecretRoom && activeRoom.secretDoorOpen && checkIsOwner());
+
+    const clampToRoomShape = () => {
+      if (secretPassable && z < -ROOM_HALF_WALK + 0.15) {
+        // Inside doorway passage or hidden Secret Owner Control Room (-5.15..-8.2)
+        if (z > -5.35) {
+          x = Math.max(-1.05, Math.min(1.05, x));
+        } else {
+          x = Math.max(-2.95, Math.min(2.95, x));
+        }
+        z = Math.max(-8.15, Math.min(ROOM_HALF_WALK, z));
+      } else {
+        x = Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, x));
+        z = Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, z));
+        // Circular ger wall clamp for authentic Mongolian ger rooms
+        if (activeRoom.theme === "mongolian_ger") {
+          const maxR = 4.68;
+          const r = Math.hypot(x, z);
+          if (r > maxR && !(secretPassable && z < -4.2 && Math.abs(x) < 1.05)) {
+            x = (x / r) * maxR;
+            z = (z / r) * maxR;
+          }
+        }
+      }
+    };
+
+    clampToRoomShape();
 
     const pr = PLAYER_INTERIOR_RADIUS;
     for (let pass = 0; pass < 2; pass++) {
@@ -1657,6 +2090,7 @@ export function createInteriorAndTransitSystem({
       }
 
       for (const b of activeRoom.boxObstacles) {
+        if (b.secretRoomOnly && !secretPassable) continue;
         const cx = Math.max(b.minX, Math.min(b.maxX, x));
         const cz = Math.max(b.minZ, Math.min(b.maxZ, z));
         const dx = x - cx;
@@ -1667,7 +2101,6 @@ export function createInteriorAndTransitSystem({
             x = cx + (dx / d) * pr;
             z = cz + (dz / d) * pr;
           } else {
-            // Inside AABB: push smoothly out the nearest face
             const leftPen = x - (b.minX - pr);
             const rightPen = b.maxX + pr - x;
             const backPen = z - (b.minZ - pr);
@@ -1681,8 +2114,7 @@ export function createInteriorAndTransitSystem({
         }
       }
 
-      x = Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, x));
-      z = Math.max(-ROOM_HALF_WALK, Math.min(ROOM_HALF_WALK, z));
+      clampToRoomShape();
     }
 
     return [x, z];
@@ -2115,32 +2547,40 @@ export function createInteriorAndTransitSystem({
         }
       }
 
-      // Check interactive room hotspots (seats + animated theme props + lamp toggle)
+      // Check interactive room hotspots (seats + animated theme props + owner-gated secret bookshelf)
+      const ownerAllowed = checkIsOwner();
       for (const hs of activeRoom.hotspots) {
+        if (hs.ownerOnly && !ownerAllowed) continue;
+        if (hs.requireSecretOpen && !activeRoom.secretDoorOpen) continue;
+
         const dx = hs.x - lx;
         const dy = (hs.y ?? 1.0) - eyeLocalY;
         const dz = hs.z - lz;
         const d2 = Math.hypot(dx, dz);
-        if (d2 > 2.75) continue;
+        if (d2 > 2.95) continue;
         const dot2 = d2 > 1e-4 ? (dx * fwdX + dz * fwdZ) / d2 : 1;
         const d3 = Math.hypot(dx, dy, dz) || 1;
         const dot3 = (dx * look3X + dy * look3Y + dz * look3Z) / d3;
 
-        if (dot2 < 0.28 && !(d2 < 1.15 && dot2 > -0.1)) continue;
+        if (dot2 < 0.2 && !(d2 < 1.35 && dot2 > -0.15)) continue;
         const score = d2 * (1.35 - 0.58 * Math.max(0, dot3));
+        const label = typeof hs.getLabel === "function" ? hs.getLabel() : hs.label;
         if (score < bestScore) {
           bestScore = score;
           best = {
             kind: hs.kind,
             id: `${activeRoom.roomId}:${hs.id}`,
-            label: hs.label,
+            label,
             keyHint: "E",
             execute: () => {
+              if (hs.ownerOnly && !checkIsOwner()) {
+                return { ok: false, error: "Unauthorized" };
+              }
               if (hs.kind === "sit" && hs.seatTarget) {
                 return sitAt(hs.seatTarget);
               }
               hs.onTrigger?.();
-              return { ok: true, id: hs.id, label: hs.label };
+              return { ok: true, id: hs.id, label };
             },
           };
         }

@@ -43,6 +43,8 @@ export const AVATAR_OPTIONS = Object.freeze({
     "#47b0a3", // seafoam teal
   ]),
   hatStyles: Object.freeze([
+    "toortsog",
+    "loovuuz",
     "none",
     "cap",
     "beanie",
@@ -100,6 +102,7 @@ export const AVATAR_OPTIONS = Object.freeze({
     "#c86d49",
   ]),
   topStyles: Object.freeze([
+    "deel",
     "tee",
     "hoodie",
     "jacket",
@@ -109,6 +112,9 @@ export const AVATAR_OPTIONS = Object.freeze({
     "tunic",
   ]),
   topColors: Object.freeze([
+    "#397dad",
+    "#9f302c",
+    "#d4b16a",
     "#4c82d4",
     "#df5246",
     "#58ad52",
@@ -116,13 +122,11 @@ export const AVATAR_OPTIONS = Object.freeze({
     "#47b0a3",
     "#7a56b8",
     "#ec8438",
-    "#ec8db0",
     "#2d323b",
-    "#fcfaf5",
-    "#2f5696",
-    "#be3438",
+    "#f5efe2",
   ]),
   bottomStyles: Object.freeze([
+    "mongol_gutal",
     "jeans",
     "shorts",
     "cuffed",
@@ -187,6 +191,10 @@ export const AVATAR_LABELS = Object.freeze({
   bowtie: "Bowtie",
   guitar: "Guitar",
   jetpack: "Jetpack",
+  toortsog: "Тоорцог · Toortsog",
+  loovuuz: "Лоовууз · Loovuuz",
+  deel: "Монгол дээл · Deel",
+  mongol_gutal: "Монгол гутал · Boots",
   tee: "Tee",
   hoodie: "Hoodie",
   jacket: "Jacket",
@@ -460,6 +468,23 @@ function sculptTorsoVox(a) {
     v.box(-3, 5, 2, -2, 10, 3, topDark);
     v.box(2, 5, 2, 3, 10, 3, topDark);
     v.put(2, 7, 2, "#fcfaf5");
+  } else if (a.topStyle === "deel") {
+    // Traditional Mongolian Deel: high mandarin collar, diagonal gold trim clasp, silk sash (Бүс) & flared hem
+    v.box(-2, 9, -2, 2, 11, 3, topDark);
+    v.box(-2, 10, 2, 2, 11, 3, "#d4b16a");
+    // Diagonal front lapel gold brocade line
+    v.put(-1, 9, 2, "#d4b16a");
+    v.put(0, 8, 2, "#d4b16a");
+    v.put(1, 7, 2, "#d4b16a");
+    v.put(2, 6, 2, "#d4b16a");
+    v.box(2, 4, 2, 3, 7, 3, "#d4b16a");
+    // Traditional silk waist sash (Бүс)
+    const sashCol = a.accessoryColor || "#d4b16a";
+    v.box(-4, 2, -3, 4, 4, 3, sashCol);
+    v.box(-1, 2, 2, 1, 4, 3, "#f5efe2");
+    // Flared lower deel coat skirt
+    v.box(-4, -1, -2, 4, 2, 3, top);
+    v.box(-4, -1, 2, 4, 0, 3, "#d4b16a");
   } else if (a.topStyle === "tunic") {
     // Belted adventurer tunic + gold buckle + V-collar trim (flush z <= 3)
     v.box(-2, 8, 2, 2, 10, 3, topLight);
@@ -749,6 +774,20 @@ function sculptHeadVox(a) {
     v.box(-5, 8, -4, 4, 10, 4, hat);
     v.box(-4, 10, -3, 2, 11, 3, hatLight);
     v.put(-1, 11, 0, hatDark);
+  } else if (a.hatStyle === "toortsog") {
+    // Traditional Mongolian Toortsog royal cap with upturned brocade rim & golden finial knot (Жинс)
+    v.box(-5, 7, -5, 5, 9, 5, hatDark);
+    v.box(-4, 8, -4, 4, 11, 4, hat);
+    v.box(-3, 11, -3, 3, 12, 3, "#d4b16a");
+    v.box(-1, 12, -1, 1, 14, 1, "#d4b16a");
+    v.put(0, 13, -2, "#9f302c");
+  } else if (a.hatStyle === "loovuuz") {
+    // Traditional Mongolian Loovuuz hat with pointed conical silk crown, upturned fur trim & crimson tassels
+    v.box(-6, 7, -5, 6, 9, 5, "#2b2520");
+    v.box(-5, 8, -4, 5, 10, 4, hat);
+    v.cone(0, 9, 15, 0, 3.8, 0.8, hatLight);
+    v.box(-1, 14, -1, 1, 16, 1, "#d4b16a");
+    v.box(-1, 10, -5, 1, 13, -4, "#9f302c");
   }
 
   // 4. Crisp, High-Contrast Facial Features (ALWAYS sculpted last so nothing can overwrite eyes or mouth!)
@@ -928,7 +967,15 @@ function sculptLegVox(a, isLeft) {
   const shoeSole = shoe === "#fcfaf5" ? "#2d323b" : "#f2eadb";
 
   // Leg spans x[-1..2] (width 3), y[-8..0], z[-2..2]
-  if (a.bottomStyle === "shorts") {
+  if (a.bottomStyle === "mongol_gutal") {
+    // Traditional Mongolian Deel lower robe trousers + tall embossed leather Mongol Gutal boots with upturned toe
+    v.box(-1, -4, -2, 2, 0, 2, pants);
+    v.box(-1, -7, -2, 2, -3, 2, shoe);
+    v.box(-1, -4, -2, 2, -3, 2, "#d4b16a");
+    v.box(-1, -8, -2, 2, -7, 4, "#3b2316");
+    v.box(-1, -7, 3, 2, -6, 5, shoe); // Upturned traditional Mongolian boot toe
+    return v;
+  } else if (a.bottomStyle === "shorts") {
     v.box(-1, -3, -2, 2, 0, 2, pants);
     v.box(-1, -5, -1, 2, -3, 2, a.skin);
     v.box(-1, -6, -1, 2, -5, 2, "#fcfaf5");

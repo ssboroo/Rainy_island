@@ -19,6 +19,7 @@ import {
   verifyMutationSecurity,
 } from "./src/security";
 import type { TrafficIncidentReason } from "./src/types";
+import { PortfolioAdminStore, buildDynamicProjectCreation } from "./src/portfolio_admin";
 import { WorldStore } from "./src/world_store";
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
@@ -203,6 +204,18 @@ export async function startServer(customPort?: number) {
       mpHub.broadcastWorldEvent(payload);
     },
   });
+
+  const adminStore = new PortfolioAdminStore({
+    envPasscode: resolveRuntimeEnv().RAINY_ADMIN_PASSCODE,
+  });
+  // Hydrate any persisted custom admin projects and location overrides into the live 3D world on boot
+  for (const proj of adminStore.getCustomProjects()) {
+    worldStore.upsertAdminCreation(buildDynamicProjectCreation(proj));
+  }
+  const initialWorldConfig = adminStore.getWorldConfig();
+  for (const [cid, ov] of Object.entries(initialWorldConfig.locationOverrides)) {
+    worldStore.updateCreationLocation(cid, ov.x, ov.z, ov.yaw);
+  }
 
   async function handleApiRequest(
     request: Request,
@@ -479,9 +492,226 @@ export async function startServer(customPort?: number) {
         );
       }
 
+      // ---------------- Public World Config (default atmosphere, tours, overrides) ----------------
+      if (url.pathname === "/api/world-config") {
+        if (request.method !== "GET") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        return jsonResponse(request, { ok: true, ...adminStore.getWorldConfig() }, 200);
+      }
+
+      // ---------------- Secure Owner Administration API ----------------
+      if (url.pathname === "/api/admin/status") {
+        if (request.method !== "GET") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        return jsonResponse(request, { ok: true, ...adminStore.getAuthStatus() }, 200);
+      }
+
+      if (url.pathname === "/api/admin/me") {
+        if (request.method !== "GET") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        const isOwner = adminStore.verifyBearerHeader(request.headers.get("authorization"));
+        return jsonResponse(request, { ok: true, isOwner }, isOwner ? 200 : 401);
+      }
+
+      if (url.pathname === "/api/admin/claim") {
+        if (request.method !== "POST") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        const csrfErr = verifyMutationSecurity(request);
+        if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        const parsed = await readBoundedJsonBody(request, 4_096);
+        if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
+        const res = adminStore.claimAdminPasscode(String(parsed.data.passcode ?? ""));
+        return jsonResponse(request, res, res.ok ? 200 : 400);
+      }
+
+      if (url.pathname === "/api/admin/login") {
+        if (request.method !== "POST") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        const csrfErr = verifyMutationSecurity(request);
+        if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        const parsed = await readBoundedJsonBody(request, 4_096);
+        if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
+        const res = adminStore.login(String(parsed.data.passcode ?? ""));
+        return jsonResponse(request, res, res.ok ? 200 : 401);
+      }
+
+      if (url.pathname === "/api/admin/projects") {
+        if (request.method === "GET") {
+          return jsonResponse(
+            request,
+            { ok: true, projects: adminStore.getAllProjects(), customCount: adminStore.getCustomProjects().length },
+            200,
+          );
+        }
+        if (request.method === "POST") {
+          const csrfErr = verifyMutationSecurity(request);
+          if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+          if (!adminStore.verifyBearerHeader(request.headers.get("authorization"))) {
+            return jsonResponse(request, { ok: false, error: "Unauthorized." }, 401);
+          }
+          const parsed = await readBoundedJsonBody(request, 16_384);
+          if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
+          const d = parsed.data;
+          const added = adminStore.addProject({
+            title: String(d.title ?? ""),
+            summaryMn: String(d.summaryMn ?? d.summary ?? ""),
+            summaryEn: d.summaryEn ? String(d.summaryEn) : undefined,
+            tech: d.tech ? String(d.tech) : undefined,
+            kind: d.kind as "web" | "ai" | "software" | "game" | undefined,
+            district: d.district as "kharkhorum" | undefined,
+            v2AssetType: d.v2AssetType as "courtyard_complex" | undefined,
+            website: d.website ? String(d.website) : undefined,
+            stationMn: d.stationMn ? String(d.stationMn) : undefined,
+            stationEn: d.stationEn ? String(d.stationEn) : undefined,
+          });
+          if (!added.ok || !added.project) {
+            return jsonResponse(request, { ok: false, error: added.error || "Invalid project." }, 400);
+          }
+          worldStore.upsertAdminCreation(buildDynamicProjectCreation(added.project));
+          return jsonResponse(
+            request,
+            { ok: true, project: added.project, projects: adminStore.getAllProjects() },
+            201,
+          );
+        }
+        return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+      }
+
+      if (url.pathname.startsWith("/api/admin/projects/")) {
+        const projId = decodeURIComponent(url.pathname.slice("/api/admin/projects/".length));
+        const csrfErr = verifyMutationSecurity(request);
+        if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        if (!adminStore.verifyBearerHeader(request.headers.get("authorization"))) {
+          return jsonResponse(request, { ok: false, error: "Unauthorized." }, 401);
+        }
+        if (request.method === "PATCH") {
+          const parsed = await readBoundedJsonBody(request, 16_384);
+          if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
+          const d = parsed.data;
+          const res = adminStore.updateProject(projId, {
+            title: d.title ? String(d.title) : undefined,
+            summaryMn: d.summaryMn ? String(d.summaryMn) : undefined,
+            summaryEn: d.summaryEn ? String(d.summaryEn) : undefined,
+            tech: d.tech ? String(d.tech) : undefined,
+            district: d.district as "kharkhorum" | undefined,
+            v2AssetType: d.v2AssetType as "courtyard_complex" | undefined,
+            website: typeof d.website === "string" ? d.website : undefined,
+          });
+          if (!res.ok || !res.project) {
+            return jsonResponse(request, { ok: false, error: res.error || "Update failed." }, 400);
+          }
+          worldStore.upsertAdminCreation(buildDynamicProjectCreation(res.project));
+          return jsonResponse(
+            request,
+            { ok: true, project: res.project, projects: adminStore.getAllProjects() },
+            200,
+          );
+        }
+        if (request.method === "DELETE") {
+          const res = adminStore.archiveProject(projId);
+          if (!res.ok) return jsonResponse(request, { ok: false, error: res.error }, 404);
+          worldStore.removeAdminCreation(`rainy-proj-${projId}`);
+          return jsonResponse(request, { ok: true, projects: adminStore.getAllProjects() }, 200);
+        }
+        return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+      }
+
+      if (url.pathname === "/api/admin/locations") {
+        if (request.method !== "PATCH") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        const csrfErr = verifyMutationSecurity(request);
+        if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        if (!adminStore.verifyBearerHeader(request.headers.get("authorization"))) {
+          return jsonResponse(request, { ok: false, error: "Unauthorized." }, 401);
+        }
+        const parsed = await readBoundedJsonBody(request, 8_192);
+        if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
+        const d = parsed.data;
+        const creationId = String(d.creationId ?? "");
+        const x = Number(d.x);
+        const z = Number(d.z);
+        const yaw = d.yaw !== undefined ? Number(d.yaw) : undefined;
+        const saved = adminStore.setLocationOverride(creationId, x, z, yaw);
+        if (!saved.ok || !saved.override) {
+          return jsonResponse(request, { ok: false, error: saved.error || "Invalid coordinates." }, 400);
+        }
+        worldStore.updateCreationLocation(creationId, saved.override.x, saved.override.z, saved.override.yaw);
+        return jsonResponse(
+          request,
+          {
+            ok: true,
+            creationId,
+            override: saved.override,
+            projects: adminStore.getAllProjects(),
+            worldConfig: adminStore.getWorldConfig(),
+          },
+          200,
+        );
+      }
+
+      if (url.pathname === "/api/admin/tours") {
+        if (request.method !== "PATCH") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        const csrfErr = verifyMutationSecurity(request);
+        if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        if (!adminStore.verifyBearerHeader(request.headers.get("authorization"))) {
+          return jsonResponse(request, { ok: false, error: "Unauthorized." }, 401);
+        }
+        const parsed = await readBoundedJsonBody(request, 32_768);
+        if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
+        const saved = adminStore.setCustomTours(parsed.data.stops);
+        if (!saved.ok) {
+          return jsonResponse(request, { ok: false, error: saved.error || "Invalid tour route." }, 400);
+        }
+        return jsonResponse(
+          request,
+          { ok: true, customTours: saved.customTours, worldConfig: adminStore.getWorldConfig() },
+          200,
+        );
+      }
+
+      if (url.pathname === "/api/admin/world-settings") {
+        if (request.method !== "PATCH") {
+          return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+        }
+        const csrfErr = verifyMutationSecurity(request);
+        if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        if (!adminStore.verifyBearerHeader(request.headers.get("authorization"))) {
+          return jsonResponse(request, { ok: false, error: "Unauthorized." }, 401);
+        }
+        const parsed = await readBoundedJsonBody(request, 4_096);
+        if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
+        const d = parsed.data;
+        const saved = adminStore.setWorldSettings({
+          timeOfDay: d.timeOfDay !== undefined ? String(d.timeOfDay) : undefined,
+          weather: d.weather !== undefined ? String(d.weather) : undefined,
+          season: d.season !== undefined ? String(d.season) : undefined,
+          ulaanbaatarSync: d.ulaanbaatarSync !== undefined ? Boolean(d.ulaanbaatarSync) : undefined,
+        });
+        if (!saved.ok) {
+          return jsonResponse(request, { ok: false, error: saved.error || "Invalid world settings." }, 400);
+        }
+        return jsonResponse(
+          request,
+          { ok: true, worldSettings: saved.worldSettings, worldConfig: adminStore.getWorldConfig() },
+          200,
+        );
+      }
+
       return jsonResponse(request, { ok: false, error: "Not found." }, 404);
     } catch (err) {
-      safeLogError("api_unhandled", err, [env.GEMINI_API_KEY, env.CREATOR_HMAC_SECRET]);
+      safeLogError("api_unhandled", err, [
+        env.GEMINI_API_KEY,
+        env.CREATOR_HMAC_SECRET,
+        env.RAINY_ADMIN_PASSCODE,
+      ]);
       return jsonResponse(request, { ok: false, error: "Internal server error." }, 500);
     }
   }

@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="mn">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>RAINY KHANATE · Их Монголын Дижитал Эзэнт Гүрэн</title>
+    <title>BORO ISLAND · Төв өргөө</title>
     <meta
       name="description"
-      content="Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ. RAINY Хаант Улс — Хархорум ордон, 6 их бүс, 54 бүтээгдэхүүн бүхий Монголын дижитал 3D эзэнт гүрэн."
+      content="BORO ISLAND — XIII зууны Монгол уран барилга, Хархорумын хийцээс сэдэвлэсэн Төв өргөө, 6 бүс ба 54+ бодит бүтээлтэй 3D воксель ертөнц."
     />
-    <meta name="theme-color" content="#fbfaf5" />
+    <meta name="theme-color" content="#111d32" />
 
     <!-- Favicons & App Icons -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -16,54 +16,60 @@
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- Open Graph / Apple Messages / WhatsApp / Discord -->
+    <!-- Open Graph / Social -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="RAINY KHANATE" />
+    <meta property="og:site_name" content="BORO ISLAND" />
     <meta property="og:locale" content="mn_MN" />
-    <meta property="og:title" content="RAINY KHANATE · Их Монголын Дижитал Эзэнт Гүрэн" />
+    <meta property="og:title" content="BORO ISLAND · Төв өргөө" />
     <meta
       property="og:description"
-      content="Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ. Хархорум ордон, 6 их бүс, 54 бүтээгдэхүүн бүхий 3D воксель эзэнт гүрэн."
+      content="BORO ISLAND — XIII зууны Монгол уран барилга, нүүдэлчин соёл ба орчин үеийн технологийн амьд 3D ертөнц."
     />
 
     <!-- X / Twitter -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="RAINY KHANATE · Их Монголын Дижитал Эзэнт Гүрэн" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BORO ISLAND · Төв өргөө" />
     <meta
       name="twitter:description"
-      content="Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ. Хархорум ордон, 6 их бүс, 54 бүтээгдэхүүн бүхий 3D воксель эзэнт гүрэн."
+      content="BORO ISLAND — XIII зууны Монгол уран барилга, нүүдэлчин соёл ба орчин үеийн технологийн амьд 3D ертөнц."
     />
 
     <!-- Apple Web App -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="RAINY Khanate" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="BORO ISLAND" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Lora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Lora:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <!-- Endless Animated Sunlit Grass Voxel Canvas -->
-    <canvas id="world-canvas" aria-label="Shared animated 3D voxel grass world"></canvas>
+    <!-- Endless Animated Sunlit Steppe Voxel Canvas -->
+    <canvas id="world-canvas" aria-label="BORO ISLAND interactive 3D Mongolian voxel world"></canvas>
 
-    <!-- Top-Left RAINY Khanate Navigation -->
-    <header id="portfolio-nav" class="portfolio-nav" aria-label="RAINY Khanate navigation">
-      <button type="button" class="portfolio-brand" data-nav-view="home" title="Хархорум · Хааны ордон">
-        <span data-i18n="brandShort">RAINY</span>
+    <!-- Lightweight Scene Loading Indicator (auto-hides immediately when 3D scene is ready) -->
+    <div id="rw-loading-indicator" class="rw-loading-indicator" role="status" aria-live="polite">
+      <span class="rw-loading-spinner" aria-hidden="true"></span>
+      <span>BORO ISLAND</span>
+    </div>
+
+    <!-- Top-Left BORO ISLAND Primary 5-Item Navigation -->
+    <header id="portfolio-nav" class="portfolio-nav" aria-label="BORO ISLAND navigation">
+      <button type="button" class="portfolio-brand" data-nav-view="home" title="BORO ISLAND · Төв өргөө">
+        <span data-i18n="brand">BORO ISLAND</span>
       </button>
 
       <nav class="portfolio-nav-links" aria-label="Primary">
-        <button type="button" class="portfolio-nav-link" data-nav-view="works" data-i18n="works">Бүтээгдэхүүн</button>
-        <button type="button" class="portfolio-nav-link" data-nav-view="about" data-i18n="about">Эзэнт гүрэн</button>
-        <button type="button" class="portfolio-nav-link" data-nav-view="heritage" data-i18n="heritage">Өв соёл</button>
-        <button type="button" class="portfolio-nav-link" data-nav-view="map" data-i18n="map">Газрын зураг</button>
-        <button type="button" class="portfolio-nav-link" data-nav-view="contact" data-i18n="contact">Холбоо</button>
+        <button type="button" class="portfolio-nav-link" data-nav-view="works" data-i18n="navWorks">Бүтээлүүд</button>
+        <button type="button" class="portfolio-nav-link" data-nav-view="map" data-i18n="navMap">Газрын зураг</button>
+        <button type="button" class="portfolio-nav-link" data-nav-view="character" data-i18n="navCharacter">Миний дүр</button>
+        <button type="button" class="portfolio-nav-link" data-nav-view="contact" data-i18n="navContact">Холбоо барих</button>
+        <button type="button" class="portfolio-nav-link" data-nav-view="settings" data-i18n="navSettings">Тохиргоо</button>
       </nav>
 
       <div class="portfolio-lang-group" role="group" aria-label="Language">
@@ -72,9 +78,9 @@
       </div>
     </header>
 
-    <!-- Camera Controls (Desktop + Mobile: Pan / Orbit / Walk + Recentre) -->
-    <div id="cam-controls" class="cam-controls" role="toolbar" aria-label="Camera controls">
-      <div class="cam-mode-group" role="group" aria-label="Camera mode">
+    <!-- Top-Right Camera, Horse Ride, Photo & Sound Controls -->
+    <div id="cam-controls" class="cam-controls" role="toolbar" aria-label="Camera and exploration controls">
+      <div class="cam-mode-group" role="group" aria-label="Exploration mode">
         <button
           type="button"
           id="cam-pan-btn"
@@ -85,20 +91,20 @@
           <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
           </svg>
-          <span id="cam-pan-label">Pan</span>
+          <span id="cam-pan-label">Чирэх</span>
         </button>
         <button
           type="button"
           id="cam-orbit-btn"
           class="cam-mode-btn"
           aria-pressed="false"
-          title="Spin and tilt camera"
+          title="Orbit camera"
         >
           <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
           </svg>
-          <span id="cam-orbit-label">Orbit</span>
+          <span id="cam-orbit-label">Эргүүлэх</span>
         </button>
         <button
           type="button"
@@ -113,47 +119,96 @@
             <path d="M10.8 14l1-5.2" />
             <path d="M7.5 12.4l3.8-3.4 3.4 1 2.3 2.2" />
           </svg>
-          <span id="cam-walk-label">Walk</span>
+          <span id="cam-walk-label">Алхах</span>
+        </button>
+        <button
+          type="button"
+          id="cam-horse-btn"
+          class="cam-mode-btn"
+          aria-pressed="false"
+          title="Хүлэг · Хүлэгт мордох"
+        >
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 19v-6l3-3 3-4 4-1 3 3-1 3-3 1v7" />
+            <path d="M8 15h6" />
+          </svg>
+          <span id="cam-horse-label">Хүлэг</span>
         </button>
       </div>
+
+      <button
+        type="button"
+        id="cam-photo-btn"
+        class="cam-recenter-btn"
+        aria-label="Photo mode"
+        title="Зураг авах горим / Photo mode"
+      >
+        <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+        <span id="cam-photo-label">Зураг</span>
+      </button>
+
+      <button
+        type="button"
+        id="cam-audio-btn"
+        class="cam-recenter-btn cam-icon-only-btn"
+        aria-label="Toggle Mongolian soundscape"
+        aria-pressed="false"
+        title="Морин хуур ба байгалийн дуу / Soundscape"
+      >
+        <svg id="cam-audio-icon-on" class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="cam-audio-icon-off" class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
 
       <button
         type="button"
         id="recenter-btn"
         class="cam-recenter-btn"
         aria-label="Recentre camera"
-        title="Recentre camera"
+        title="Төвлөх / Recentre"
       >
         <svg class="cam-icon cam-compass-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.35" />
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.4" />
           <g id="recenter-compass">
-            <polygon points="12,4.2 14.7,12 9.3,12" fill="#d94e43" />
+            <polygon points="12,4.2 14.7,12 9.3,12" fill="#d4b16a" />
             <polygon points="12,19.8 14.7,12 9.3,12" fill="currentColor" fill-opacity="0.55" />
           </g>
         </svg>
-        <span id="recenter-label">Recentre</span>
+        <span id="recenter-label">Төвлөх</span>
       </button>
 
-      <button
-        type="button"
-        id="avatar-btn"
-        class="cam-recenter-btn cam-avatar-btn"
-        aria-label="Customize character"
-        title="Customize character"
-      >
-        <svg class="cam-icon cam-avatar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="7.5" y="3.5" width="9" height="8" rx="2" />
-          <path d="M5.5 20.5v-2.2a3.8 3.8 0 0 1 3.8-3.8h5.4a3.8 3.8 0 0 1 3.8 3.8v2.2" />
-        </svg>
-        <span class="avatar-swatch-dot" id="avatar-swatch-dot" aria-hidden="true"></span>
-        <span id="avatar-label">Character</span>
-      </button>
-
-      <div id="online-pill" class="online-pill" title="Players online" hidden>
+      <div id="online-pill" class="online-pill" title="Online explorers" hidden>
         <span class="live-dot" aria-hidden="true"></span>
         <span id="online-count">1</span>
       </div>
     </div>
+
+    <!-- Live Corner Mini-Map & Compass -->
+    <aside id="rw-minimap-wrap" class="rw-minimap-wrap" aria-label="World mini-map">
+      <canvas
+        id="rw-minimap-canvas"
+        class="rw-minimap-canvas"
+        width="132"
+        height="132"
+        title="Click anywhere on mini-map to travel"
+      ></canvas>
+      <div class="rw-minimap-footer">
+        <span id="rw-minimap-district" class="rw-minimap-district">BORO ISLAND</span>
+        <button type="button" id="rw-minimap-expand" class="rw-minimap-expand" title="Бүрэн газрын зураг / Full map">
+          ↗
+        </button>
+      </div>
+    </aside>
 
     <!-- Hover nameplate + optional live API readout -->
     <div id="hover-card" class="hover-card" hidden>
@@ -165,7 +220,7 @@
     <!-- Transient world note -->
     <div id="weave-toast" class="weave-toast" role="status" aria-live="polite" hidden></div>
 
-    <!-- Mobile First-Person Walk Joystick (forward/back + strafe) -->
+    <!-- Mobile First-Person Walk Joystick -->
     <div id="walk-joystick" class="walk-joystick" aria-label="Walk movement joystick" hidden>
       <svg class="walk-joystick-svg" viewBox="-64 -64 128 128" fill="none" aria-hidden="true">
         <circle cx="0" cy="0" r="55" stroke="#161b18" stroke-opacity="0.1" stroke-width="1.2" />
@@ -181,9 +236,9 @@
       </svg>
     </div>
 
-    <!-- Subtle First-Person Exit Hint (Desktop Walk Mode) -->
+    <!-- Subtle First-Person Exit Hint -->
     <button type="button" id="walk-esc-hint" class="walk-esc-hint" aria-label="Press Escape to exit first-person view" hidden>
-      <kbd class="walk-esc-key">Esc</kbd><span>to exit view</span>
+      <kbd class="walk-esc-key">Esc</kbd><span>гарах / exit view</span>
     </button>
 
     <!-- Contextual First-Person Interaction Prompt -->
@@ -191,22 +246,91 @@
       <kbd id="interact-key" class="interact-key">E</kbd><span id="interact-label">Enter</span>
     </button>
 
-    <!-- Bottom-Anchored Explore & Build Dock (never blocks the 3D meadow) -->
+    <!-- Synchronized Guided Tour HUD -->
+    <section id="rainy-tour-hud" class="rw-tour-hud" aria-label="Guided tour narrator" hidden>
+      <div class="rw-tour-hud-head">
+        <div>
+          <div id="tour-hud-subtitle" class="rw-tour-hud-sub"></div>
+          <h3 id="tour-hud-title" class="rw-tour-hud-title"></h3>
+        </div>
+        <span id="tour-hud-count" class="rw-tour-hud-count tabular-nums">1 / 7</span>
+      </div>
+      <p id="tour-hud-text" class="rw-tour-hud-text"></p>
+      <div class="rw-tour-progress-track">
+        <div id="tour-hud-progress" class="rw-tour-progress-fill"></div>
+      </div>
+      <div class="rw-tour-hud-actions">
+        <button type="button" id="tour-prev-btn" class="rw-btn-ghost">←</button>
+        <button type="button" id="tour-play-btn" class="rw-btn-gold">Түр зогсоох</button>
+        <button type="button" id="tour-next-btn" class="rw-btn-ghost">→</button>
+        <button type="button" id="tour-inspect-btn" class="rw-btn-ghost" hidden>Дэлгэрэнгүй</button>
+        <button type="button" id="tour-exit-btn" class="rw-btn-ghost">Гарах</button>
+      </div>
+    </section>
+
+    <!-- Photo Mode Toolbar -->
+    <section id="rw-photo-bar" class="rw-photo-bar" aria-label="Photo mode controls" hidden>
+      <div class="rw-photo-controls">
+        <label class="rw-photo-field">
+          <span>Цаг / Time</span>
+          <select id="rw-photo-time" class="rw-select-sm">
+            <option value="sunrise">Үүр / Sunrise</option>
+            <option value="morning">Өглөө / Morning</option>
+            <option value="midday" selected>Өдөр / Midday</option>
+            <option value="golden_hour">Алтан цаг / Golden</option>
+            <option value="sunset">Нар жаргах / Sunset</option>
+            <option value="moonlit_night">Сартай шөнө / Night</option>
+          </select>
+        </label>
+        <label class="rw-photo-field">
+          <span>Цаг агаар / Weather</span>
+          <select id="rw-photo-weather" class="rw-select-sm">
+            <option value="clear" selected>Цэлмэг / Clear</option>
+            <option value="clouds">Үүлэрхэг / Clouds</option>
+            <option value="wind">Салхи / Wind</option>
+            <option value="rain">Бороо / Rain</option>
+            <option value="thunderstorm">Аянга / Storm</option>
+            <option value="snow">Цас / Snow</option>
+            <option value="fog">Манан / Fog</option>
+          </select>
+        </label>
+        <label class="rw-photo-field">
+          <span>Хэмжээ / Ratio</span>
+          <select id="rw-photo-ratio" class="rw-select-sm">
+            <option value="1920x1080" selected>16:9 · 1920×1080</option>
+            <option value="1080x1920">9:16 · 1080×1920</option>
+            <option value="1080x1080">1:1 · 1080×1080</option>
+            <option value="3840x2160">4K · 3840×2160</option>
+          </select>
+        </label>
+        <label class="rw-photo-check">
+          <input type="checkbox" id="rw-photo-watermark" checked />
+          <span>BORO ISLAND</span>
+        </label>
+      </div>
+      <div class="rw-photo-actions">
+        <button type="button" id="rw-photo-hide-ui" class="rw-btn-ghost">UI нуух</button>
+        <button type="button" id="rw-photo-capture" class="rw-btn-gold">Зураг татах (PNG)</button>
+        <button type="button" id="rw-photo-exit" class="rw-btn-ghost">Гарах</button>
+      </div>
+    </section>
+    <button type="button" id="rw-photo-restore-btn" class="rw-photo-restore-btn" hidden>
+      Зураг авах цэс харуулах / Show Photo UI
+    </button>
+
+    <!-- Bottom-Anchored Explore & Build Dock -->
     <div class="bottom-dock">
-      <!-- 1. Explore-first single Add button -->
       <button type="button" id="add-btn" class="dock-pill dock-pill-add">
-        + Add
+        + Нэмэх
       </button>
 
-      <!-- 2. Spot-picking prompt pill -->
       <div id="pick-spot-pill" class="dock-pill dock-pill-pick" hidden>
-        <span id="pick-spot-label">Click where to add</span>
+        <span id="pick-spot-label">Байрлуулах газраа дарна уу</span>
         <button type="button" id="cancel-pick-btn" class="icon-close-btn" aria-label="Cancel spot selection">
           &times;
         </button>
       </div>
 
-      <!-- 3. Compact bottom building box -->
       <section id="bottom-builder" class="bottom-builder" aria-label="Add creation" hidden>
         <div class="builder-bar">
           <button type="button" id="move-spot-btn" class="spot-chip-btn">Move spot</button>
@@ -246,36 +370,155 @@
         <p id="form-error" class="form-error" role="alert" hidden></p>
 
         <p class="upload-disclaimer">
-          By using this feature, you confirm that you have the necessary rights to any content that you upload. Do not generate content that infringes on others’ intellectual property or privacy rights. Your use of this generative AI service is subject to our <a href="https://policies.google.com/terms/generative-ai/use-policy" target="_blank" rel="noopener noreferrer">Prohibited Use Policy</a>. Please note that uploads, including those from Google Workspace, may be used to develop and improve Google products and services in accordance with our <a href="https://aistudio.google.com/docs/terms?e=0" target="_blank" rel="noopener noreferrer">terms</a>.
+          By using this feature, you confirm that you have the necessary rights to any content that you upload. Do not generate content that infringes on others’ intellectual property or privacy rights. Your use of this generative AI service is subject to our <a href="https://policies.google.com/terms/generative-ai/use-policy" target="_blank" rel="noopener noreferrer">Prohibited Use Policy</a>.
         </p>
 
         <button type="button" id="sculpt-btn" class="primary-btn">Build</button>
       </section>
 
-      <!-- 4. Building in background pill -->
       <div id="building-pill" class="dock-pill dock-pill-building" role="status" aria-live="polite" hidden>
         <span class="pill-spinner" aria-hidden="true"></span>
         <span class="building-pill-copy">
           <span id="building-pill-label" class="building-pill-title">Approving query…</span>
-          <span id="building-pill-sub" class="building-pill-sub">Being built with Gemini 4 Hydrogen</span>
+          <span id="building-pill-sub" class="building-pill-sub">RAINY Studio 3D Sculptor</span>
         </span>
       </div>
 
-      <!-- 5. Ready -> Click to fly camera to it -->
       <button type="button" id="ready-goto-btn" class="dock-pill dock-pill-ready" hidden>
-        <span class="live-dot live-dot-pulse" aria-hidden="true"></span>
+        <span class="live-dot" aria-hidden="true"></span>
         <span id="ready-goto-label">Ready · Go to creation</span>
       </button>
 
-      <!-- 6. Locate existing creation -->
       <button type="button" id="locate-mine-btn" class="dock-pill dock-pill-placed" hidden>
         <span class="live-dot" aria-hidden="true"></span>
         <span id="locate-mine-label">Locate yours</span>
       </button>
     </div>
 
+    <!-- Optional Cinematic Replay Overlay (never auto-opens on load) -->
+    <div id="rainy-cinematic-overlay" class="rw-cinematic-overlay" role="dialog" aria-label="BORO ISLAND tour preview" hidden>
+      <div class="rw-cinematic-letterbox rw-letterbox-top"></div>
+      <div class="rw-cinematic-letterbox rw-letterbox-bottom"></div>
+
+      <button type="button" id="cinematic-skip-btn" class="rw-cinematic-skip">
+        Алгасах / Skip
+      </button>
+
+      <div id="cinematic-studio-stage" class="rw-cinematic-studio">
+        <div class="rw-cinematic-kicker">BORO ISLAND</div>
+        <div class="rw-cinematic-subkicker">BORO ISLAND · ТӨВ ӨРГӨӨ</div>
+      </div>
+
+      <div id="cinematic-title-card" class="rw-cinematic-title-card" hidden>
+        <div class="rw-cinematic-emblem">✦</div>
+        <h1 class="rw-cinematic-h1">BORO ISLAND</h1>
+        <p class="rw-cinematic-h2">ТӨВ ӨРГӨӨ</p>
+        <p class="rw-cinematic-tagline">Миний бүтээлүүд. Миний ертөнц. · My creations. My world.</p>
+        <div class="rw-cinematic-cta-row">
+          <button type="button" id="cinematic-explore-btn" class="rw-btn-gold rw-btn-lg">
+            Үргэлжлүүлэх · Continue
+          </button>
+          <button type="button" id="cinematic-works-btn" class="rw-btn-navy rw-btn-lg">
+            Бүтээлүүд · Creations
+          </button>
+          <button type="button" id="cinematic-tour-btn" class="rw-btn-ghost rw-btn-lg">
+            Хөтөчтэй аялал · Guided Tour
+          </button>
+        </div>
+      </div>
+
+      <div class="rw-cinematic-bottom-hud">
+        <p id="cinematic-caption" class="rw-cinematic-caption"></p>
+        <div class="rw-cinematic-progress-track">
+          <div id="cinematic-progress-fill" class="rw-cinematic-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightweight Floating Contact Card Overlay (preserves player camera & position) -->
+    <aside id="rw-contact-overlay" class="rw-contact-overlay" role="dialog" aria-label="Холбоо барих" hidden>
+      <div class="rw-contact-card-shell">
+        <header class="rw-contact-head">
+          <div>
+            <h2 id="rw-contact-title" class="rw-contact-title">BORO ISLAND · Холбоо барих</h2>
+            <p id="rw-contact-sub" class="rw-contact-sub">Баталгаатай холбогдох сувгууд</p>
+          </div>
+          <button type="button" id="rw-contact-close" class="rw-modal-close" aria-label="Close">&times;</button>
+        </header>
+        <div id="rw-contact-body" class="rw-contact-body"></div>
+      </div>
+    </aside>
+
+    <!-- Mongolian Naadam Mini-Games Hub Modal -->
+    <div id="rainy-games-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="Монгол Наадам мини тоглоомууд" hidden>
+      <div class="rw-modal-shell rw-modal-wide">
+        <header class="rw-modal-header">
+          <div>
+            <h2 class="rw-modal-title">МОНГОЛ НААДАМ · MINI-GAMES</h2>
+            <p class="rw-modal-sub">Хурдан морь · Шагай · Сур харваа · Бүсийн эрэл</p>
+          </div>
+          <button type="button" id="rainy-games-close" class="rw-modal-close" aria-label="Close">&times;</button>
+        </header>
+        <div id="rainy-games-tabs" class="rw-tabs-row" role="tablist"></div>
+        <div id="rainy-games-body" class="rw-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Guided Tour Picker Modal -->
+    <div id="rw-tour-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="Хөтөчтэй аялал" hidden>
+      <div class="rw-modal-shell rw-modal-wide">
+        <header class="rw-modal-header">
+          <div>
+            <h2 class="rw-modal-title">ХӨТӨЧТЭЙ АЯЛАЛ · GUIDED TOURS</h2>
+            <p class="rw-modal-sub">BORO ISLAND ба 6 бүсээр синхрон камертай аялал</p>
+          </div>
+          <button type="button" id="rw-tour-close" class="rw-modal-close" aria-label="Close">&times;</button>
+        </header>
+        <div id="rw-tour-body" class="rw-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Environment, Graphics & Audio Settings Modal (NO admin controls here) -->
+    <div id="rw-settings-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="Тохиргоо" hidden>
+      <div class="rw-modal-shell rw-modal-wide">
+        <header class="rw-modal-header">
+          <div>
+            <h2 class="rw-modal-title">ТОХИРГОО · WORLD SETTINGS</h2>
+            <p class="rw-modal-sub">Цаг уур · Улирал · График · Дуу</p>
+          </div>
+          <button type="button" id="rw-settings-close" class="rw-modal-close" aria-label="Close">&times;</button>
+        </header>
+        <div id="rw-settings-tabs" class="rw-tabs-row" role="tablist"></div>
+        <div id="rw-settings-body" class="rw-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Secret Owner Control Room Modal (accessible ONLY behind BORO ISLAND · Төв өргөө bookshelf for verified owner) -->
+    <div id="rw-owner-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="BORO ISLAND · Нууц удирдлагын өрөө" hidden>
+      <div class="rw-modal-shell rw-modal-wide">
+        <header class="rw-modal-header">
+          <div>
+            <h2 class="rw-modal-title">НУУЦ УДИРДЛАГЫН ӨРӨӨ · OWNER CONTROL ROOM</h2>
+            <p class="rw-modal-sub">Төслүүд · Барилгын байршил · Аяллын маршрут · Ертөнцийн тохиргоо</p>
+          </div>
+          <button type="button" id="rw-owner-close" class="rw-modal-close" aria-label="Close">&times;</button>
+        </header>
+        <div id="rw-owner-tabs" class="rw-tabs-row" role="tablist"></div>
+        <div id="rw-owner-body" class="rw-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Lightweight WebGL Fallback Portfolio View (shown only if WebGL is unavailable) -->
+    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="BORO ISLAND Portfolio">
+      <div class="rw-fallback-inner">
+        <h1>BORO ISLAND · Төв өргөө</h1>
+        <p>Миний бүтээлүүд. Миний ертөнц. (Таны төхөөрөмж 3D WebGL дэмжээгүй тул бүтээлүүдийн цэгцтэй жагсаалтыг харуулж байна.)</p>
+        <div id="rw-webgl-fallback-grid" class="rw-fallback-grid"></div>
+      </div>
+    </section>
+
     <dialog id="avatar-dialog" class="avatar-dialog" closedby="any" aria-label="Character customizer"></dialog>
-    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="RAINY Portfolio"></dialog>
+    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="BORO ISLAND Portfolio"></dialog>
 
     <script type="module" src="/client/app.js"></script>
   </body>

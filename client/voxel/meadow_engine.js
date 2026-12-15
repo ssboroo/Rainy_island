@@ -15,6 +15,8 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { buildMongolianArchitectureV2Group } from "./mongolian_architecture_v2.js";
+import { createWorldAtmosphere } from "./world_atmosphere.js";
+import { createMongolianSoundscape } from "./soundscape.js";
 import { VillagerAgent, buildBatchedWorldProps, buildWorldPropMesh } from "./villagers.js";
 import {
   RemotePlayerManager,
@@ -917,6 +919,7 @@ function buildEndlessGrassMaterial(uniforms) {
     shader.uniforms.uHorizonRange = uniforms.uHorizonRange;
     shader.uniforms.uZones = uniforms.uZones;
     shader.uniforms.uZoneCount = uniforms.uZoneCount;
+    shader.uniforms.uSeasonTint = uniforms.uSeasonTint;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -937,6 +940,7 @@ function buildEndlessGrassMaterial(uniforms) {
         uniform vec2 uHorizonRange;
         uniform vec4 uZones[${MAX_SHADER_ZONES}];
         uniform int uZoneCount;
+        uniform vec4 uSeasonTint;
         varying vec3 vWorldPos;
 
         vec3 srgb2lin(float r, float g, float b) {
@@ -1078,6 +1082,14 @@ function buildEndlessGrassMaterial(uniforms) {
         vec2 cloudUv = wp * 0.011 + vec2(uTime * 0.008, uTime * 0.0045);
         float cloud = mNoise(cloudUv) * 0.65 + mNoise(cloudUv * 2.0 + 3.7) * 0.35;
         grassCol *= mix(0.92, 1.05, smoothstep(0.32, 0.70, cloud));
+
+        // Dynamic Seasonal Palette (Spring / Summer / Autumn / Winter snow cover)
+        grassCol *= uSeasonTint.rgb;
+        if (uSeasonTint.a > 0.01) {
+          float snowPatch = smoothstep(0.18, 0.78, meadowZone * 0.65 + subZone * 0.35 + (uSeasonTint.a - 0.5));
+          vec3 snowCol = mix(srgb2lin(224.0, 236.0, 248.0), srgb2lin(246.0, 250.0, 255.0), cellH * 0.45 + 0.35);
+          grassCol = mix(grassCol, snowCol, clamp(snowPatch * uSeasonTint.a, 0.0, 0.92));
+        }
 
         diffuseColor.rgb = grassCol;`,
       )
@@ -3332,6 +3344,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     uHorizonRange: { value: new THREE.Vector2(145, 295) },
     uZones: { value: Array.from({ length: MAX_SHADER_ZONES }, () => new THREE.Vector4(0, 0, 0, 0)) },
     uZoneCount: { value: 0 },
+    uSeasonTint: { value: new THREE.Vector4(1.0, 1.0, 1.0, 0.0) },
   };
   const groundGeo = buildIslandTerrainGeometry();
   const groundMesh = new THREE.Mesh(groundGeo, buildEndlessGrassMaterial(grassUniforms));
@@ -3349,6 +3362,69 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
   const skyDome = buildFirstPersonSkyDome(grassUniforms.uTime);
   scene.add(skyDome);
+
+  // RAINY WORLD V3 — Dynamic Time-of-Day, Ulaanbaatar Sync, Weather, Seasons, Quality & Soundscape
+  const soundscape = createMongolianSoundscape();
+  const worldAtmosphere = createWorldAtmosphere({
+    scene,
+    renderer,
+    sun,
+    hemi,
+    rim,
+    grassUniforms,
+    isSoftwareGpu,
+    composer,
+    gtaoPass,
+    bloomPass,
+    smaaPass,
+    onPostProcessingChange: (enabled) => {
+      usePostProcessing = Boolean(composer) && enabled;
+    },
+  });
+
+  // Sculpted Voxel Mongolian Riding Steed (mounted beneath avatar during Horse Riding mode)
+  const riderSteed = (() => {
+    const g = new THREE.Group();
+    const v = new Vox(7771);
+    // Bay chestnut body + muscular chest + arched neck & head + flowing dark mane & tail + crimson/gold Mongolian saddle
+    v.box(-3, 5, -6, 3, 10, 6, "#8c4a2b");
+    v.box(-2, 9, 4, 2, 14, 7, "#8c4a2b");
+    v.box(-2, 12, 6, 2, 15, 10, "#7a3e22");
+    v.box(-1, 14, 5, 1, 16, 6, "#241914");
+    v.box(-1, 10, 3, 1, 14, 5, "#241914");
+    v.box(-1, 5, -8, 1, 10, -6, "#241914");
+    // Mongolian red & imperial gold saddle + turquoise blanket
+    v.box(-3, 10, -3, 3, 11, 2, "#1f7a85");
+    v.box(-2, 11, -2, 2, 12, 1, "#9f302c");
+    v.box(-2, 12, -2, 2, 13, -1, "#d4b16a");
+    v.box(-2, 12, 1, 2, 13, 2, "#d4b16a");
+    const body = buildVoxelMesh(v, { scale: 0.145 });
+    g.add(body);
+    // 4 articulated legs for gallop animation
+    const legGeo = new THREE.BoxGeometry(0.24, 0.85, 0.24);
+    const legMat = new THREE.MeshStandardMaterial({ color: "#5e301a", roughness: 0.8 });
+    const legCoords = [
+      [-0.32, 0.42, 0.56],
+      [0.32, 0.42, 0.56],
+      [-0.32, 0.42, -0.56],
+      [0.32, 0.42, -0.56],
+    ];
+    const legs = legCoords.map(([lx, ly, lz]) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(lx, ly + 0.36, lz);
+      const m = new THREE.Mesh(legGeo, legMat);
+      m.position.y = -0.36;
+      m.castShadow = !isSoftwareGpu;
+      pivot.add(m);
+      g.add(pivot);
+      return pivot;
+    });
+    g.visible = false;
+    scene.add(g);
+    return { group: g, legs };
+  })();
+  let horseRiding = false;
+  let horseThirdPerson = true;
 
   const citySignboard = createContributorSignboard(maxAniso);
   citySignboard.group.updateMatrixWorld(true);
@@ -3540,11 +3616,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let ogSettledFrames = 0;
 
   const HOME_TX = 0;
-  const HOME_TZ = -2;
-  const HOME_AZ = 0.62;
-  const HOME_EL = 0.50;
+  const HOME_TZ = 5.5;
+  const HOME_AZ = 0.36;
+  const HOME_EL = 0.45;
   const MIN_EL = 0.135;
   const MAX_EL = 1.24;
+  let ownerVerified = false;
+  let firstFrameNotified = false;
 
   function getHomeZoom() {
     const w = canvas.clientWidth || window.innerWidth || 1280;
@@ -5082,6 +5160,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     getCreationEntities: () => creationEntities,
     getWorld: () => currentWorld,
     resolveExteriorWalkPosition: resolveWalkPosition,
+    isOwner: () => ownerVerified,
+    onOpenOwnerPanel: () => callbacks.onOpenOwnerPanel?.(),
   });
 
   function setLocalAppearance(nextAppearance) {
@@ -5251,6 +5331,35 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     return remotePlayers.getPeerCount();
   }
 
+  function findNearbyHorseMountTarget() {
+    if (!fp.active || interiorSystem.isInside() || horseRiding) return null;
+    let best = null;
+    let bestDist = Infinity;
+    for (const ent of creationEntities.values()) {
+      const id = String(ent?.id || "");
+      const isHorseOrStation =
+        id.startsWith("rainy-horse-") ||
+        id.startsWith("rainy-foal-") ||
+        id === "rainy-hitching-post" ||
+        ent?.data?.v2AssetType === "horse_relay_station";
+      if (!isHorseOrStation) continue;
+      const dx = (ent.x || 0) - fp.x;
+      const dz = (ent.z || 0) - fp.z;
+      const d = Math.hypot(dx, dz);
+      const maxD = id === "rainy-hitching-post" ? 5.6 : ent?.data?.v2AssetType === "horse_relay_station" ? 7.8 : 5.2;
+      if (d < maxD && d < bestDist) {
+        bestDist = d;
+        best = {
+          kind: "mount_horse",
+          id,
+          label: "Хүлэгт мордох",
+          keyHint: "E",
+        };
+      }
+    }
+    return best;
+  }
+
   function refreshInteractionTarget() {
     if (ogMode) {
       activeInteractionTarget = null;
@@ -5262,17 +5371,35 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
 
     const inside = interiorSystem.isInside();
-    const target = interiorSystem.findBestInteractionTarget({
-      fpActive: fp.active,
-      localX: fp.localX,
-      localY: fp.active && inside ? fp.y - INTERIOR_ORIGIN.y : FP_EYE_HEIGHT,
-      localZ: fp.localZ,
-      worldX: fp.x,
-      worldY: fp.y,
-      worldZ: fp.z,
-      yaw: fp.yaw,
-      pitch: fp.pitch,
-    });
+    let target = null;
+
+    // Priority 0: Currently riding Хүлэг -> show dismount prompt
+    if (horseRiding && !inside) {
+      target = {
+        kind: "dismount_horse",
+        id: "khuleg",
+        label: "Хүлгээс буух",
+        keyHint: "E",
+      };
+    } else {
+      target = interiorSystem.findBestInteractionTarget({
+        fpActive: fp.active,
+        localX: fp.localX,
+        localY: fp.active && inside ? fp.y - INTERIOR_ORIGIN.y : FP_EYE_HEIGHT,
+        localZ: fp.localZ,
+        worldX: fp.x,
+        worldY: fp.y,
+        worldZ: fp.z,
+        yaw: fp.yaw,
+        pitch: fp.pitch,
+      });
+
+      // Near a horse, hitching post, or horse relay station -> offer Хүлэгт мордох
+      if (!target && fp.active && !inside) {
+        target = findNearbyHorseMountTarget();
+      }
+    }
+
     activeInteractionTarget = target || null;
 
     const promptInfo = target
@@ -5500,6 +5627,18 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const target = activeInteractionTarget;
     if (!target) return false;
 
+    if (target.kind === "mount_horse") {
+      setHorseRiding(true);
+      callbacks.onDragModeChange?.("walk");
+      refreshInteractionTarget();
+      return true;
+    }
+    if (target.kind === "dismount_horse") {
+      setHorseRiding(false);
+      callbacks.onDragModeChange?.("walk");
+      refreshInteractionTarget();
+      return true;
+    }
     if (target.kind === "enter_building") {
       return enterBuildingById(target.id);
     }
@@ -6592,6 +6731,11 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   const tmpSunSnapped = new THREE.Vector3();
 
   function updateTexelSnappedSun(tx, tz) {
+    worldAtmosphere.getSunOffset(SUN_OFFSET);
+    lightDir.copy(SUN_OFFSET).normalize();
+    lightRight.crossVectors(lightUp, lightDir).normalize();
+    lightOrthoUp.crossVectors(lightDir, lightRight).normalize();
+
     const texelSize = (SHADOW_HALF * 2) / SHADOW_RES;
     tmpSunFocus.set(tx, 0, tz);
     const projR = Math.round(tmpSunFocus.dot(lightRight) / texelSize) * texelSize;
@@ -7083,7 +7227,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         fp.yaw += (fp.goalYaw - fp.yaw) * lookDamp;
         fp.pitch += (fp.goalPitch - fp.pitch) * lookDamp;
 
-        const maxSpeed = sprint ? 9.6 : 5.8;
+        const maxSpeed = horseRiding
+          ? sprint
+            ? 19.5
+            : 11.4
+          : sprint
+            ? 9.6
+            : 5.8;
         const fwdX = -Math.sin(fp.yaw);
         const fwdZ = -Math.cos(fp.yaw);
         const rightX = Math.cos(fp.yaw);
@@ -7100,7 +7250,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           wishVz = (fwdZ * nf + rightZ * nr) * maxSpeed;
         }
 
-        const velDamp = 1 - Math.exp(-dt * 14);
+        const velDamp = 1 - Math.exp(-dt * (horseRiding ? 9.5 : 14));
         fp.vx += (wishVx - fp.vx) * velDamp;
         fp.vz += (wishVz - fp.vz) * velDamp;
 
@@ -7127,13 +7277,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
         const horizSpeed = Math.hypot(fp.x - prevX, fp.z - prevZ) / Math.max(0.001, dt);
         fp.horizSpeed = horizSpeed;
-        fp.sprinting = sprint && horizSpeed > 6.4;
+        fp.sprinting = sprint && horizSpeed > (horseRiding ? 12.0 : 6.4);
 
         const bobBlend = prefersReducedMotion || fp.jumpY > 0.02 ? 0 : Math.min(1, horizSpeed / 4.8);
         if (bobBlend > 0.02) {
-          fp.bobPhase += dt * (7.2 + horizSpeed * 0.52);
+          fp.bobPhase += dt * (horseRiding ? 8.8 + horizSpeed * 0.45 : 7.2 + horizSpeed * 0.52);
         }
-        const bobY = Math.sin(fp.bobPhase * 2) * 0.036 * bobBlend;
+        const bobY = Math.sin(fp.bobPhase * 2) * (horseRiding ? 0.085 : 0.036) * bobBlend;
         const swayX = Math.cos(fp.bobPhase) * 0.016 * bobBlend;
 
         const targetSurfaceY = getWalkSurfaceHeight(fp.x, fp.z, fp.feetY);
@@ -7143,16 +7293,28 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           fp.walkSurfaceY += (targetSurfaceY - fp.walkSurfaceY) * (1 - Math.exp(-dt * 22));
         }
         const groundY = fp.walkSurfaceY;
+        const riderLift = horseRiding ? 0.96 : 0;
         fp.feetY = groundY + fp.jumpY;
-        fp.y = groundY + FP_EYE_HEIGHT + settleLift + fp.jumpY + bobY;
-        fpCamera.position.set(fp.x + rightX * swayX, fp.y, fp.z + rightZ * swayX);
-        fpCamera.rotation.set(fp.pitch, fp.yaw, 0);
+        fp.y = groundY + FP_EYE_HEIGHT + riderLift + settleLift + fp.jumpY + bobY;
+
+        if (horseRiding && horseThirdPerson) {
+          const chaseDist = 5.4;
+          const chaseHeight = 2.85;
+          fpCamera.position.set(
+            fp.x - fwdX * chaseDist,
+            groundY + chaseHeight + fp.jumpY * 0.65 + bobY * 0.5,
+            fp.z - fwdZ * chaseDist,
+          );
+          fpCamera.lookAt(fp.x + fwdX * 6.0, groundY + 1.85 + fp.pitch * 4.5, fp.z + fwdZ * 6.0);
+        } else {
+          fpCamera.position.set(fp.x + rightX * swayX, fp.y, fp.z + rightZ * swayX);
+          fpCamera.rotation.set(fp.pitch, fp.yaw, 0);
+        }
         fpCamera.updateMatrixWorld();
 
-        sun.intensity = 2.25;
-        hemi.intensity = 1.12;
-        skyDome.visible = true;
-        skyDome.position.set(fp.x, 0, fp.z);
+        worldAtmosphere.step(dt, t, fp.x, fp.z);
+        if (horseRiding) soundscape.stepHooves(horizSpeed, dt);
+        skyDome.visible = false;
         oceanMesh.position.set(fp.x, -0.56, fp.z);
         grassUniforms.uFocusXZ.value.set(fp.x, fp.z);
         grassUniforms.uHorizonRange.value.set(96, 238);
@@ -7160,18 +7322,31 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         reportFpCameraChange(fp.x, fp.z);
 
         const walkAnim =
-          fp.jumpY > 0.03
-            ? "jump"
-            : fp.sprinting
-              ? "run"
-              : horizSpeed > 0.35
-                ? "walk"
-                : waveTimer > 0
-                  ? "wave"
-                  : "idle";
+          horseRiding
+            ? "sit"
+            : fp.jumpY > 0.03
+              ? "jump"
+              : fp.sprinting
+                ? "run"
+                : horizSpeed > 0.35
+                  ? "walk"
+                  : waveTimer > 0
+                    ? "wave"
+                    : "idle";
+
+        riderSteed.group.visible = horseRiding && !ogMode;
+        if (horseRiding) {
+          riderSteed.group.position.set(fp.x, groundY + fp.jumpY + Math.abs(bobY) * 0.6, fp.z);
+          riderSteed.group.rotation.y = fp.yaw + Math.PI;
+          const legSwing = Math.sin(fp.bobPhase * 1.8) * Math.min(0.68, horizSpeed * 0.065);
+          riderSteed.legs[0].rotation.x = legSwing;
+          riderSteed.legs[1].rotation.x = -legSwing * 0.85;
+          riderSteed.legs[2].rotation.x = -legSwing;
+          riderSteed.legs[3].rotation.x = legSwing * 0.85;
+        }
 
         localAvatarRig.root.visible = !ogMode;
-        localAvatarRig.root.position.set(fp.x, groundY + settleLift + fp.jumpY, fp.z);
+        localAvatarRig.root.position.set(fp.x, groundY + riderLift + settleLift + fp.jumpY, fp.z);
         localAvatarRig.applyPose({
           dt,
           t,
@@ -7181,12 +7356,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           anim: walkAnim,
           jumpY: fp.jumpY,
           waveTimer,
-          isFirstPerson: true,
+          isFirstPerson: !(horseRiding && horseThirdPerson),
         });
       }
     } else {
-      sun.intensity = 2.25;
-      hemi.intensity = 1.12;
+      riderSteed.group.visible = false;
+      worldAtmosphere.step(dt, t, cam.tx, cam.tz);
       let handledByFpSwoop = false;
       let swoopHideHead = false;
       if (introSweep.active) {
@@ -7540,6 +7715,11 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (usePostProcessing && composer) composer.render();
     else renderer.render(scene, fp.active || introSweep.usingFpCam ? fpCamera : camera);
 
+    if (!firstFrameNotified) {
+      firstFrameNotified = true;
+      callbacks.onFirstFrameRendered?.();
+    }
+
     if (ogMode && currentWorld) {
       ogSettledFrames++;
       if (ogSettledFrames >= 6 && !window.__geminIslandOgReady) {
@@ -7572,6 +7752,99 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
   requestAnimationFrame(animate);
 
+  function setHorseRiding(active) {
+    horseRiding = Boolean(active);
+    if (horseRiding && !fp.active) {
+      setDragMode("walk");
+    }
+    riderSteed.group.visible = horseRiding && fp.active;
+    if (horseRiding) soundscape.playSfx("chime");
+    return horseRiding;
+  }
+
+  function setCameraPreset(preset) {
+    if (preset === "horse") {
+      setHorseRiding(true);
+      return;
+    }
+    horseRiding = false;
+    riderSteed.group.visible = false;
+    if (preset === "birdseye") {
+      if (fp.active) setDragMode("pan");
+      setCameraPose({ tx: 0, tz: 0, az: 0.785, el: 1.24, zoom: 0.34, snap: false });
+      return;
+    }
+    if (preset === "freephoto") {
+      if (fp.active) setDragMode("orbit");
+      else setDragMode("orbit");
+      setCameraPose({ tx: cam.tx, tz: cam.tz, az: cam.az + 0.25, el: 0.36, zoom: Math.max(0.75, cam.zoom), snap: false });
+      return;
+    }
+    if (preset === "walk" || preset === "pan" || preset === "orbit") {
+      setDragMode(preset);
+    }
+  }
+
+  function capturePhoto({
+    width = 1920,
+    height = 1080,
+    watermark = true,
+    title = "BORO ISLAND",
+    subtitle = "МИНИЙ БҮТЭЭЛҮҮД · МИНИЙ ЕРТӨНЦ",
+  } = {}) {
+    const activeCam = fp.active || introSweep.usingFpCam ? fpCamera : camera;
+    const prevW = canvas.width;
+    const prevH = canvas.height;
+    const prevDpr = renderer.getPixelRatio();
+
+    // Render crisp live frame immediately before drawing onto export canvas
+    if (usePostProcessing && composer) composer.render();
+    else renderer.render(scene, activeCam);
+
+    const out = document.createElement("canvas");
+    out.width = Math.max(320, Math.min(3840, Number(width) || 1920));
+    out.height = Math.max(320, Math.min(2160, Number(height) || 1080));
+    const ctx = out.getContext("2d");
+    const srcW = renderer.domElement.width || prevW;
+    const srcH = renderer.domElement.height || prevH;
+    const srcAspect = srcW / Math.max(1, srcH);
+    const dstAspect = out.width / out.height;
+
+    let sx = 0;
+    let sy = 0;
+    let sw = srcW;
+    let sh = srcH;
+    if (srcAspect > dstAspect) {
+      sw = srcH * dstAspect;
+      sx = (srcW - sw) * 0.5;
+    } else {
+      sh = srcW / dstAspect;
+      sy = (srcH - sh) * 0.5;
+    }
+    ctx.drawImage(renderer.domElement, sx, sy, sw, sh, 0, 0, out.width, out.height);
+
+    if (watermark) {
+      const pad = Math.round(out.width * 0.032);
+      const grad = ctx.createLinearGradient(0, out.height - pad * 4.5, 0, out.height);
+      grad.addColorStop(0, "rgba(17, 29, 50, 0)");
+      grad.addColorStop(1, "rgba(17, 29, 50, 0.72)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, out.height - pad * 4.5, out.width, pad * 4.5);
+
+      ctx.fillStyle = "#d4b16a";
+      ctx.font = `700 ${Math.round(out.width * 0.022)}px 'Cinzel', Georgia, serif`;
+      ctx.textAlign = "left";
+      ctx.fillText(title, pad, out.height - pad * 1.45);
+
+      ctx.fillStyle = "#f5efe2";
+      ctx.font = `600 ${Math.round(out.width * 0.0115)}px 'Plus Jakarta Sans', sans-serif`;
+      ctx.fillText(subtitle, pad, out.height - pad * 0.78);
+    }
+
+    renderer.setPixelRatio(prevDpr);
+    return out.toDataURL("image/png");
+  }
+
   return {
     applyWorldSnapshot,
     applyLiveFeeds,
@@ -7585,8 +7858,27 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     getDragMode,
     setJoystickInput,
     enterFirstPerson: () => setDragMode("walk"),
-    exitFirstPerson: () => setDragMode("pan"),
+    exitFirstPerson: () => {
+      horseRiding = false;
+      riderSteed.group.visible = false;
+      setDragMode("pan");
+    },
     isFirstPerson: () => fp.active,
+    setHorseRiding,
+    isHorseRiding: () => horseRiding,
+    setHorseThirdPerson: (v) => {
+      horseThirdPerson = Boolean(v);
+    },
+    setCameraPreset,
+    setEnvironmentState: (patch, instant = false) => {
+      const next = worldAtmosphere.setState(patch, instant);
+      soundscape.setWeather(next.weather);
+      return next;
+    },
+    getEnvironmentState: () => worldAtmosphere.getState(),
+    setGraphicsQuality: (preset) => worldAtmosphere.applyQuality(preset),
+    getSoundscape: () => soundscape,
+    capturePhoto,
     releaseWalkPointerLock,
     setLocalAppearance,
     getLocalAppearance,
@@ -7605,6 +7897,30 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     exitCurrentBuilding,
     isInsideBuilding: () => interiorSystem.isInside(),
     getCurrentRoomId: () => interiorSystem.getCurrentRoomId(),
+    setOwnerVerified: (flag) => {
+      ownerVerified = Boolean(flag);
+      refreshInteractionTarget();
+      return ownerVerified;
+    },
+    isOwnerVerified: () => ownerVerified,
+    setWalkPosition: (x, z, yaw) => {
+      if (interiorSystem.isInside()) {
+        const [rx, rz] = interiorSystem.resolveInteriorWalkPosition(x, z);
+        fp.localX = rx;
+        fp.localZ = rz;
+        if (typeof yaw === "number") fp.yaw = fp.goalYaw = yaw;
+        fpCamera.position.set(INTERIOR_ORIGIN.x + fp.localX, fp.y, INTERIOR_ORIGIN.z + fp.localZ);
+        fpCamera.rotation.set(fp.pitch, fp.yaw, 0);
+      } else {
+        fp.x = Number(x) || 0;
+        fp.z = Number(z) || 0;
+        if (typeof yaw === "number") fp.yaw = fp.goalYaw = yaw;
+        const gY = getIslandGroundHeight(fp.x, fp.z);
+        fp.feetY = gY;
+        fp.y = gY + FP_EYE_HEIGHT;
+      }
+      refreshInteractionTarget();
+    },
     boardVehicleById,
     hopOffCurrentVehicle,
     getRidingState: () => interiorSystem.getRidingState(),
@@ -7618,6 +7934,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       az: cam.az,
       el: cam.el,
       dragMode,
+      horseRiding,
       introActive: introSweep.active,
       fpActive: fp.active,
       fpX: fp.x,
