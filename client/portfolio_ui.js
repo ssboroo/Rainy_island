@@ -1,12 +1,15 @@
 import {
+  RAINY_ARCH_LABELS,
   RAINY_CAMP_COORDS,
+  RAINY_DISTRICTS,
   RAINY_HERITAGE_NOTES,
   RAINY_HERITAGE_SOURCES,
   RAINY_I18N,
   RAINY_LANDMARK_IDS,
   RAINY_PROFILE,
   RAINY_PROJECTS,
-  filterProjectsByKind,
+  filterProjectsByDistrict,
+  getDistrictById,
   getProjectByCreationId,
   getProjectById,
   safePublicUrl,
@@ -25,6 +28,22 @@ function escapeHtml(text) {
 
 function getEmblemSvg(kind) {
   switch (kind) {
+    case "horse":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19v-6l3-3 3-4 4-1 3 3-1 3-3 1v7"/><path d="M8 15h6"/><path d="M12 6l2-2"/></svg>`;
+    case "game":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="10" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="15.5" cy="11" r="0.8" fill="currentColor"/><circle cx="17.5" cy="13" r="0.8" fill="currentColor"/></svg>`;
+    case "satellite":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M3 10l4-4 2 2-4 4zM15 16l4-4 2 2-4 4z"/><path d="M15 9l2-2M7 17l2-2"/></svg>`;
+    case "qr":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 14h2v6h-6v-2"/></svg>`;
+    case "terminal":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10l3 2.5L7 15M12 15h5"/></svg>`;
+    case "leaf":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5c-6.5 0-12 3.8-13 11 5.5 0 11.5-2.5 13-11z"/><path d="M6 19c1.5-3.2 4.3-6 8-8"/></svg>`;
+    case "radar":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5.8-5.8"/></svg>`;
+    case "tarot":
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8l1.4 2.8L16 12l-2.6 1.2L12 16l-1.4-2.8L8 12l2.6-1.2z"/></svg>`;
     case "microphone":
       return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4M8 21h8"/></svg>`;
     case "cinema":
@@ -80,7 +99,8 @@ export function createPortfolioUIController({
   })();
 
   let activeView = null; // null | "works" | "project" | "about" | "heritage" | "map" | "contact"
-  let activeFilter = "all"; // "all" | "web" | "software"
+  let activeFilter = "all"; // "all" | RainyDistrictId
+  let searchQuery = "";
   let activeProjectId = null;
   let emailCopied = false;
   let copyTimer = null;
@@ -119,7 +139,6 @@ export function createPortfolioUIController({
       }
     }
 
-    // Sync shared GeminIsland toolbar labels cleanly
     const labelMap = {
       "cam-pan-label": "pan",
       "cam-orbit-label": "orbit",
@@ -147,8 +166,8 @@ export function createPortfolioUIController({
     if (view === "project" && opts.projectId) {
       activeProjectId = opts.projectId;
     }
-    if (view === "works" && opts.filter) {
-      activeFilter = opts.filter;
+    if (view === "works") {
+      if (opts.filter) activeFilter = opts.filter;
     }
     onDialogOpen?.();
     renderDialog();
@@ -178,15 +197,16 @@ export function createPortfolioUIController({
     `;
   }
 
-  function renderWorksView() {
-    const webCount = RAINY_PROJECTS.filter((p) => p.kind === "web").length;
-    const swCount = RAINY_PROJECTS.filter((p) => p.kind === "software").length;
-    const list = filterProjectsByKind(activeFilter);
-
-    const cardsHtml = list
+  function renderWorksCardsHtml() {
+    const list = filterProjectsByDistrict(activeFilter, searchQuery);
+    if (list.length === 0) {
+      return `<div class="works-empty">${escapeHtml(t("emptySearch"))}</div>`;
+    }
+    return list
       .map((p) => {
         const idxStr = String(p.index + 1).padStart(2, "0");
-        const kindLabel = p.kind === "web" ? t("kindWeb") : t("kindSoftware");
+        const district = getDistrictById(p.district);
+        const archLabel = RAINY_ARCH_LABELS[p.archStyle]?.[locale] || p.stationName[locale];
         const pubUrl = safePublicUrl(p.website);
         return `
           <article class="work-card" data-project-card="${escapeHtml(p.id)}">
@@ -198,15 +218,18 @@ export function createPortfolioUIController({
                 <div class="work-card-meta">
                   <span class="tabular-nums">${idxStr}</span>
                   <span aria-hidden="true">·</span>
-                  <span>${escapeHtml(p.stationName[locale])}</span>
+                  <span class="work-card-district">
+                    <i class="work-district-dot" style="background: ${escapeHtml(district.accentHex)}"></i>
+                    ${escapeHtml(district.shortName[locale])}
+                  </span>
                   <span aria-hidden="true">·</span>
-                  <span>${escapeHtml(kindLabel)}</span>
+                  <span>${escapeHtml(archLabel)}</span>
                 </div>
                 <h3 class="work-card-title">${escapeHtml(p.title)}</h3>
               </div>
             </div>
             <p class="work-card-summary">${escapeHtml(p.summary[locale])}</p>
-            <div class="work-card-status">${escapeHtml(p.status[locale])}</div>
+            <div class="work-card-status">${escapeHtml(p.tech)} · ${escapeHtml(p.status[locale])}</div>
             <div class="work-card-actions">
               <button type="button" class="folio-btn folio-btn-primary" data-folio-action="open-project" data-project-id="${escapeHtml(p.id)}">
                 ${escapeHtml(t("details"))}
@@ -224,22 +247,41 @@ export function createPortfolioUIController({
         `;
       })
       .join("");
+  }
+
+  function renderWorksView() {
+    const districtTabsHtml = RAINY_DISTRICTS.map((d) => {
+      const count = RAINY_PROJECTS.filter((p) => p.district === d.id).length;
+      const isAct = activeFilter === d.id;
+      return `
+        <button type="button" role="tab" aria-selected="${isAct}" class="folio-filter-btn ${isAct ? "is-active" : ""}" data-folio-filter="${escapeHtml(d.id)}">
+          ${escapeHtml(d.shortName[locale])} <span class="tabular-nums">(${count})</span>
+        </button>
+      `;
+    }).join("");
 
     return `
       ${renderHeader(t("catalogTitle"), t("catalogIntro"))}
-      <div class="folio-filter-bar" role="tablist" aria-label="${escapeHtml(t("catalogTitle"))}">
-        <button type="button" role="tab" aria-selected="${activeFilter === "all"}" class="folio-filter-btn ${activeFilter === "all" ? "is-active" : ""}" data-folio-filter="all">
-          ${escapeHtml(t("all"))} <span class="tabular-nums">(${RAINY_PROJECTS.length})</span>
-        </button>
-        <button type="button" role="tab" aria-selected="${activeFilter === "web"}" class="folio-filter-btn ${activeFilter === "web" ? "is-active" : ""}" data-folio-filter="web">
-          ${escapeHtml(t("web"))} <span class="tabular-nums">(${webCount})</span>
-        </button>
-        <button type="button" role="tab" aria-selected="${activeFilter === "software"}" class="folio-filter-btn ${activeFilter === "software" ? "is-active" : ""}" data-folio-filter="software">
-          ${escapeHtml(t("software"))} <span class="tabular-nums">(${swCount})</span>
-        </button>
+      <div class="folio-filter-bar">
+        <div class="folio-filter-tabs" role="tablist" aria-label="${escapeHtml(t("catalogTitle"))}">
+          <button type="button" role="tab" aria-selected="${activeFilter === "all"}" class="folio-filter-btn ${activeFilter === "all" ? "is-active" : ""}" data-folio-filter="all">
+            ${escapeHtml(t("all"))} <span class="tabular-nums">(${RAINY_PROJECTS.length})</span>
+          </button>
+          ${districtTabsHtml}
+        </div>
+        <div class="folio-search-wrap">
+          <input
+            type="search"
+            id="folio-search-input"
+            class="folio-search-input"
+            value="${escapeHtml(searchQuery)}"
+            placeholder="${escapeHtml(t("searchPlaceholder"))}"
+            aria-label="${escapeHtml(t("searchPlaceholder"))}"
+          />
+        </div>
       </div>
       <div class="folio-body">
-        <div class="works-grid">${cardsHtml}</div>
+        <div id="works-grid-root" class="works-grid">${renderWorksCardsHtml()}</div>
         <p class="folio-footnote">${escapeHtml(t("catalogFootnote"))}</p>
       </div>
     `;
@@ -251,7 +293,8 @@ export function createPortfolioUIController({
     const prevProj = RAINY_PROJECTS[(idx - 1 + RAINY_PROJECTS.length) % RAINY_PROJECTS.length];
     const nextProj = RAINY_PROJECTS[(idx + 1) % RAINY_PROJECTS.length];
     const pubUrl = safePublicUrl(project.website);
-    const kindLabel = project.kind === "web" ? t("kindWeb") : t("kindSoftware");
+    const district = getDistrictById(project.district);
+    const archLabel = RAINY_ARCH_LABELS[project.archStyle]?.[locale] || "";
     const stationNum = String(idx + 1).padStart(2, "0");
 
     const featuresHtml = project.features[locale]
@@ -271,9 +314,11 @@ export function createPortfolioUIController({
           <div class="project-hero-emblem">${getEmblemSvg(project.emblem)}</div>
           <div>
             <div class="project-hero-kicker">
-              <span class="tabular-nums">${stationNum} / 16</span>
+              <span class="tabular-nums">${stationNum} / ${RAINY_PROJECTS.length}</span>
               <span aria-hidden="true">·</span>
-              <span>${escapeHtml(project.stationName[locale])}</span>
+              <span>${escapeHtml(district.name[locale])}</span>
+              <span aria-hidden="true">·</span>
+              <span>${escapeHtml(archLabel)}</span>
             </div>
             <h2 class="project-hero-title">${escapeHtml(project.title)}</h2>
           </div>
@@ -284,11 +329,11 @@ export function createPortfolioUIController({
       </div>
       <div class="folio-body">
         <div class="project-meta-row">
-          <span>${escapeHtml(kindLabel)}</span>
+          <span>${escapeHtml(project.stationName[locale])}</span>
+          <span aria-hidden="true">·</span>
+          <span>${escapeHtml(project.tech)}</span>
           <span aria-hidden="true">·</span>
           <span>${escapeHtml(project.status[locale])}</span>
-          <span aria-hidden="true">·</span>
-          <span>${escapeHtml(project.stationName[locale === "mn" ? "en" : "mn"])}</span>
         </div>
         <p class="project-lead">${escapeHtml(project.summary[locale])}</p>
 
@@ -324,33 +369,57 @@ export function createPortfolioUIController({
   }
 
   function renderAboutView() {
-    const liveCount = RAINY_PROJECTS.filter((p) => Boolean(safePublicUrl(p.website))).length;
+    const districtsHtml = RAINY_DISTRICTS.map((d) => {
+      const count = RAINY_PROJECTS.filter((p) => p.district === d.id).length;
+      return `
+        <button type="button" class="empire-district-card" data-folio-action="open-district" data-district-id="${escapeHtml(d.id)}">
+          <div class="empire-district-top">
+            <span class="empire-district-num tabular-nums" style="color: ${escapeHtml(d.accentHex)}">0${d.order}.</span>
+            <span class="empire-district-count tabular-nums">${count}</span>
+          </div>
+          <h4 class="empire-district-title">${escapeHtml(d.name[locale])}</h4>
+          <p class="empire-district-desc">${escapeHtml(d.description[locale])}</p>
+        </button>
+      `;
+    }).join("");
+
     return `
-      ${renderHeader(t("aboutTitle"), "RAINY · GeminIsland Remix")}
+      ${renderHeader(t("aboutTitle"), t("motto"))}
       <div class="folio-body">
+        <blockquote class="empire-motto-quote">«${escapeHtml(t("motto"))}»</blockquote>
         <p class="about-lead">${escapeHtml(t("aboutText"))}</p>
         <p class="about-note">${escapeHtml(t("aboutRemixNote"))}</p>
 
-        <div class="about-stats-row">
+        <div class="about-stats-row about-stats-four">
           <div class="about-stat">
             <div class="about-stat-val tabular-nums">${RAINY_PROJECTS.length}</div>
             <div class="about-stat-label">${escapeHtml(t("statWorks"))}</div>
           </div>
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">${liveCount}</div>
-            <div class="about-stat-label">${escapeHtml(t("statLive"))}</div>
+            <div class="about-stat-val tabular-nums">${RAINY_DISTRICTS.length}</div>
+            <div class="about-stat-label">${escapeHtml(t("statDistricts"))}</div>
           </div>
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">2</div>
+            <div class="about-stat-val tabular-nums">20</div>
+            <div class="about-stat-label">${escapeHtml(t("statHorses"))}</div>
+          </div>
+          <div class="about-stat">
+            <div class="about-stat-val tabular-nums">3</div>
             <div class="about-stat-label">${escapeHtml(t("statRings"))}</div>
           </div>
         </div>
+
+        <h3 class="project-section-label empire-districts-heading">${escapeHtml(t("districtsHeading"))}</h3>
+        <div class="empire-districts-grid">${districtsHtml}</div>
 
         <div class="project-cta-row">
           <button type="button" class="folio-btn folio-btn-accent" data-folio-action="open-works">
             ${escapeHtml(t("browseWorks"))}
           </button>
-          <button type="button" class="folio-btn folio-btn-primary" data-folio-action="fly-home">
+          <button type="button" class="folio-btn folio-btn-primary" data-folio-action="fly-herds">
+            ${escapeHtml(t("flyToHerds"))}
+          </button>
+          <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-home">
             ${escapeHtml(t("flyToHomeGer"))}
           </button>
           <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="open-contact">
@@ -386,87 +455,98 @@ export function createPortfolioUIController({
     `;
   }
 
+  function renderMapDistrictRows(districtId) {
+    return RAINY_PROJECTS.filter((p) => p.district === districtId)
+      .map((p) => {
+        const archLabel = RAINY_ARCH_LABELS[p.archStyle]?.[locale] || p.stationName[locale];
+        return `
+          <button type="button" class="map-station-row" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}">
+            <span class="map-station-dot" style="background: ${escapeHtml(p.accentHex)}"></span>
+            <span class="map-station-num tabular-nums">${String(p.index + 1).padStart(2, "0")}</span>
+            <span class="map-station-name">${escapeHtml(p.title)}</span>
+            <span class="map-station-sub">${escapeHtml(archLabel)}</span>
+          </button>
+        `;
+      })
+      .join("");
+  }
+
   function renderMapView() {
-    // Map coordinates range [-60, 60] onto SVG viewBox [0..360]
-    const toSvg = (val) => (180 + val * 2.7).toFixed(1);
+    // Map world [-100..100] onto SVG viewBox [0..380]
+    const toSvg = (val) => (190 + val * 1.78).toFixed(1);
 
     const pinsSvg = RAINY_PROJECTS.map((p) => {
       const sx = toSvg(p.x);
       const sy = toSvg(p.z);
+      const r = p.ring === 0 ? 8.2 : p.ring === 1 ? 7.2 : 6.4;
+      const fs = p.ring === 2 ? 6.5 : 7.5;
+      const d = getDistrictById(p.district);
       return `
         <g class="map-svg-pin" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-label="${escapeHtml(p.title)}">
-          <circle cx="${sx}" cy="${sy}" r="11" fill="${escapeHtml(p.accentHex)}" stroke="#fbfaf5" stroke-width="2.2" />
-          <text x="${sx}" y="${(Number(sy) + 3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#ffffff">${p.index + 1}</text>
+          <circle cx="${sx}" cy="${sy}" r="${r}" fill="${escapeHtml(d.accentHex)}" stroke="#fbfaf5" stroke-width="1.6" />
+          <text x="${sx}" y="${(Number(sy) + 2.5).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#ffffff">${p.index + 1}</text>
         </g>
       `;
     }).join("");
 
-    const innerItems = RAINY_PROJECTS.filter((p) => p.ring === 0)
-      .map(
-        (p) => `
-          <button type="button" class="map-station-row" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}">
-            <span class="map-station-dot" style="background: ${escapeHtml(p.accentHex)}"></span>
-            <span class="map-station-num tabular-nums">${String(p.index + 1).padStart(2, "0")}</span>
-            <span class="map-station-name">${escapeHtml(p.title)}</span>
-            <span class="map-station-sub">${escapeHtml(p.stationName[locale])}</span>
-          </button>
-        `,
-      )
-      .join("");
-
-    const outerItems = RAINY_PROJECTS.filter((p) => p.ring === 1)
-      .map(
-        (p) => `
-          <button type="button" class="map-station-row" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}">
-            <span class="map-station-dot" style="background: ${escapeHtml(p.accentHex)}"></span>
-            <span class="map-station-num tabular-nums">${String(p.index + 1).padStart(2, "0")}</span>
-            <span class="map-station-name">${escapeHtml(p.title)}</span>
-            <span class="map-station-sub">${escapeHtml(p.stationName[locale])}</span>
-          </button>
-        `,
-      )
-      .join("");
+    const districtDirHtml = RAINY_DISTRICTS.map(
+      (d) => `
+        <div class="map-ring-group">
+          <h3 class="map-ring-heading">
+            <span style="color: ${escapeHtml(d.accentHex)}">0${d.order}.</span>
+            ${escapeHtml(d.name[locale])}
+          </h3>
+          <div class="map-station-list">${renderMapDistrictRows(d.id)}</div>
+        </div>
+      `,
+    ).join("");
 
     return `
       ${renderHeader(t("mapTitle"), t("mapIntro"))}
       <div class="folio-body map-layout">
         <div class="map-canvas-panel">
-          <svg class="camp-map-svg" viewBox="0 0 360 360" aria-label="${escapeHtml(t("mapTitle"))}">
-            <circle cx="180" cy="180" r="168" fill="#e9f2df" stroke="#c8d9b8" stroke-width="1.5" />
-            <circle cx="180" cy="180" r="136" fill="none" stroke="#c7bfa8" stroke-width="1.5" stroke-dasharray="4 4" />
-            <circle cx="180" cy="180" r="77" fill="none" stroke="#c7bfa8" stroke-width="1.5" stroke-dasharray="4 4" />
-            <line x1="180" y1="68" x2="180" y2="292" stroke="#d5ccb4" stroke-width="1.2" />
-            <line x1="68" y1="180" x2="292" y2="180" stroke="#d5ccb4" stroke-width="1.2" />
+          <svg class="camp-map-svg" viewBox="0 0 380 380" aria-label="${escapeHtml(t("mapTitle"))}">
+            <circle cx="190" cy="190" r="182" fill="#e9f2df" stroke="#c8d9b8" stroke-width="1.5" />
+            <!-- Naadam Horse Gallop Loop -->
+            <circle cx="190" cy="190" r="166" fill="none" stroke="#c9a56e" stroke-width="1.3" stroke-dasharray="3 4" />
+            <!-- 3 Imperial City Rings -->
+            <circle cx="190" cy="190" r="142" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
+            <circle cx="190" cy="190" r="96" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
+            <circle cx="190" cy="190" r="53" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
+            <!-- Imperial South Gate -->
+            <g class="map-svg-pin" data-folio-action="fly-gate" role="button" tabindex="0" aria-label="${escapeHtml(t("mapGate"))}">
+              <circle cx="${toSvg(RAINY_CAMP_COORDS.imperialGate.x)}" cy="${toSvg(RAINY_CAMP_COORDS.imperialGate.z)}" r="7" fill="#1e8791" stroke="#fbfaf5" stroke-width="1.6" />
+              <text x="${toSvg(RAINY_CAMP_COORDS.imperialGate.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.imperialGate.z)) + 2.5).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">G</text>
+            </g>
+            <!-- Stone Turtle -->
+            <g class="map-svg-pin" data-folio-action="fly-turtle" role="button" tabindex="0" aria-label="${escapeHtml(t("mapTurtle"))}">
+              <circle cx="${toSvg(RAINY_CAMP_COORDS.stoneTurtle.x)}" cy="${toSvg(RAINY_CAMP_COORDS.stoneTurtle.z)}" r="6" fill="#6f7370" stroke="#fbfaf5" stroke-width="1.5" />
+            </g>
             <!-- Ovoo -->
             <g class="map-svg-pin" data-folio-action="fly-ovoo" role="button" tabindex="0" aria-label="${escapeHtml(t("mapOvoo"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.ovoo.x)}" cy="${toSvg(RAINY_CAMP_COORDS.ovoo.z)}" r="8" fill="#2d87d9" stroke="#fbfaf5" stroke-width="2" />
+              <circle cx="${toSvg(RAINY_CAMP_COORDS.ovoo.x)}" cy="${toSvg(RAINY_CAMP_COORDS.ovoo.z)}" r="6" fill="#2d87d9" stroke="#fbfaf5" stroke-width="1.6" />
             </g>
-            <!-- Mailbox -->
-            <g class="map-svg-pin" data-folio-action="fly-mailbox" role="button" tabindex="0" aria-label="${escapeHtml(t("mapMailbox"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.mailbox.x)}" cy="${toSvg(RAINY_CAMP_COORDS.mailbox.z)}" r="8" fill="#2f6ea8" stroke="#fbfaf5" stroke-width="2" />
+            <!-- Steppe of Swift Steeds -->
+            <g class="map-svg-pin" data-folio-action="fly-herds" role="button" tabindex="0" aria-label="${escapeHtml(t("mapHerds"))}">
+              <circle cx="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" cy="${toSvg(RAINY_CAMP_COORDS.horsePasture.z)}" r="9.5" fill="#9c5432" stroke="#fbfaf5" stroke-width="2" />
+              <text x="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.horsePasture.z)) + 3).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#ffffff">H</text>
             </g>
-            <!-- Central Grand Ger -->
+            <!-- Central Kharkhorum Khan's Palace -->
             <g class="map-svg-pin" data-folio-action="fly-home" role="button" tabindex="0" aria-label="${escapeHtml(t("mapCentralGer"))}">
-              <circle cx="180" cy="180" r="16" fill="#c73c2e" stroke="#fbfaf5" stroke-width="2.5" />
-              <text x="180" y="183.5" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">RAINY</text>
+              <circle cx="190" cy="190" r="14" fill="#b8352a" stroke="#efb83e" stroke-width="2.4" />
+              <text x="190" y="193" text-anchor="middle" font-size="7.2" font-weight="800" fill="#ffffff">KHAN</text>
             </g>
             ${pinsSvg}
           </svg>
           <div class="map-landmarks-row">
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-home">${escapeHtml(t("mapCentralGer"))}</button>
-            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-mailbox">${escapeHtml(t("mapMailbox"))}</button>
+            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-herds">${escapeHtml(t("mapHerds"))}</button>
+            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-gate">${escapeHtml(t("mapGate"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-ovoo">${escapeHtml(t("mapOvoo"))}</button>
           </div>
         </div>
         <div class="map-directory">
-          <div class="map-ring-group">
-            <h3 class="map-ring-heading">${escapeHtml(t("mapInnerRing"))}</h3>
-            <div class="map-station-list">${innerItems}</div>
-          </div>
-          <div class="map-ring-group">
-            <h3 class="map-ring-heading">${escapeHtml(t("mapOuterRing"))}</h3>
-            <div class="map-station-list">${outerItems}</div>
-          </div>
+          ${districtDirHtml}
         </div>
       </div>
     `;
@@ -530,6 +610,17 @@ export function createPortfolioUIController({
     }
   }
 
+  // Live search input inside Works dialog without losing focus
+  dialogEl?.addEventListener("input", (e) => {
+    const input = e.target;
+    if (input?.id !== "folio-search-input") return;
+    searchQuery = input.value || "";
+    const grid = dialogEl.querySelector("#works-grid-root");
+    if (grid) {
+      grid.innerHTML = renderWorksCardsHtml();
+    }
+  });
+
   // Event delegation for dialog interactions
   dialogEl?.addEventListener("click", (e) => {
     if (e.target === dialogEl) {
@@ -550,6 +641,10 @@ export function createPortfolioUIController({
     if (action === "close") {
       closeDialog();
     } else if (action === "open-works") {
+      activeFilter = "all";
+      openView("works");
+    } else if (action === "open-district") {
+      activeFilter = actionEl.getAttribute("data-district-id") || "all";
       openView("works");
     } else if (action === "open-contact") {
       openView("contact");
@@ -560,7 +655,17 @@ export function createPortfolioUIController({
       if (proj) flyToProject(proj);
     } else if (action === "fly-home") {
       closeDialog();
-      onFlyToPoint?.(RAINY_CAMP_COORDS.homeGer.x, RAINY_CAMP_COORDS.homeGer.z, 1.35);
+      onFlyToPoint?.(RAINY_CAMP_COORDS.homeGer.x, RAINY_CAMP_COORDS.homeGer.z, 1.3);
+    } else if (action === "fly-gate") {
+      closeDialog();
+      onFlyToPoint?.(RAINY_CAMP_COORDS.imperialGate.x, RAINY_CAMP_COORDS.imperialGate.z, 1.65);
+    } else if (action === "fly-turtle") {
+      closeDialog();
+      onFlyToPoint?.(RAINY_CAMP_COORDS.stoneTurtle.x, RAINY_CAMP_COORDS.stoneTurtle.z, 1.75);
+    } else if (action === "fly-herds") {
+      closeDialog();
+      onFlyToPoint?.(RAINY_CAMP_COORDS.horsePasture.x, RAINY_CAMP_COORDS.horsePasture.z, 1.45);
+      onNotify?.(t("mapHerds"));
     } else if (action === "fly-mailbox") {
       closeDialog();
       onFlyToPoint?.(RAINY_CAMP_COORDS.mailbox.x, RAINY_CAMP_COORDS.mailbox.z, 1.85);
@@ -602,46 +707,44 @@ export function createPortfolioUIController({
     }
   });
 
-  /**
-   * Handles hovering a 3D creation on the island — returns localized hover card copy
-   * if the creation belongs to RAINY's portfolio camp.
-   */
   function getLocalizedCreationHover(creation) {
     if (!creation?.id) return null;
     if (creation.id === RAINY_LANDMARK_IDS.homeGer) {
-      return {
-        name: t("aboutTitle"),
-        status: t("homeGerSubtitle"),
-      };
+      return { name: t("aboutTitle"), status: t("homeGerSubtitle") };
     }
     if (creation.id === RAINY_LANDMARK_IDS.mailbox) {
-      return {
-        name: t("contactTitle"),
-        status: t("mailboxSubtitle"),
-      };
+      return { name: t("contactTitle"), status: t("mailboxSubtitle") };
     }
     if (creation.id === RAINY_LANDMARK_IDS.ovoo) {
-      return {
-        name: t("heritageTitle"),
-        status: t("ovooSubtitle"),
-      };
+      return { name: t("heritageTitle"), status: t("ovooSubtitle") };
+    }
+    if (creation.id === RAINY_LANDMARK_IDS.nineBanners) {
+      return { name: creation.name, status: t("bannersSubtitle") };
+    }
+    if (creation.id === RAINY_LANDMARK_IDS.stoneTurtle) {
+      return { name: creation.name, status: t("turtleSubtitle") };
+    }
+    if (creation.id === RAINY_LANDMARK_IDS.imperialGate) {
+      return { name: creation.name, status: t("gateSubtitle") };
+    }
+    if (creation.id === RAINY_LANDMARK_IDS.hitchingPost) {
+      return { name: creation.name, status: t("hitchingSubtitle") };
     }
     const proj = getProjectByCreationId(creation.id);
     if (proj) {
+      const dist = getDistrictById(proj.district);
+      const arch = RAINY_ARCH_LABELS[proj.archStyle]?.[locale] || proj.stationName[locale];
       return {
         name: proj.title,
-        status: `${proj.stationName[locale]} · ${t("clickToOpen")}`,
+        status: `${dist.shortName[locale]} · ${arch} · ${t("clickToOpen")}`,
       };
     }
     return null;
   }
 
-  /**
-   * Handles clicking a 3D creation on the island. Returns true if a portfolio dialog was opened.
-   */
   function handleCreationClick(creation) {
     if (!creation?.id) return false;
-    if (creation.id === RAINY_LANDMARK_IDS.homeGer) {
+    if (creation.id === RAINY_LANDMARK_IDS.homeGer || creation.id === RAINY_LANDMARK_IDS.imperialGate) {
       openView("about");
       return true;
     }
@@ -649,7 +752,12 @@ export function createPortfolioUIController({
       openView("contact");
       return true;
     }
-    if (creation.id === RAINY_LANDMARK_IDS.ovoo) {
+    if (
+      creation.id === RAINY_LANDMARK_IDS.ovoo ||
+      creation.id === RAINY_LANDMARK_IDS.hitchingPost ||
+      creation.id === RAINY_LANDMARK_IDS.nineBanners ||
+      creation.id === RAINY_LANDMARK_IDS.stoneTurtle
+    ) {
       openView("heritage");
       return true;
     }

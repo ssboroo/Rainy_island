@@ -1,6 +1,187 @@
 export type Locale = "mn" | "en";
 
-export type ProjectKind = "web" | "software";
+export type ProjectKind = "web" | "ai" | "software" | "game";
+
+export type RainyDistrictId =
+  | "kharkhorum"
+  | "eternal_sky"
+  | "silk_road"
+  | "ortoo_network"
+  | "artisans_guild"
+  | "swift_steeds";
+
+export type RainyArchStyle =
+  | "khan_pavilion"
+  | "creative_palace"
+  | "sound_tower"
+  | "intelligence_palace"
+  | "observatory_dome"
+  | "tech_academy"
+  | "trading_complex"
+  | "imperial_market"
+  | "merchant_hq"
+  | "admin_complex"
+  | "caravan_hall"
+  | "artisan_workshop"
+  | "ortoo_stable"
+  | "royal_ger";
+
+export type RainyScaleTier = "small" | "medium" | "large" | "monumental" | "landmark";
+
+export type RainyV2AssetType =
+  | "gigantic_imperial_palace"
+  | "golden_khan_residence"
+  | "imperial_admin_complex"
+  | "knowledge_palace"
+  | "observatory_tower"
+  | "imperial_academy"
+  | "trading_palace"
+  | "stone_fortress"
+  | "imperial_gate_complex"
+  | "tall_watchtower"
+  | "communication_tower"
+  | "creative_arts_palace"
+  | "engineering_complex"
+  | "tech_headquarters"
+  | "royal_library"
+  | "horse_relay_station"
+  | "craftsman_complex"
+  | "ceremonial_hall"
+  | "courtyard_complex"
+  | "cultural_monument";
+
+export const RAINY_V2_ASSET_LABELS: Record<RainyV2AssetType, Record<Locale, string>> = {
+  gigantic_imperial_palace: { mn: "Их хааны аварга ордон", en: "Gigantic Mongolian Imperial Palace" },
+  golden_khan_residence: { mn: "Алтан хааны өргөө", en: "Grand Golden Khan Residence" },
+  imperial_admin_complex: { mn: "Эзэнт гүрний төрийн яам", en: "Monumental Imperial Administration Complex" },
+  knowledge_palace: { mn: "Мөнх тэнгэрийн их оюун ордон", en: "Enormous Mongolian Knowledge Palace" },
+  observatory_tower: { mn: "Тэнгэрийн одон орны цамхаг", en: "Multi-level Astronomical Observatory Tower" },
+  imperial_academy: { mn: "Эрдмийн их хүрээлэн", en: "Massive Imperial Academy" },
+  trading_palace: { mn: "Их худалдааны ордон", en: "Grand Mongolian Trading Palace" },
+  stone_fortress: { mn: "Эзэнт гүрний их хэрэм", en: "Monumental Stone Fortress" },
+  imperial_gate_complex: { mn: "Хархорумын их хаалга", en: "Huge Imperial Gate Complex" },
+  tall_watchtower: { mn: "Харуулын өндөр цамхаг", en: "Tall Watchtower" },
+  communication_tower: { mn: "Их дуут холбооны цамхаг", en: "Grand Communication Tower" },
+  creative_arts_palace: { mn: "Урлаг бүтээлийн их ордон", en: "Massive Creative Arts Palace" },
+  engineering_complex: { mn: "Инженерчлэлийн их цогцолбор", en: "Imperial Engineering Complex" },
+  tech_headquarters: { mn: "Технологийн олон жигүүрт төв", en: "Large Multi-wing Technology Headquarters" },
+  royal_library: { mn: "Хааны их номын сан", en: "Monumental Royal Library" },
+  horse_relay_station: { mn: "Морин өртөөний буудал", en: "Horse Relay Station" },
+  craftsman_complex: { mn: "Дархчуудын урлангийн цогцолбор", en: "Traditional Craftsman Complex" },
+  ceremonial_hall: { mn: "Ёслолын их танхим", en: "Grand Ceremonial Hall" },
+  courtyard_complex: { mn: "Хүрээлэн цогцолбор", en: "Large Imperial Courtyard Complex" },
+  cultural_monument: { mn: "Монголын түүх соёлын дурсгал", en: "Unique Mongolian Cultural Monument" },
+};
+
+export const RAINY_SCALE_LABELS: Record<RainyScaleTier, Record<Locale, string>> = {
+  small: { mn: "Бага өртөө · урлан", en: "Small Steppe Structure" },
+  medium: { mn: "Дунд 2 давхар барилга", en: "Medium Two-Story Hall" },
+  large: { mn: "Том олон давхар цогцолбор", en: "Large Multi-Level Complex" },
+  monumental: { mn: "Сүрлэг их ордон", en: "Monumental Imperial Building" },
+  landmark: { mn: "Эзэнт гүрний их дурсгал", en: "Enormous Imperial Landmark" },
+};
+
+export interface RainyDistrictDef {
+  id: RainyDistrictId;
+  order: number;
+  name: Record<Locale, string>;
+  shortName: Record<Locale, string>;
+  description: Record<Locale, string>;
+  accentHex: string;
+  sectorAngle: number;
+}
+
+export const RAINY_DISTRICTS: readonly RainyDistrictDef[] = [
+  {
+    id: "kharkhorum",
+    order: 1,
+    name: { mn: "Хархорум", en: "Kharkhorum" },
+    shortName: { mn: "Хархорум", en: "Kharkhorum" },
+    description: {
+      mn: "Эзэнт гүрний нийслэл, RAINY төв ордон.",
+      en: "Imperial capital and RAINY headquarters palace complex.",
+    },
+    accentHex: "#b8362c",
+    sectorAngle: 0,
+  },
+  {
+    id: "eternal_sky",
+    order: 2,
+    name: { mn: "Мөнх тэнгэрийн ордон", en: "Eternal Sky Palace" },
+    shortName: { mn: "Мөнх тэнгэр · AI", en: "Eternal Sky · AI" },
+    description: {
+      mn: "AI болон оюун ухааны технологийн төв.",
+      en: "Center of artificial intelligence, voice and creative studios.",
+    },
+    accentHex: "#1c789c",
+    sectorAngle: Math.PI / 3,
+  },
+  {
+    id: "silk_road",
+    order: 3,
+    name: { mn: "Их Торгоны зам", en: "Great Silk Road" },
+    shortName: { mn: "Торгоны зам", en: "Silk Road" },
+    description: {
+      mn: "Худалдаа, SaaS, программ хангамжийн бүс.",
+      en: "Imperial marketplace, commerce, CRM and SaaS caravan quarter.",
+    },
+    accentHex: "#c98520",
+    sectorAngle: (Math.PI * 2) / 3,
+  },
+  {
+    id: "ortoo_network",
+    order: 4,
+    name: { mn: "Өртөөний их сүлжээ", en: "Great Örtöö Network" },
+    shortName: { mn: "Өртөөний сүлжээ", en: "Örtöö Network" },
+    description: {
+      mn: "API, сервер, автоматжуулалтын бүс.",
+      en: "Imperial relay stations, APIs, security and automation towers.",
+    },
+    accentHex: "#31589c",
+    sectorAngle: Math.PI,
+  },
+  {
+    id: "artisans_guild",
+    order: 5,
+    name: { mn: "Дархчуудын хүрээлэн", en: "Artisans Guild" },
+    shortName: { mn: "Дархчууд", en: "Artisans" },
+    description: {
+      mn: "Программ хөгжүүлэлт, бүтээлч технологийн бүс.",
+      en: "Software engineering, blacksmith workshops and technology academies.",
+    },
+    accentHex: "#7c4ea3",
+    sectorAngle: (Math.PI * 4) / 3,
+  },
+  {
+    id: "swift_steeds",
+    order: 6,
+    name: { mn: "Хүлэг морьдын тал", en: "Steppe of Swift Steeds" },
+    shortName: { mn: "Хүлэг морьдын тал", en: "Swift Steeds" },
+    description: {
+      mn: "Амьд байгаль, нүүдэлчин соёл, аяллын бүс.",
+      en: "Living steppe nature, horse herds, nomadic culture and 3D worlds.",
+    },
+    accentHex: "#267d57",
+    sectorAngle: (Math.PI * 5) / 3,
+  },
+] as const;
+
+export const RAINY_ARCH_LABELS: Record<RainyArchStyle, Record<Locale, string>> = {
+  khan_pavilion: { mn: "Хааны ёслолын асар", en: "Imperial Khan Pavilion" },
+  creative_palace: { mn: "Бүтээлч их ордон", en: "Cinematic Production Palace" },
+  sound_tower: { mn: "Эзэн хааны дуун цамхаг", en: "Sound & Comms Tower" },
+  intelligence_palace: { mn: "Мөнх тэнгэрийн оюун ордон", en: "Great Intelligence Palace" },
+  observatory_dome: { mn: "Тэнгэрийн одон ордон", en: "Celestial Observatory Dome" },
+  tech_academy: { mn: "Их технологийн академи", en: "Great Technology Academy" },
+  trading_complex: { mn: "Торгоны замын худалдааны төв", en: "Silk Road Merchant HQ" },
+  imperial_market: { mn: "Эзэнт гүрний их зах", en: "Imperial Trading Complex" },
+  merchant_hq: { mn: "Захиргаа ба харилцааны танхим", en: "Admin & Comms Hall" },
+  admin_complex: { mn: "Хархорумын цайз ба өртөө", en: "Imperial Fortress & Relay" },
+  caravan_hall: { mn: "Өртөөний хангамжийн ордон", en: "Imperial Dispatch Hall" },
+  artisan_workshop: { mn: "Дархчуудын урлан", en: "Master Blacksmith Guildhall" },
+  ortoo_stable: { mn: "Хүлэг морьдын өртөө", en: "Örtöö Horse Relay Station" },
+  royal_ger: { mn: "Язгууртны өргөө гэр", en: "Royal Nomadic Ger Compound" },
+};
 
 export type ProjectEmblemKind =
   | "chalkboard"
@@ -18,14 +199,28 @@ export type ProjectEmblemKind =
   | "studio"
   | "shop"
   | "signal"
-  | "shield";
+  | "shield"
+  | "horse"
+  | "game"
+  | "satellite"
+  | "qr"
+  | "terminal"
+  | "leaf"
+  | "radar"
+  | "tarot";
 
 export interface RainyProject {
   id: string;
+  repoName: string;
   creationId: string;
   title: string;
   stationName: Record<Locale, string>;
   kind: ProjectKind;
+  district: RainyDistrictId;
+  archStyle: RainyArchStyle;
+  v2AssetType: RainyV2AssetType;
+  sizeTier: RainyScaleTier;
+  tech: string;
   summary: Record<Locale, string>;
   features: Record<Locale, [string, string, string]>;
   status: Record<Locale, string>;
@@ -33,7 +228,7 @@ export interface RainyProject {
   colorHex: string;
   accentHex: string;
   emblem: ProjectEmblemKind;
-  ring: 0 | 1;
+  ring: 0 | 1 | 2;
   index: number;
   x: number;
   z: number;
@@ -52,7 +247,9 @@ export interface RainyHeritageNote {
 }
 
 export const RAINY_PROFILE = {
-  name: "RAINY",
+  name: "RAINY KHANATE",
+  mottoMn: "Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ.",
+  mottoEn: "Under the Eternal Blue Sky, we build a new world.",
   telegram: "https://t.me/boroobro",
   telegramHandle: "@boroobro",
   email: "business@rainy.studio",
@@ -62,38 +259,103 @@ export const RAINY_LANDMARK_IDS = {
   homeGer: "rainy-home-ger",
   mailbox: "rainy-mailbox",
   ovoo: "rainy-ovoo",
+  hitchingPost: "rainy-hitching-post",
+  nineBanners: "rainy-nine-banners",
+  stoneTurtle: "rainy-stone-turtle",
+  imperialGate: "rainy-imperial-gate",
+  naadamCorral: "rainy-naadam-corral",
 } as const;
 
 export const RAINY_CAMP_COORDS = {
   homeGer: { x: 0, z: 0 },
-  mailbox: { x: 9.8, z: 7.4 },
-  ovoo: { x: -11.5, z: -9.8 },
+  nineBanners: { x: -17.5, z: -19.5 },
+  stoneTurtle: { x: 22.5, z: 14.5 },
+  imperialGate: { x: 0, z: 29.5 },
+  mailbox: { x: 23.0, z: -1.5 },
+  ovoo: { x: 23.5, z: -15.5 },
+  hitchingPost: { x: -23.5, z: 11.5 },
+  horsePasture: { x: 82, z: 86 },
+  naadamCorral: { x: 92, z: 94 },
 } as const;
 
+export const RAINY_RING_SPEC = [
+  { ring: 0 as const, count: 10, radius: 49.0, angleOffset: 0.19 },
+  { ring: 1 as const, count: 18, radius: 75.5, angleOffset: 0.09 },
+  { ring: 2 as const, count: 26, radius: 102.0, angleOffset: 0.05 },
+] as const;
+
+// Deterministic organic radial & angular offsets that break flat circular repetition
+// into a natural, varied Kharkhorum Imperial Capital urban skyline while keeping >17m separation.
+const RING0_RADIAL_OFFSETS = [-4.0, 4.2, -2.5, 4.4, -3.6, 3.6, -4.2, 3.2, -2.8, 4.0];
+const RING0_ANGLE_OFFSETS = [0.04, -0.05, 0.06, -0.04, 0.03, -0.06, 0.05, -0.03, 0.04, -0.04];
+
+const RING1_RADIAL_OFFSETS = [
+  -4.4, 4.0, -2.4, 4.4, -4.0, 2.2, -4.2, 4.2, -3.0, 3.8, -4.4, 3.2, -2.6, 4.2, -4.0, 3.4, -4.2, 3.8,
+];
+const RING1_ANGLE_OFFSETS = [
+  0.03, -0.04, 0.05, -0.03, 0.04, -0.05, 0.03, -0.04, 0.04, -0.03, 0.05, -0.04, 0.03, -0.05, 0.04,
+  -0.03, 0.04, -0.04,
+];
+
+const RING2_RADIAL_OFFSETS = [
+  -4.6, 4.4, -3.2, 4.8, -4.4, 3.0, -4.6, 4.6, -2.6, 4.8, -4.2, 3.6, -4.6, 4.4, -3.4, 4.8, -4.4,
+  2.6, -4.6, 4.2, -3.8, 4.6, -4.2, 3.8, -4.6, 4.2,
+];
+const RING2_ANGLE_OFFSETS = [
+  0.02, -0.03, 0.03, -0.02, 0.03, -0.03, 0.02, -0.03, 0.03, -0.02, 0.03, -0.03, 0.02, -0.03, 0.03,
+  -0.02, 0.03, -0.03, 0.02, -0.03, 0.03, -0.02, 0.03, -0.03, 0.02, -0.02,
+];
+
 /**
- * Computes radial ger-camp station coordinates matching Rainy-portfolio's
- * 2-ring clan layout, scaled comfortably for the sunlit voxel island plateau.
+ * Computes natural, organically varied Kharkhorum Imperial Capital coordinates:
+ * - Ring 0 (Inner Imperial Monumental Core): 10 enormous landmarks & state palaces (r ≈ 36.6–45.8m)
+ * - Ring 1 (Middle Commercial, Tower & Guild Districts): 18 complexes & spires (r ≈ 60.2–71.8m)
+ * - Ring 2 (Outer Craft, Relay & Nomadic Quarters): 26 residential & relay structures (r ≈ 84.2–97.8m)
+ * Total: 54 unique RAINY architectural landmarks with >= 17m collision-free separation.
  */
 export function getRainyStationPosition(index: number): {
-  ring: 0 | 1;
+  ring: 0 | 1 | 2;
   x: number;
   z: number;
   yaw: number;
 } {
-  const ring = (index < 8 ? 0 : 1) as 0 | 1;
-  const slot = index % 8;
-  const angle = (slot + 0.5) * (Math.PI / 4) + (ring === 1 ? 0.2 : 0);
-  const radius = ring === 0 ? 28.5 : 50.5;
+  let ring: 0 | 1 | 2 = 0;
+  let slot = index;
+  let count: number = RAINY_RING_SPEC[0].count;
+  let baseRadius: number = RAINY_RING_SPEC[0].radius;
+  let angleOffset: number = RAINY_RING_SPEC[0].angleOffset;
+  let rJitter = RING0_RADIAL_OFFSETS[slot % RING0_RADIAL_OFFSETS.length];
+  let aJitter = RING0_ANGLE_OFFSETS[slot % RING0_ANGLE_OFFSETS.length];
+
+  if (index >= 10 && index < 28) {
+    ring = 1;
+    slot = index - 10;
+    count = RAINY_RING_SPEC[1].count;
+    baseRadius = RAINY_RING_SPEC[1].radius;
+    angleOffset = RAINY_RING_SPEC[1].angleOffset;
+    rJitter = RING1_RADIAL_OFFSETS[slot % RING1_RADIAL_OFFSETS.length];
+    aJitter = RING1_ANGLE_OFFSETS[slot % RING1_ANGLE_OFFSETS.length];
+  } else if (index >= 28) {
+    ring = 2;
+    slot = index - 28;
+    count = RAINY_RING_SPEC[2].count;
+    baseRadius = RAINY_RING_SPEC[2].radius;
+    angleOffset = RAINY_RING_SPEC[2].angleOffset;
+    rJitter = RING2_RADIAL_OFFSETS[slot % RING2_RADIAL_OFFSETS.length];
+    aJitter = RING2_ANGLE_OFFSETS[slot % RING2_ANGLE_OFFSETS.length];
+  }
+
+  const radius = baseRadius + rJitter;
+  const angle = ((slot + 0.5) / count) * Math.PI * 2 + angleOffset + aJitter;
   const x = Number((Math.sin(angle) * radius).toFixed(2));
   const z = Number((Math.cos(angle) * radius).toFixed(2));
-  // Face inward-south with subtle orientation toward camp center
   const yaw = Number(Math.atan2(-x, -z).toFixed(3));
   return { ring, x, z, yaw };
 }
 
 /**
- * Validates external public URLs. Mirrors Rainy-portfolio's strict rule:
- * HTTPS only, no credentials, and never links to GitHub repositories or releases.
+ * Validates external public URLs. Strict HTTPS only, no credentials,
+ * and never links to code repository hosts.
  */
 export function safePublicUrl(value?: string | null): string | null {
   if (!value) return null;
@@ -115,10 +377,12 @@ export function safePublicUrl(value?: string | null): string | null {
 
 interface RawProjectDef {
   id: string;
+  repoName: string;
   title: string;
   stationMn: string;
   stationEn: string;
   kind: ProjectKind;
+  tech: string;
   summaryMn: string;
   summaryEn: string;
   featuresMn: [string, string, string];
@@ -132,207 +396,41 @@ interface RawProjectDef {
 }
 
 const RAW_PROJECTS: RawProjectDef[] = [
+  // ===================== RING 0: 10 FLAGSHIP GERS (1–10) =====================
   {
-    id: "teacher",
-    title: "RAINY Teacher",
-    stationMn: "Багшийн өргөө",
-    stationEn: "Teacher Pavilion",
-    kind: "software",
-    summaryMn:
-      "Багшийн өдөр тутмын ажлыг хөнгөвчлөх, интернэтгүй ажилладаг Монгол Windows программ.",
-    summaryEn: "An offline Mongolian Windows assistant built to ease everyday teaching tasks.",
-    featuresMn: [
-      "Ангийн бүртгэл, ирц, дүн",
-      "Өргөмжлөл ба шалгалт",
-      "PPTX / PDF, хэвлэлт",
-    ],
-    featuresEn: [
-      "Classes, attendance & grades",
-      "Certificates & exams",
-      "PPTX / PDF & printing",
-    ],
-    statusMn: "Windows · Суулгацтай",
-    statusEn: "Windows · Installer available",
-    colorHex: "#c4b99d",
-    accentHex: "#b87a3d",
-    emblem: "chalkboard",
-  },
-  {
-    id: "pharmacy",
-    title: "RAINY Pharmacy AI Kiosk",
-    stationMn: "Эмийн сан",
-    stationEn: "Apothecary Kiosk",
+    id: "studio",
+    repoName: "rainy.studio",
+    title: "RAINY Studio",
+    stationMn: "Урлах өргөө",
+    stationEn: "Creator Gateway",
     kind: "web",
+    tech: "HTML / Web",
     summaryMn:
-      "Эмийн каталог, савны шошго танилт, дуут AI дүртэй мэдээллийн киоск. Эм зүйчийн ажлыг дэмжинэ.",
-    summaryEn:
-      "A pharmacy information kiosk with label recognition, catalog search and voice avatars supporting pharmacists.",
-    featuresMn: [
-      "5 хөдөлгөөнт AI дүр",
-      "Камерын шошго танилт",
-      "Эм зүйчид шилжүүлэх",
-    ],
-    featuresEn: [
-      "Five animated AI avatars",
-      "Camera label recognition",
-      "Pharmacist handoff",
-    ],
-    statusMn: "Киоск · Тохиргоо шаардлагатай",
-    statusEn: "Kiosk · Configuration required",
-    colorHex: "#86b7a6",
-    accentHex: "#2d8a68",
-    emblem: "pharmacy",
-  },
-  {
-    id: "chatbot",
-    title: "RAINY Chat",
-    stationMn: "Харилцааны өргөө",
-    stationEn: "Dialogue Ger",
-    kind: "web",
-    summaryMn:
-      "Бизнесийн сошиал чат, автомат хариулт, харилцагч болон контентын төлөвлөлтийг нэгтгэсэн Монгол платформ.",
-    summaryEn:
-      "A Mongolian workspace unifying social inboxes, chat automation, CRM and content planning.",
-    featuresMn: [
-      "Нэгдсэн inbox",
-      "Visual bot builder",
-      "Контент төлөвлөх, тайлан",
-    ],
-    featuresEn: [
-      "Unified inbox",
-      "Visual bot builder",
-      "Publishing & analytics",
-    ],
-    statusMn: "Вэб платформ",
-    statusEn: "Web platform",
-    colorHex: "#86ad92",
-    accentHex: "#3a7d5c",
-    emblem: "chat",
-  },
-  {
-    id: "pdf",
-    title: "RAINY PDF",
-    stationMn: "Бичгийн өргөө",
-    stationEn: "Scribe Studio",
-    kind: "software",
-    summaryMn:
-      "Монгол интерфэйстэй, офлайн PDF засварлагч. Баримт, хуудас, OCR, хөрвүүлэлт, хэвлэлтийг нэг дор.",
-    summaryEn:
-      "An offline Mongolian PDF editor for documents, OCR, format conversion and printing.",
-    featuresMn: [
-      "Текст, зураг, хуудас засах",
-      "Монгол / English OCR",
-      "Word / Excel, хэвлэлт",
-    ],
-    featuresEn: [
-      "Text, image & page editing",
-      "Mongolian / English OCR",
-      "Word / Excel & printing",
-    ],
-    statusMn: "Windows · Эхний хувилбар",
-    statusEn: "Windows · Early release",
-    colorHex: "#ca9c77",
-    accentHex: "#b85c38",
-    emblem: "scroll",
-  },
-  {
-    id: "proptech",
-    title: "RAINY VISTA",
-    stationMn: "Уран барилга",
-    stationEn: "Architecture Pavilion",
-    kind: "web",
-    summaryMn:
-      "Интерьер, экстерьер болон архитектурын санааг AI зураг, богино видео болгон хөгжүүлэх ажлын орчин.",
-    summaryEn:
-      "An architectural AI workspace turning interior and exterior concepts into renders and motion.",
-    featuresMn: [
-      "31 орон зайн төрөл",
-      "CAD / SketchUp preview",
-      "AI render, Before / After",
-    ],
-    featuresEn: [
-      "31 space typologies",
-      "CAD / SketchUp preview",
-      "AI renders, Before / After",
-    ],
-    statusMn: "Архитектурын AI студи",
-    statusEn: "Architectural AI studio",
-    colorHex: "#b0b490",
-    accentHex: "#6f7d3c",
-    emblem: "arch",
-  },
-  {
-    id: "downloader",
-    title: "RAINY Татагч",
-    stationMn: "Татах өртөө",
-    stationEn: "Media Relay",
-    kind: "software",
-    summaryMn:
-      "Монгол хэлтэй Windows видео, аудио татагч. Хөвөгч товч, дараалал, явц, түүхтэй.",
-    summaryEn:
-      "A Mongolian Windows video and audio downloader featuring a floating control, queues and history.",
-    featuresMn: [
-      "MP4 / MP3",
-      "Таталтын дараалал",
-      "Windows хөвөгч товч",
-    ],
-    featuresEn: [
-      "MP4 / MP3 formats",
-      "Download queue",
-      "Floating Windows control",
-    ],
-    statusMn: "Windows · Суулгацтай",
-    statusEn: "Windows · Installer available",
-    colorHex: "#cdbe80",
-    accentHex: "#c28e27",
-    emblem: "download",
-  },
-  {
-    id: "llm",
-    title: "RAINY LLM",
-    stationMn: "Эрдмийн өргөө",
-    stationEn: "Research Ger",
-    kind: "software",
-    summaryMn:
-      "Монгол хэлний загварт зориулсан өгөгдөл бэлтгэл, чанарын шалгалт, давтан үнэлгээний судалгааны төсөл.",
-    summaryEn:
-      "A research foundation for Mongolian language model datasets, quality checks and reproducible evaluation.",
-    featuresMn: [
-      "Өгөгдөл цэвэрлэх",
-      "Монгол хэлний үнэлгээ",
-      "Давтан туршилтын тайлан",
-    ],
-    featuresEn: [
-      "Dataset preparation",
-      "Mongolian evaluation",
-      "Reproducible reports",
-    ],
-    statusMn: "Судалгаа · Загвар гаргаагүй",
-    statusEn: "Research · No released model",
-    colorHex: "#99b9c4",
-    accentHex: "#3b7699",
-    emblem: "neural",
+      "Монгол хэлээр зураг, видео, дуу бүтээх хоёр студийг нэг дор танилцуулах интерактив нүүр хуудас.",
+    summaryEn: "An interactive gateway uniting the Mongolian AI Video and Voice studios.",
+    featuresMn: ["Video / Voice шилжилт", "Утасны хувилбар", "Студи руу шууд орох"],
+    featuresEn: ["Video / Voice transitions", "Responsive experience", "Direct studio access"],
+    statusMn: "Сайт нээлттэй",
+    statusEn: "Website available",
+    website: "https://rainy.studio/",
+    colorHex: "#adbdf4",
+    accentHex: "#4965cc",
+    emblem: "studio",
   },
   {
     id: "voice",
+    repoName: "rainy_tts",
     title: "RAINY Voice Studio",
     stationMn: "Дууны өргөө",
     stationEn: "Voice Studio Ger",
-    kind: "web",
+    kind: "ai",
+    tech: "Python / AI",
     summaryMn:
       "Монгол бичвэрийг дуу хоолой болгох, подкаст, дубляж болон бүтээлч аудио боловсруулах студи.",
     summaryEn:
       "A Mongolian-first studio for text-to-speech, voice cloning, podcasts, dubbing and creative audio.",
-    featuresMn: [
-      "TTS, voice clone",
-      "Подкаст, дубляж",
-      "MP3 / WAV, бүтээлийн түүх",
-    ],
-    featuresEn: [
-      "TTS & voice cloning",
-      "Podcasts & dubbing",
-      "MP3 / WAV & project history",
-    ],
+    featuresMn: ["TTS, voice clone", "Подкаст, дубляж", "MP3 / WAV, бүтээлийн түүх"],
+    featuresEn: ["TTS & voice cloning", "Podcasts & dubbing", "MP3 / WAV & project history"],
     statusMn: "Сайт нээлттэй",
     statusEn: "Website available",
     website: "https://voice.rainy.studio/",
@@ -342,24 +440,17 @@ const RAW_PROJECTS: RawProjectDef[] = [
   },
   {
     id: "video",
+    repoName: "rainyaivideostudio",
     title: "RAINY AI Video Studio",
     stationMn: "Дүрсний өргөө",
     stationEn: "Cinema Ger",
-    kind: "web",
+    kind: "ai",
+    tech: "TypeScript / AI",
     summaryMn:
       "Зураг, видео, хөдөлгөөний санааг AI загваруудаар бүтээх Монгол интерфэйстэй бүтээлч студи.",
-    summaryEn:
-      "A Mongolian creative studio for AI image, video and motion storyboard workflows.",
-    featuresMn: [
-      "AI зураг, видео",
-      "Олон загварын сонголт",
-      "Storyboard, бүтээлийн түүх",
-    ],
-    featuresEn: [
-      "AI images & video",
-      "Multiple model workflows",
-      "Storyboards & history",
-    ],
+    summaryEn: "A Mongolian creative studio for AI image, video and motion storyboard workflows.",
+    featuresMn: ["AI зураг, видео", "Олон загварын сонголт", "Storyboard, бүтээлийн түүх"],
+    featuresEn: ["AI images & video", "Multiple model workflows", "Storyboards & history"],
     statusMn: "Сайт нээлттэй",
     statusEn: "Website available",
     website: "https://video.rainy.studio/",
@@ -368,25 +459,258 @@ const RAW_PROJECTS: RawProjectDef[] = [
     emblem: "cinema",
   },
   {
+    id: "rainy-island",
+    repoName: "Rainy_island",
+    title: "RAINY Island",
+    stationMn: "Арлын өргөө",
+    stationEn: "Voxel Island Hub",
+    kind: "game",
+    tech: "TypeScript / 3D",
+    summaryMn:
+      "RAINY-ийн бүтээлүүдийг 3D воксель арал, нүүдлийн гэр бууц болгон амилуулсан интерактив ертөнц.",
+    summaryEn:
+      "An interactive 3D voxel island transforming RAINY's portfolio into a living Mongolian ger camp.",
+    featuresMn: ["3D воксель гэр бууц", "Хамтын орон зай", "Монгол / English хөтөч"],
+    featuresEn: ["3D voxel ger camp", "Shared live world", "Bilingual MN / EN guide"],
+    statusMn: "3D Портфолио ертөнц",
+    statusEn: "3D Portfolio world",
+    colorHex: "#95c9a3",
+    accentHex: "#246b44",
+    emblem: "compass",
+  },
+  {
+    id: "rainy-portfolio",
+    repoName: "Rainy-portfolio",
+    title: "RAINY Portfolio",
+    stationMn: "Товчоон өргөө",
+    stationEn: "Steppe Chronicle",
+    kind: "web",
+    tech: "TypeScript / Web",
+    summaryMn:
+      "Монгол ахуй, нүүдэлчний уламжлалаас сэдэвлэсэн RAINY-ийн бүтээлүүдийн хоёр хэлтэй цахим танилцуулга.",
+    summaryEn:
+      "RAINY's bilingual Mongolian steppe portfolio showcasing websites, AI tools and desktop craft.",
+    featuresMn: ["Монгол / English агуулга", "Өв соёлын тэмдэглэл", "Цэгцтэй бүтээлийн сан"],
+    featuresEn: ["MN / EN editorial copy", "Mongolian heritage notes", "Curated project archive"],
+    statusMn: "Портфолио платформ",
+    statusEn: "Portfolio platform",
+    colorHex: "#e0c48b",
+    accentHex: "#b85f2c",
+    emblem: "scroll",
+  },
+  {
+    id: "morinuraldaan",
+    repoName: "Morinuraldaan",
+    title: "ХҮЛЭГ · The Steppe Run",
+    stationMn: "Морин уралдаан",
+    stationEn: "Naadam Horse Race",
+    kind: "game",
+    tech: "GDScript / Arcade",
+    summaryMn:
+      "Тал хээр, Алтан говь, Хангай даваа гэсэн 3 замтай, Монгол ахуйтай хурдан хэмнэлтэй морин уралдааны тоглоом.",
+    summaryEn:
+      "A fast-paced Mongolian arcade horse racing game across Steppe, Gobi and Khangai mountain trails.",
+    featuresMn: ["3 байгалийн зам", "Хурд ба тэсвэр удирдлага", "Интернэтгүй шууд тоглох"],
+    featuresEn: ["3 Mongolian landscapes", "Speed & stamina pacing", "Instant offline arcade play"],
+    statusMn: "Тоглоом · GDScript / Web",
+    statusEn: "Game · GDScript / Web",
+    colorHex: "#d6a772",
+    accentHex: "#a84426",
+    emblem: "horse",
+  },
+  {
+    id: "ubdelivery",
+    repoName: "Ubdelivery",
+    title: "UBDELIVERY",
+    stationMn: "Улаанбаатар жолоодлого",
+    stationEn: "UB 3D Driving",
+    kind: "game",
+    tech: "GDScript / Godot 3D",
+    summaryMn:
+      "Бодит нээлттэй газрын зургийн зам дээр бүтээсэн Улаанбаатар хотын 3D жолоодлого, хүргэлтийн тоглоом.",
+    summaryEn:
+      "A Godot 3D Ulaanbaatar driving and courier game built directly from open city road geometry.",
+    featuresMn: ["УБ бодит замын сүлжээ", "3D хүргэлтийн даалгавар", "Godot 4 хөдөлгүүр"],
+    featuresEn: ["Real UB road network", "3D delivery missions", "Godot 4 physics engine"],
+    statusMn: "3D Тоглоом · Godot",
+    statusEn: "3D Game · Godot",
+    colorHex: "#9ab5cf",
+    accentHex: "#315b8a",
+    emblem: "game",
+  },
+  {
+    id: "suuder",
+    repoName: "Suuder",
+    title: "ХАР СҮҮДЭР (Khar Suuder)",
+    stationMn: "Сүүдрийн өргөө",
+    stationEn: "Twilight Frontier",
+    kind: "game",
+    tech: "C++ / 3D Engine",
+    summaryMn:
+      "Алслагдсан сууринд өрнөх, өөрийн сүүдэр болон орчны нууцыг тайлах нэг тоглогчийн сэтгэлзүйн адал явдалт тоглоом.",
+    summaryEn:
+      "A first-person atmospheric Mongolian mystery adventure set in a remote windswept settlement.",
+    featuresMn: ["Нэгдүгээр биеийн 3D орчин", "C++ гүйцэтгэлийн цөм", "Монгол уур амьсгал"],
+    featuresEn: ["First-person 3D exploration", "Native C++ game core", "Mongolian folklore tone"],
+    statusMn: "3D Тоглоом · C++",
+    statusEn: "3D Game · C++",
+    colorHex: "#8d92a6",
+    accentHex: "#3d425c",
+    emblem: "tarot",
+  },
+  {
+    id: "teacher",
+    repoName: "Rainy-Teacher",
+    title: "RAINY Teacher",
+    stationMn: "Багшийн өргөө",
+    stationEn: "Teacher Pavilion",
+    kind: "software",
+    tech: "Python / Desktop",
+    summaryMn:
+      "Багшийн өдөр тутмын ажлыг хөнгөвчлөх, интернэтгүй ажилладаг Монгол десктоп программ.",
+    summaryEn: "An offline Mongolian desktop assistant built to ease everyday teaching tasks.",
+    featuresMn: ["Ангийн бүртгэл, ирц, дүн", "Өргөмжлөл ба шалгалт", "PPTX / PDF, хэвлэлт"],
+    featuresEn: ["Classes, attendance & grades", "Certificates & exams", "PPTX / PDF & printing"],
+    statusMn: "Десктоп · Суулгацтай",
+    statusEn: "Desktop · Installer available",
+    colorHex: "#c4b99d",
+    accentHex: "#b87a3d",
+    emblem: "chalkboard",
+  },
+  {
+    id: "pharmacy",
+    repoName: "Rainy-pharmacy-AI-kiosk",
+    title: "RAINY Pharmacy AI Kiosk",
+    stationMn: "Эмийн сан",
+    stationEn: "Apothecary Kiosk",
+    kind: "ai",
+    tech: "JavaScript / AI",
+    summaryMn:
+      "Эмийн каталог, савны шошго танилт, дуут AI дүртэй мэдээллийн киоск. Эм зүйчийн ажлыг дэмжинэ.",
+    summaryEn:
+      "A pharmacy information kiosk with label recognition, catalog search and voice avatars supporting pharmacists.",
+    featuresMn: ["5 хөдөлгөөнт AI дүр", "Камерын шошго танилт", "Эм зүйчид шилжүүлэх"],
+    featuresEn: ["Five animated AI avatars", "Camera label recognition", "Pharmacist handoff"],
+    statusMn: "Киоск · Тохиргоо шаардлагатай",
+    statusEn: "Kiosk · Configuration required",
+    colorHex: "#86b7a6",
+    accentHex: "#2d8a68",
+    emblem: "pharmacy",
+  },
+
+  // ===================== RING 1: 18 CORE PLATFORMS & STUDIOS (11–28) =====================
+  {
+    id: "chatbot",
+    repoName: "Rainychatbot",
+    title: "RAINY Chat",
+    stationMn: "Харилцааны өргөө",
+    stationEn: "Dialogue Ger",
+    kind: "web",
+    tech: "TypeScript / Web",
+    summaryMn:
+      "Бизнесийн сошиал чат, автомат хариулт, харилцагч болон контентын төлөвлөлтийг нэгтгэсэн Монгол платформ.",
+    summaryEn: "A Mongolian workspace unifying social inboxes, chat automation, CRM and content planning.",
+    featuresMn: ["Нэгдсэн inbox", "Visual bot builder", "Контент төлөвлөх, тайлан"],
+    featuresEn: ["Unified inbox", "Visual bot builder", "Publishing & analytics"],
+    statusMn: "Вэб платформ",
+    statusEn: "Web platform",
+    colorHex: "#86ad92",
+    accentHex: "#3a7d5c",
+    emblem: "chat",
+  },
+  {
+    id: "pdf",
+    repoName: "RainyPDF",
+    title: "RAINY PDF",
+    stationMn: "Бичгийн өргөө",
+    stationEn: "Scribe Studio",
+    kind: "software",
+    tech: "Python / Desktop",
+    summaryMn:
+      "Монгол интерфэйстэй, офлайн PDF засварлагч. Баримт, хуудас, OCR, хөрвүүлэлт, хэвлэлтийг нэг дор.",
+    summaryEn: "An offline Mongolian PDF editor for documents, OCR, format conversion and printing.",
+    featuresMn: ["Текст, зураг, хуудас засах", "Монгол / English OCR", "Word / Excel, хэвлэлт"],
+    featuresEn: ["Text, image & page editing", "Mongolian / English OCR", "Word / Excel & printing"],
+    statusMn: "Десктоп · Эхний хувилбар",
+    statusEn: "Desktop · Early release",
+    colorHex: "#ca9c77",
+    accentHex: "#b85c38",
+    emblem: "scroll",
+  },
+  {
+    id: "proptech",
+    repoName: "Rainyproptech",
+    title: "RAINY VISTA",
+    stationMn: "Уран барилга",
+    stationEn: "Architecture Pavilion",
+    kind: "ai",
+    tech: "TypeScript / AI",
+    summaryMn:
+      "Интерьер, экстерьер болон архитектурын санааг AI зураг, богино видео болгон хөгжүүлэх ажлын орчин.",
+    summaryEn:
+      "An architectural AI workspace turning interior and exterior concepts into renders and motion.",
+    featuresMn: ["31 орон зайн төрөл", "CAD / 3D preview", "AI render, Before / After"],
+    featuresEn: ["31 space typologies", "CAD / 3D preview", "AI renders, Before / After"],
+    statusMn: "Архитектурын AI студи",
+    statusEn: "Architectural AI studio",
+    colorHex: "#b0b490",
+    accentHex: "#6f7d3c",
+    emblem: "arch",
+  },
+  {
+    id: "downloader",
+    repoName: "Rainy-downloader",
+    title: "RAINY Татагч",
+    stationMn: "Татах өртөө",
+    stationEn: "Media Relay",
+    kind: "software",
+    tech: "Python / Desktop",
+    summaryMn:
+      "Монгол хэлтэй десктоп видео, аудио татагч. Хөвөгч товч, дараалал, явц, түүхтэй.",
+    summaryEn:
+      "A Mongolian desktop video and audio downloader featuring a floating control, queues and history.",
+    featuresMn: ["MP4 / MP3 хөрвүүлэлт", "Таталтын дараалал", "Хөвөгч хялбар удирдлага"],
+    featuresEn: ["MP4 / MP3 formats", "Download queue", "Floating quick control"],
+    statusMn: "Десктоп · Суулгацтай",
+    statusEn: "Desktop · Installer available",
+    colorHex: "#cdbe80",
+    accentHex: "#c28e27",
+    emblem: "download",
+  },
+  {
+    id: "llm",
+    repoName: "rainy_llm",
+    title: "RAINY LLM",
+    stationMn: "Эрдмийн өргөө",
+    stationEn: "Research Ger",
+    kind: "ai",
+    tech: "Python / ML",
+    summaryMn:
+      "Монгол хэлний загварт зориулсан өгөгдөл бэлтгэл, чанарын шалгалт, давтан үнэлгээний судалгааны төсөл.",
+    summaryEn:
+      "A research foundation for Mongolian language model datasets, quality checks and reproducible evaluation.",
+    featuresMn: ["Өгөгдөл цэвэрлэх", "Монгол хэлний үнэлгээ", "Давтан туршилтын тайлан"],
+    featuresEn: ["Dataset preparation", "Mongolian evaluation", "Reproducible reports"],
+    statusMn: "Судалгаа · Нээлттэй туршилт",
+    statusEn: "Research · Open experiment",
+    colorHex: "#99b9c4",
+    accentHex: "#3b7699",
+    emblem: "neural",
+  },
+  {
     id: "connect",
+    repoName: "RAINY-CONNECT",
     title: "RAINY CONNECT",
     stationMn: "Холбооны өртөө",
     stationEn: "Civic Relay",
     kind: "web",
+    tech: "Architecture / Data",
     summaryMn:
       "Нийтийн баримт, хууль, нээлттэй өгөгдлийг нэг хайлтаар олох системийн загвар, төлөвлөгөө.",
     summaryEn:
       "A planned unified search architecture for Mongolian public documents, laws and open data.",
-    featuresMn: [
-      "Нэгдсэн хайлтын загвар",
-      "Эх сурвалжийн бүртгэл",
-      "Баримт, өгөгдлийн экспорт",
-    ],
-    featuresEn: [
-      "Unified search design",
-      "Source registry",
-      "Document & data export",
-    ],
+    featuresMn: ["Нэгдсэн хайлтын загвар", "Эх сурвалжийн бүртгэл", "Баримт, өгөгдлийн экспорт"],
+    featuresEn: ["Unified search design", "Source registry", "Document & data export"],
     statusMn: "Төлөвлөлтийн шат",
     statusEn: "Planning stage",
     colorHex: "#83b1bc",
@@ -395,50 +719,38 @@ const RAW_PROJECTS: RawProjectDef[] = [
   },
   {
     id: "mobile",
+    repoName: "rainy-studio-mobile",
     title: "RAINY Studio Mobile",
     stationMn: "Аяны дэвтэр",
     stationEn: "Nomad Companion",
     kind: "software",
+    tech: "TypeScript / Mobile",
     summaryMn:
-      "Video болон Voice Studio-г нэг гар утасны интерфэйсээс ашиглах Android / iOS MVP төсөл.",
+      "Video болон Voice Studio-г нэг гар утасны интерфэйсээс ашиглах мобайл MVP төсөл.",
     summaryEn:
       "A mobile MVP bringing Video and Voice Studio workflows together in one handheld interface.",
-    featuresMn: [
-      "Моделийн каталог",
-      "Видео, дууны ажлын урсгал",
-      "Native home, WebView",
-    ],
-    featuresEn: [
-      "Model catalogs",
-      "Video & voice workflows",
-      "Native home & WebViews",
-    ],
-    statusMn: "Mobile MVP · Store-д гараагүй",
-    statusEn: "Mobile MVP · Not in app stores",
+    featuresMn: ["Моделийн каталог", "Видео, дууны ажлын урсгал", "Native нүүр ба WebView"],
+    featuresEn: ["Model catalogs", "Video & voice workflows", "Native home & WebViews"],
+    statusMn: "Mobile MVP",
+    statusEn: "Mobile MVP",
     colorHex: "#b9a192",
     accentHex: "#8c5c42",
     emblem: "mobile",
   },
   {
     id: "beauty",
+    repoName: "mndrop",
     title: "BEAUTY DROP",
     stationMn: "Гоо үзэсгэлэн",
     stationEn: "Beauty Pavilion",
     kind: "web",
+    tech: "TypeScript / 3D Shop",
     summaryMn:
       "Гоо сайхны хязгаартай drop худалдаанд зориулсан брэнд, бүтээгдэхүүн, захиалга, төлбөрийн платформ.",
     summaryEn:
       "A bilingual limited-drop beauty commerce platform with 3D brand rooms, orders and QPay.",
-    featuresMn: [
-      "3D брэндийн орчин",
-      "Каталог, захиалга",
-      "QPay, хүргэлтийн төлөв",
-    ],
-    featuresEn: [
-      "3D brand environments",
-      "Catalog & orders",
-      "QPay & delivery tracking",
-    ],
+    featuresMn: ["3D брэндийн орчин", "Каталог, захиалга", "QPay, хүргэлтийн төлөв"],
+    featuresEn: ["3D brand environments", "Catalog & orders", "QPay & delivery tracking"],
     statusMn: "Худалдааны платформ",
     statusEn: "Commerce platform",
     colorHex: "#c7a3b2",
@@ -446,52 +758,18 @@ const RAW_PROJECTS: RawProjectDef[] = [
     emblem: "crystal",
   },
   {
-    id: "studio",
-    title: "RAINY Studio",
-    stationMn: "Урлах өргөө",
-    stationEn: "Creator Gateway",
-    kind: "web",
-    summaryMn:
-      "Монгол хэлээр зураг, видео, дуу бүтээх хоёр студийг нэг дор танилцуулах интерактив нүүр хуудас.",
-    summaryEn:
-      "An interactive gateway uniting the Mongolian AI Video and Voice studios.",
-    featuresMn: [
-      "Video / Voice шилжилт",
-      "Утасны хувилбар",
-      "Студи руу шууд орох",
-    ],
-    featuresEn: [
-      "Video / Voice transitions",
-      "Responsive experience",
-      "Direct studio access",
-    ],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://rainy.studio/",
-    colorHex: "#adbdf4",
-    accentHex: "#4965cc",
-    emblem: "studio",
-  },
-  {
     id: "socialtool",
+    repoName: "socialtool-store",
     title: "SOCIALTOOL.STORE",
     stationMn: "Арилжааны өртөө",
     stationEn: "Merchant Station",
     kind: "web",
+    tech: "TypeScript / Store",
     summaryMn:
       "Сошиал медиа, AI болон дижитал хэрэгслийг сонгох, захиалах Монгол худалдааны платформ.",
-    summaryEn:
-      "A Mongolian digital storefront for discovering and ordering social media and AI tools.",
-    featuresMn: [
-      "Хэрэгслийн каталог",
-      "Захиалга, төлбөр",
-      "Хэрэглэгчийн бүртгэл, чат",
-    ],
-    featuresEn: [
-      "Tools catalog",
-      "Orders & payments",
-      "Accounts & support chat",
-    ],
+    summaryEn: "A Mongolian digital storefront for discovering and ordering social media and AI tools.",
+    featuresMn: ["Хэрэгслийн каталог", "Захиалга, төлбөр", "Хэрэглэгчийн бүртгэл, чат"],
+    featuresEn: ["Tools catalog", "Orders & payments", "Accounts & support chat"],
     statusMn: "Сайт нээлттэй",
     statusEn: "Website available",
     website: "https://socialtool.store/",
@@ -501,26 +779,20 @@ const RAW_PROJECTS: RawProjectDef[] = [
   },
   {
     id: "boost",
+    repoName: "auto-boost-mongolia",
     title: "BOOST.MN",
     stationMn: "Түгээлтийн өртөө",
     stationEn: "Campaign Outpost",
     kind: "web",
+    tech: "TypeScript / SaaS",
     summaryMn:
-      "Олон рекламын сувгийн кампанит ажил, төсөв болон үр дүнг нэг Монгол dashboard-аас удирдах платформ.",
+      "Олон рекламын сувгийн кампанит ажил, төсөв болон үр дүнг нэг Монгол самбараас удирдах платформ.",
     summaryEn:
       "A Mongolian workspace for multichannel campaign planning, MNT budget quotes and reporting.",
-    featuresMn: [
-      "Олон сувгийн төлөвлөгөө",
-      "MNT төсөв тооцох",
-      "Provider API архитектур",
-    ],
-    featuresEn: [
-      "Multichannel planning",
-      "MNT budget quotes",
-      "Provider API architecture",
-    ],
-    statusMn: "Сайт нээлттэй · Live интеграц тусдаа",
-    statusEn: "Website available · Live integration separate",
+    featuresMn: ["Олон сувгийн төлөвлөгөө", "MNT төсөв тооцох", "Provider API архитектур"],
+    featuresEn: ["Multichannel planning", "MNT budget quotes", "Provider API architecture"],
+    statusMn: "Сайт нээлттэй",
+    statusEn: "Website available",
     website: "https://auto-boost-mongolia.vercel.app/",
     colorHex: "#c3a989",
     accentHex: "#c47129",
@@ -528,58 +800,906 @@ const RAW_PROJECTS: RawProjectDef[] = [
   },
   {
     id: "kuber",
+    repoName: "rainy_kuber",
     title: "RAINY KUBER",
     stationMn: "Хамгаалалтын өргөө",
     stationEn: "Guardian Keep",
-    kind: "web",
+    kind: "software",
+    tech: "Python / Security",
     summaryMn:
       "Kubernetes-ийн аюулгүй байдлын шалгалт, эрсдэл, түүх, тайланг нэг самбарт нэгтгэх систем.",
     summaryEn:
       "A bilingual dashboard consolidating Kubernetes security scans, finding lifecycles and reports.",
-    featuresMn: [
-      "Cluster, scan удирдлага",
-      "Эрсдэлийн lifecycle",
-      "Монгол / English тайлан",
-    ],
-    featuresEn: [
-      "Clusters & scans",
-      "Finding lifecycle",
-      "MN / EN reports",
-    ],
-    statusMn: "Security SaaS · Хөгжүүлэлт",
-    statusEn: "Security SaaS · Development",
+    featuresMn: ["Cluster, scan удирдлага", "Эрсдэлийн lifecycle", "Монгол / English тайлан"],
+    featuresEn: ["Clusters & scans", "Finding lifecycle", "MN / EN reports"],
+    statusMn: "Security SaaS",
+    statusEn: "Security SaaS",
     colorHex: "#98a9cb",
     accentHex: "#445e9c",
     emblem: "shield",
   },
+  {
+    id: "borosec",
+    repoName: "BOROSEC-AI-NANO",
+    title: "BOROSEC AI NANO",
+    stationMn: "Бамбай өргөө",
+    stationEn: "Endpoint Shield",
+    kind: "software",
+    tech: "Rust / Security",
+    summaryMn:
+      "Монголын хэрэглэгчдэд зориулсан хөнгөн, локал ажиллагаатай Rust хамгаалалтын хэрэгслийн суурь.",
+    summaryEn:
+      "A lightweight, local-first Rust endpoint security architecture built for Mongolian desktops.",
+    featuresMn: ["Rust өндөр хурдны цөм", "Локал эрсдэл хяналт", "Хөнгөн нөөц зарцуулалт"],
+    featuresEn: ["Fast native Rust core", "Local-first monitoring", "Minimal system footprint"],
+    statusMn: "Rust · Хөгжүүлэлтийн хувилбар",
+    statusEn: "Rust · Development preview",
+    colorHex: "#a7b4c9",
+    accentHex: "#3a4f7a",
+    emblem: "shield",
+  },
+  {
+    id: "borodub",
+    repoName: "BoroDUB",
+    title: "BoroDUB Lite",
+    stationMn: "Дуу оруулах өргөө",
+    stationEn: "Cinema Dubbing Lab",
+    kind: "ai",
+    tech: "Python / Audio AI",
+    summaryMn:
+      "Кино, видеог интернэтгүйгээр Халх Монгол хэл рүү орчуулж дуу оруулдаг десктоп AI студи.",
+    summaryEn:
+      "Offline desktop studio for Khalkha Mongolian movie translation, voice synthesis and MP4 dubbing.",
+    featuresMn: ["Олон хэлний яриа танилт", "Халх Монгол орчуулга", "Timeline аудио ба MP4 гаралт"],
+    featuresEn: ["Multilingual speech recognition", "Khalkha Mongolian translation", "Timeline dubbing & MP4"],
+    statusMn: "AI Дубляж · Десктоп",
+    statusEn: "AI Dubbing · Desktop",
+    colorHex: "#d6b092",
+    accentHex: "#a84a2d",
+    emblem: "microphone",
+  },
+  {
+    id: "rainyvid",
+    repoName: "rainyvid",
+    title: "RAINYVID",
+    stationMn: "Хөдөлгөөнт өргөө",
+    stationEn: "Procedural Cinema",
+    kind: "ai",
+    tech: "TypeScript / Motion",
+    summaryMn:
+      "Storyboard-оос процедурын график, 3D дүрслэл болон локал дуутай MP4 видео рендерлэдэг бүтээлч студи.",
+    summaryEn:
+      "A code-first cinematic video studio turning storyboards into procedural 3D motion MP4 films.",
+    featuresMn: ["Storyboard → MP4 рендер", "Процедурын 3D график", "Локал дуу хоолой нэгтгэл"],
+    featuresEn: ["Storyboard to MP4", "Procedural 3D motion", "Integrated speech synthesis"],
+    statusMn: "Видео студи · Десктоп",
+    statusEn: "Video studio · Desktop",
+    colorHex: "#d8a898",
+    accentHex: "#b84437",
+    emblem: "cinema",
+  },
+  {
+    id: "rainyaioffice",
+    repoName: "Rainyaioffice",
+    title: "RAINY AI Office",
+    stationMn: "Оюуны алба",
+    stationEn: "AI Workforce Hall",
+    kind: "ai",
+    tech: "JavaScript / AI",
+    summaryMn:
+      "Байгууллагын хүмүүс, AI туслахууд, баримт бичиг болон гүйцэтгэлийг нэг ажлын орчинд нэгтгэх платформ.",
+    summaryEn:
+      "A Mongolian AI workforce environment uniting teams, AI assistants, documents and task delivery.",
+    featuresMn: ["Багийн AI ажилтнууд", "Баримт ба ажлын урсгал", "Гүйцэтгэлийн хяналт"],
+    featuresEn: ["Team AI assistants", "Documents & workflows", "Progress tracking"],
+    statusMn: "AI Оффис платформ",
+    statusEn: "AI Office platform",
+    colorHex: "#9bc4b6",
+    accentHex: "#26735d",
+    emblem: "neural",
+  },
+  {
+    id: "cinema3d",
+    repoName: "rainy-cinema-3d",
+    title: "RAINY CINEMA 3D",
+    stationMn: "3D Театр",
+    stationEn: "3D Auditorium",
+    kind: "game",
+    tech: "JavaScript / Three.js",
+    summaryMn:
+      "Three.js дээр бүтээсэн интерактив 3D кино танхим болон суудал сонгох тасалбарын платформ.",
+    summaryEn:
+      "An interactive Three.js 3D cinema auditorium paired with an accessible 2D seat-booking map.",
+    featuresMn: ["3D суудлын харагдац", "2D хүртээмжтэй зураглал", "Олон театрын бүтэц"],
+    featuresEn: ["3D seat view preview", "Accessible 2D seat map", "Multi-venue ticketing"],
+    statusMn: "3D Веб платформ",
+    statusEn: "3D Web platform",
+    colorHex: "#c99bb3",
+    accentHex: "#8f3b68",
+    emblem: "cinema",
+  },
+  {
+    id: "earth-signal",
+    repoName: "earth-signal",
+    title: "EARTH SIGNAL",
+    stationMn: "Сансрын ажиглалт",
+    stationEn: "Orbital Watch",
+    kind: "ai",
+    tech: "JavaScript / Geo",
+    summaryMn:
+      "Нээлттэй хиймэл дагуулын зураг, STAC каталог болон хөтөч доторх газарзүйн шинжилгээний ажлын орчин.",
+    summaryEn:
+      "An Earth observation workspace built on open satellite imagery, STAC catalogs and browser geo-analysis.",
+    featuresMn: ["Хиймэл дагуулын зураг", "STAC нээлттэй каталог", "Хөтөч доторх шинжилгээ"],
+    featuresEn: ["Open satellite imagery", "Public STAC catalogs", "In-browser geo analysis"],
+    statusMn: "Газарзүйн шинжилгээ",
+    statusEn: "Geospatial workspace",
+    colorHex: "#87b5c9",
+    accentHex: "#276a8c",
+    emblem: "satellite",
+  },
+  {
+    id: "carbon-esg",
+    repoName: "carbon-esg",
+    title: "Carbon ESG",
+    stationMn: "Ногоон тооцоолуур",
+    stationEn: "Steppe Ecology Lab",
+    kind: "web",
+    tech: "Python / TypeScript",
+    summaryMn:
+      "Монголын байгууллагуудад зориулсан ESG болон хүлэмжийн хийн тооцоолол, тайлагналтын платформ.",
+    summaryEn:
+      "A Mongolian-first ESG and greenhouse-gas accounting platform with web and Python API architecture.",
+    featuresMn: ["Хүлэмжийн хийн тооцоо", "ESG тайлангийн бүтэц", "FastAPI + Next.js суурь"],
+    featuresEn: ["GHG emissions accounting", "ESG compliance reports", "FastAPI + web frontend"],
+    statusMn: "ESG Платформ",
+    statusEn: "ESG Platform",
+    colorHex: "#8ec29b",
+    accentHex: "#2b7843",
+    emblem: "leaf",
+  },
+
+  // ===================== RING 2: 26 SPECIALIZED TOOLS & EXPERIMENTS (29–54) =====================
+  {
+    id: "vyron",
+    repoName: "VYRON",
+    title: "VYRON Language",
+    stationMn: "Хэлний дархан",
+    stationEn: "Compiler Forge",
+    kind: "software",
+    tech: "Rust / Compiler",
+    summaryMn:
+      "Тодорхой нөлөө (explicit effects), найдвартай гүйцэтгэлд чиглэсэн туршилтын системийн програмчлалын хэл.",
+    summaryEn:
+      "An experimental Rust-built systems programming language focused on explicit effects and determinism.",
+    featuresMn: ["Explicit effects загвар", "Compiler-enforced зааг", "Эхнээс нь бүтээсэн хөрвүүлэгч"],
+    featuresEn: ["Explicit effect system", "Compiler-enforced safety", "Built from first principles"],
+    statusMn: "Туршилтын хэл · Rust",
+    statusEn: "Experimental lang · Rust",
+    colorHex: "#c99b83",
+    accentHex: "#9e4928",
+    emblem: "terminal",
+  },
+  {
+    id: "cipher1",
+    repoName: "cipher1",
+    title: "CIPHER-1 NEXUS",
+    stationMn: "Нууцлалын цамхаг",
+    stationEn: "Cipher Nexus",
+    kind: "software",
+    tech: "Rust / Research",
+    summaryMn:
+      "Өгөгдөл хувиргалт, эргэн сэргээгдэх боловсруулалт ба дамжуулалтын модульчлагдсан судалгааны төсөл.",
+    summaryEn:
+      "A Rust research architecture exploring modular reversible data preprocessing and transport.",
+    featuresMn: ["Модульчлагдсан хувиргалт", "Эргэн сэргээх бүтэц", "Rust системийн туршилт"],
+    featuresEn: ["Modular transforms", "Reversible pipeline", "Rust transport research"],
+    statusMn: "Судалгаа · Rust",
+    statusEn: "Research · Rust",
+    colorHex: "#99a4bd",
+    accentHex: "#44537a",
+    emblem: "terminal",
+  },
+  {
+    id: "suhsug",
+    repoName: "suhsug",
+    title: "Сүхбаатарын хурд",
+    stationMn: "Хурдны бүртгэл",
+    stationEn: "Steppe Speed Registry",
+    kind: "web",
+    tech: "Web / Registry",
+    summaryMn:
+      "Монгол үндэсний хэв маягтай, 8 оронтой утасны дугаараар морины сугалааны эрх шалгах вэб систем.",
+    summaryEn:
+      "A Mongolian heritage web registry for verifying horse-raffle tickets by 8-digit phone number.",
+    featuresMn: ["8 оронтой дугаараар хайх", "Гүйлгээ ба эрх баталгаажуулалт", "Үндэсний хэв маяг"],
+    featuresEn: ["Instant 8-digit lookup", "Verified ticket receipts", "Mongolian visual theme"],
+    statusMn: "Сайт нээлттэй",
+    statusEn: "Website available",
+    website: "https://suhsug.vercel.app/",
+    colorHex: "#d6b983",
+    accentHex: "#b36f24",
+    emblem: "horse",
+  },
+  {
+    id: "reelshort",
+    repoName: "reelshort",
+    title: "ReelShort MN",
+    stationMn: "Богино цуврал",
+    stationEn: "Short Drama Pavilion",
+    kind: "web",
+    tech: "TypeScript / Media",
+    summaryMn:
+      "Монгол хэлтэй богино цуврал, кино каталог үзэхэд зориулсан вэб платформ.",
+    summaryEn:
+      "A dedicated Mongolian web streaming catalog crafted for vertical short-form drama series.",
+    featuresMn: ["Кино цувралын каталог", "Гар утас ба дэлгэцэнд нийцтэй", "Хурдан анги шилжилт"],
+    featuresEn: ["Curated drama catalog", "Responsive viewing UI", "Fast episode switching"],
+    statusMn: "Сайт нээлттэй",
+    statusEn: "Website available",
+    website: "https://reelshort-gray.vercel.app/",
+    colorHex: "#d19aa3",
+    accentHex: "#b53f55",
+    emblem: "cinema",
+  },
+  {
+    id: "oneliveub",
+    repoName: "oneliveub",
+    title: "ONE LIVE HUB",
+    stationMn: "Шууд дамжуулалт",
+    stationEn: "Live Broadcast Hub",
+    kind: "web",
+    tech: "JavaScript / Live",
+    summaryMn:
+      "Админ гарчиг, холбоосоо шинэчлэхэд үзэгчдийн дэлгэц хэдхэн секундэд автоматаар шинэчлэгддэг шууд дамжуулалтын төв.",
+    summaryEn:
+      "A lightweight broadcast hub where admin stream updates sync to viewer screens within seconds.",
+    featuresMn: ["Шууд гарчиг ба холбоос", "Автомат дэлгэц шинэчлэлт", "Хялбар админ удирдлага"],
+    featuresEn: ["Live stream switcher", "Instant viewer refresh", "Minimal admin console"],
+    statusMn: "Шууд дамжуулалтын вэб",
+    statusEn: "Live broadcast web app",
+    colorHex: "#cf9e84",
+    accentHex: "#c24c2b",
+    emblem: "signal",
+  },
+  {
+    id: "rainyqr",
+    repoName: "Rainyqr",
+    title: "RAINY QR Secure",
+    stationMn: "QR Баримтын өртөө",
+    stationEn: "QR Document Vault",
+    kind: "web",
+    tech: "JavaScript / QR",
+    summaryMn:
+      "Байгууллагын PDF баримтыг QR код болгон үүсгэж, утасны камераар бүртгэлгүй шууд үзэх түгээлтийн систем.",
+    summaryEn:
+      "An organizational PDF distribution app turning documents into instant scannable QR links.",
+    featuresMn: ["PDF → QR PNG үүсгэх", "Бүртгэлгүй шууд үзэх", "Аюулгүй хуваалцах холбоос"],
+    featuresEn: ["Instant QR PNG export", "Zero-login viewer", "Secure link distribution"],
+    statusMn: "QR Түгээлтийн вэб",
+    statusEn: "QR Distribution app",
+    colorHex: "#9ac2c4",
+    accentHex: "#2a7c82",
+    emblem: "qr",
+  },
+  {
+    id: "itsupport",
+    repoName: "itsupport",
+    title: "IT Тусламж by RAINY",
+    stationMn: "Техникийн тусламж",
+    stationEn: "IT Care Station",
+    kind: "web",
+    tech: "TypeScript / Service",
+    summaryMn:
+      "Алсын зайны тусламж, программ суулгалт, компьютерийн алдаа засвар захиалах Монгол үйлчилгээний сайт.",
+    summaryEn:
+      "A Mongolian IT support booking website for remote troubleshooting, setup and business care.",
+    featuresMn: ["Алсын зайны тусламж", "Үйлчилгээний захиалга", "Байгууллагын IT дэмжлэг"],
+    featuresEn: ["Remote troubleshooting", "Online service booking", "Business IT support"],
+    statusMn: "Үйлчилгээний вэб",
+    statusEn: "Service website",
+    colorHex: "#8fb3cf",
+    accentHex: "#2e6596",
+    emblem: "shield",
+  },
+  {
+    id: "rainymine",
+    repoName: "Rainymine",
+    title: "RAINYMINE 2026",
+    stationMn: "Уурхайн хяналт",
+    stationEn: "Ops Telemetry Ger",
+    kind: "software",
+    tech: "Python / Desktop",
+    summaryMn:
+      "Монгол болон Англи хэлтэй, интернэтгүй ажилладаг десктоп систем ба гүйцэтгэлийн хяналтын программ.",
+    summaryEn:
+      "A bilingual MN / EN offline desktop application engineered for structured local operations.",
+    featuresMn: ["Монгол / English интерфэйс", "Локал бие даасан ажиллагаа", "v1.0 release шалгуур"],
+    featuresEn: ["MN / EN desktop UI", "Offline-first reliability", "v1.0 release candidate"],
+    statusMn: "Десктоп · v1.0 RC",
+    statusEn: "Desktop · v1.0 RC",
+    colorHex: "#c9b385",
+    accentHex: "#967126",
+    emblem: "terminal",
+  },
+  {
+    id: "mass-sms",
+    repoName: "mass_sms",
+    title: "Mass SMS",
+    stationMn: "Зарлалын өртөө",
+    stationEn: "SMS Dispatch Ger",
+    kind: "web",
+    tech: "TypeScript / API",
+    summaryMn:
+      "Монголын байгууллагуудад зориулсан зөвшөөрөлд суурилсан бөөн SMS илгээх API-first платформ.",
+    summaryEn:
+      "A permission-based Mongolian bulk SMS platform designed with an API-first web & mobile backend.",
+    featuresMn: ["Зөвшөөрөлд суурилсан SMS", "API-first бүтэц", "Веб болон мобайл холболт"],
+    featuresEn: ["Opt-in SMS campaigns", "API-first architecture", "Web & mobile ready"],
+    statusMn: "Харилцааны платформ",
+    statusEn: "Messaging platform",
+    colorHex: "#95bda4",
+    accentHex: "#2f7a53",
+    emblem: "chat",
+  },
+  {
+    id: "agent-crm",
+    repoName: "rainy-agent-crm",
+    title: "RAINY Agent CRM",
+    stationMn: "Агентын бүртгэл",
+    stationEn: "Agent Registry Ger",
+    kind: "web",
+    tech: "TypeScript / SQL",
+    summaryMn:
+      "5,000 хүртэлх мөр CSV импорт, экспорт болон хайлттай Монгол хэл дээрх агентын CRM систем.",
+    summaryEn:
+      "A Mongolian agent CRM supporting admin sessions, search and 5,000-row CSV import/export.",
+    featuresMn: ["Агент CRUD ба хайлт", "5,000 мөр CSV импорт", "Админ эрхийн удирдлага"],
+    featuresEn: ["Agent CRUD & search", "5,000-row CSV import", "Admin session control"],
+    statusMn: "CRM Вэб систем",
+    statusEn: "CRM Web system",
+    colorHex: "#91b0c4",
+    accentHex: "#326485",
+    emblem: "shop",
+  },
+  {
+    id: "workspace-fb",
+    repoName: "rainy_workspace-fb",
+    title: "RAINY Social Workspace",
+    stationMn: "Нийтлэлийн хуваарь",
+    stationEn: "Social Scheduler",
+    kind: "software",
+    tech: "JavaScript / Extension",
+    summaryMn:
+      "Сошиал группийн нийтлэлийн дараалал, хуваарь, зарын мэдээлэл ба явцын тайлан удирдах хөтчийн өргөтгөл.",
+    summaryEn:
+      "A Mongolian browser extension for scheduling group posts, organizing listings and tracking progress.",
+    featuresMn: ["Нийтлэлийн дараалал, хуваарь", "Явцын дэлгэрэнгүй тайлан", "Лицензийн удирдлага"],
+    featuresEn: ["Post queue & schedule", "Progress analytics", "License management"],
+    statusMn: "Хөтчийн өргөтгөл",
+    statusEn: "Browser extension",
+    colorHex: "#96a8cf",
+    accentHex: "#3a57a3",
+    emblem: "signal",
+  },
+  {
+    id: "rainy-market",
+    repoName: "rainy-market",
+    title: "RAINY MARKET",
+    stationMn: "Зах зээлийн өргөө",
+    stationEn: "Steppe Bazaar",
+    kind: "web",
+    tech: "TypeScript / Commerce",
+    summaryMn:
+      "Бүтээгдэхүүний ангилал, хайлт болон хадгалагддаг сагстай Монгол хоёр хэлтэй цахим худалдааны загвар.",
+    summaryEn:
+      "A bilingual Mongolian e-commerce storefront featuring category filters, search and persistent cart.",
+    featuresMn: ["6 ангилал, бүтээгдэхүүн хайлт", "Хадгалагддаг сагс", "Хоёр хэлтэй интерфэйс"],
+    featuresEn: ["6 categories & search", "Persistent shopping cart", "Bilingual storefront"],
+    statusMn: "Худалдааны загвар",
+    statusEn: "Marketplace demo",
+    colorHex: "#87bd9e",
+    accentHex: "#297a4f",
+    emblem: "shop",
+  },
+  {
+    id: "taro",
+    repoName: "Taro",
+    title: "RAINY Тарот",
+    stationMn: "Мэргэ төлгийн өргөө",
+    stationEn: "Tarot Reading Ger",
+    kind: "game",
+    tech: "JavaScript / Interactive",
+    summaryMn:
+      "Бүрэн Монгол интерфэйстэй, 78 картын сан, нэг ба гурван карт болон Кельтийн загалмай дэлгэлттэй апп.",
+    summaryEn:
+      "A full Mongolian 78-card tarot reading experience with 1-card, 3-card and Celtic Cross spreads.",
+    featuresMn: ["78 картын бүрэн тайлбар", "Кельтийн загалмай дэлгэлт", "Карт төвтэй цэвэр дизайн"],
+    featuresEn: ["78-card Mongolian deck", "Celtic Cross spread", "Minimal card-first UI"],
+    statusMn: "Интерактив вэб",
+    statusEn: "Interactive web app",
+    colorHex: "#b69bc9",
+    accentHex: "#6f4494",
+    emblem: "tarot",
+  },
+  {
+    id: "pc-health",
+    repoName: "RAINY-PC-Health",
+    title: "RAINY PC Health",
+    stationMn: "Компьютерийн оношилгоо",
+    stationEn: "System Diagnostics",
+    kind: "software",
+    tech: "C# / Desktop",
+    summaryMn:
+      "Компьютерийн эрүүл мэнд, диск, санах ой, ачааллыг ойлгомжтой харуулах үнэгүй Монгол оношилгооны программ.",
+    summaryEn:
+      "A free Mongolian desktop utility offering clear, honest hardware and system health diagnostics.",
+    featuresMn: ["Шуурхай эрүүл мэндийн шалгалт", "Ойлгомжтой Монгол тайлбар", "Хэрэгтэй үед тусламж"],
+    featuresEn: ["Instant health diagnostics", "Plain Mongolian guidance", "Lightweight C# client"],
+    statusMn: "Десктоп · C#",
+    statusEn: "Desktop · C#",
+    colorHex: "#8cc4b4",
+    accentHex: "#248069",
+    emblem: "pharmacy",
+  },
+  {
+    id: "boro-ocr",
+    repoName: "BoroOCRmac",
+    title: "BoroOCR macOS",
+    stationMn: "Дэлгэц уншигч",
+    stationEn: "Vision OCR Lab",
+    kind: "ai",
+    tech: "Python / macOS",
+    summaryMn:
+      "Дэлгэцийн сонгосон хэсгээс Монгол текст, асуултыг vision AI ашиглан таньж тайлбарладаг macOS апп.",
+    summaryEn:
+      "A macOS desktop utility capturing any screen region for instant Mongolian vision OCR & answers.",
+    featuresMn: ["Дэлгэцийн хэсэг сонгох", "Монгол текст танилт", "DMG шууд суулгац"],
+    featuresEn: ["Region screen capture", "Mongolian vision OCR", "Standalone DMG build"],
+    statusMn: "macOS · AI OCR",
+    statusEn: "macOS · AI OCR",
+    colorHex: "#a2b8cf",
+    accentHex: "#39628f",
+    emblem: "neural",
+  },
+  {
+    id: "teamsai",
+    repoName: "teamsai",
+    title: "BORO 1.5 AI",
+    stationMn: "Шууд хариултын өргөө",
+    stationEn: "Instant QA Engine",
+    kind: "ai",
+    tech: "Python / AI",
+    summaryMn:
+      "Энгийн асуулт болон OCR-оор эвдэрсэн сонголтуудыг утгаар нь сэргээн шууд хариулдаг AI туслах.",
+    summaryEn:
+      "A resilient AI question solver handling freeform queries and noisy OCR multiple-choice text.",
+    featuresMn: ["Утгаар сэргээх боловсруулалт", "Шуурхай хариултын горим", "Монгол хэл дээр оновчтой"],
+    featuresEn: ["Noisy OCR recovery", "Direct answer pipeline", "Mongolian text tuning"],
+    statusMn: "AI Хэрэгсэл · Python",
+    statusEn: "AI Tool · Python",
+    colorHex: "#9ec4cf",
+    accentHex: "#2f778c",
+    emblem: "neural",
+  },
+  {
+    id: "backhere",
+    repoName: "backhere",
+    title: "BackHere Desktop",
+    stationMn: "Ажлын хадгалалт",
+    stationEn: "Session Snapshots",
+    kind: "software",
+    tech: "Python / Desktop",
+    summaryMn:
+      "Ажлаа яг хаана орхисноо локал дээр хадгалж, дараа нь бүртгэлгүйгээр нэг товшилтоор үргэлжлүүлдэг десктоп апп.",
+    summaryEn:
+      "A zero-account local desktop utility that snapshots your workspace so you pick up right where you left off.",
+    featuresMn: ["Ажлын төлөв хадгалах", "Бүртгэлгүй, бүрэн локал", "x64 ба 32-bit дэмжлэг"],
+    featuresEn: ["One-click workspace restore", "100% local & private", "Broad desktop support"],
+    statusMn: "Десктоп · v0.6.1",
+    statusEn: "Desktop · v0.6.1",
+    colorHex: "#c9b595",
+    accentHex: "#8c6532",
+    emblem: "download",
+  },
+  {
+    id: "openwatch",
+    repoName: "OPENWATCH-MONGOLIA",
+    title: "OpenWatch Mongolia",
+    stationMn: "Ажиглалтын өртөө",
+    stationEn: "Open Evidence Desk",
+    kind: "ai",
+    tech: "Python / Open Data",
+    summaryMn:
+      "Монголын нийтийн мэдээллийн RSS/Atom архив, локал AI шинжилгээ ба нотолгоонд суурилсан тайлангийн платформ.",
+    summaryEn:
+      "An evidence-driven Mongolian public-feed archive combining RSS/Atom indexing with local AI review.",
+    featuresMn: ["RSS/Atom мэдээллийн архив", "Локал AI шинжилгээ", "Хүний хяналттай тайлан"],
+    featuresEn: ["Public RSS/Atom archive", "Local AI verification", "Human-reviewed reports"],
+    statusMn: "Нээлттэй өгөгдлийн платформ",
+    statusEn: "Open data platform",
+    colorHex: "#8db8c4",
+    accentHex: "#2c6d80",
+    emblem: "radar",
+  },
+  {
+    id: "lead-finder",
+    repoName: "RAINY-Lead-Finder",
+    title: "RAINY Lead Finder",
+    stationMn: "Харилцагч хайгч",
+    stationEn: "Lead Discovery Ger",
+    kind: "web",
+    tech: "JavaScript / SQLite",
+    summaryMn:
+      "Нэмэлт npm сангүй цэвэр Node.js + SQLite дээр бүтээсэн нийтийн зар хайлт ба CRM систем.",
+    summaryEn:
+      "A zero-dependency Node.js + SQLite public-listing discovery, SSE and lightweight CRM platform.",
+    featuresMn: ["Түлхүүр үгээр хайлт", "SQLite WAL + SSE шинэчлэлт", "Цэвэр dependency-гүй цөм"],
+    featuresEn: ["Keyword listing radar", "SQLite WAL + live SSE", "Zero runtime dependencies"],
+    statusMn: "CRM & Discovery SaaS",
+    statusEn: "CRM & Discovery SaaS",
+    colorHex: "#9ac49b",
+    accentHex: "#317a3b",
+    emblem: "radar",
+  },
+  {
+    id: "ithelpdesk",
+    repoName: "ithelpdesk",
+    title: "RAINY Remote",
+    stationMn: "Алсын холболт",
+    stationEn: "Remote Desk Relay",
+    kind: "software",
+    tech: "C# / Bun Relay",
+    summaryMn:
+      "Нэмэлт программ шаардахгүй, өөрөө шууд ажилладаг Монгол интерфэйстэй алсын дэлгэцийн тусламжийн систем.",
+    summaryEn:
+      "A self-contained Mongolian remote desktop support client paired with a fast TypeScript relay.",
+    featuresMn: ["Шууд ажилладаг C# клиент", "Хурдан TypeScript relay", "Монгол тусламжийн цонх"],
+    featuresEn: ["Zero-dependency C# client", "Low-latency relay server", "Mongolian helpdesk UI"],
+    statusMn: "Алсын тусламж · C#",
+    statusEn: "Remote support · C#",
+    colorHex: "#93adc9",
+    accentHex: "#325b8c",
+    emblem: "mobile",
+  },
+  {
+    id: "bindrune",
+    repoName: "Bindrune",
+    title: "RAINY Bindrune Studio",
+    stationMn: "Тамга урлалын өргөө",
+    stationEn: "Sigil & Rune Forge",
+    kind: "game",
+    tech: "HTML / SVG Studio",
+    summaryMn:
+      "Бэлгэдлийн бичээс, тамга хэлбэрийн SVG урлал бүтээх хөнгөн, API шаардахгүй интерактив студи.",
+    summaryEn:
+      "A responsive client-side SVG studio for crafting geometric Elder Futhark and Ogham bindrunes.",
+    featuresMn: ["Интерактив SVG урлал", "Тэг хамааралтай локал апп", "Шууд татаж авах боломж"],
+    featuresEn: ["Interactive SVG composition", "Zero external dependencies", "Instant vector export"],
+    statusMn: "Бүтээлч SVG студи",
+    statusEn: "Creative SVG studio",
+    colorHex: "#c9a88b",
+    accentHex: "#8c522b",
+    emblem: "crystal",
+  },
+  {
+    id: "rainyking",
+    repoName: "RAINYKING",
+    title: "RAINY Transparency",
+    stationMn: "Нээлттэй мэдээлэл",
+    stationEn: "Open Data Pavilion",
+    kind: "web",
+    tech: "Python / Open Data",
+    summaryMn:
+      "Монголын нээлттэй өгөгдлийн сан, статистикийн эх сурвалжуудыг цэгцтэй харуулах мэдээллийн платформ.",
+    summaryEn:
+      "A Mongolian open-data transparency portal organizing public datasets and endpoint validations.",
+    featuresMn: ["Нээлттэй өгөгдлийн индекс", "Эх сурвалж баталгаажуулалт", "Цэгцтэй хайлтын систем"],
+    featuresEn: ["Open dataset directory", "Endpoint schema checks", "Structured public search"],
+    statusMn: "Нээлттэй өгөгдлийн төсөл",
+    statusEn: "Open data project",
+    colorHex: "#8fb8c9",
+    accentHex: "#2d6f8a",
+    emblem: "compass",
+  },
+  {
+    id: "apex-cluster",
+    repoName: "Apex-Text-Cluster",
+    title: "Apex Text Cluster",
+    stationMn: "Бүлэглэлийн өргөө",
+    stationEn: "Text Clustering Lab",
+    kind: "ai",
+    tech: "Python / NLP",
+    summaryMn:
+      "Нэг файлд багтсан, интернэтгүй ажилладаг текст бүлэглэлийн алгоритмын судалгааны бүтээл.",
+    summaryEn:
+      "A self-contained, offline single-file NLP research implementation for high-speed text clustering.",
+    featuresMn: ["Нэг файлын цэвэр бүтэц", "Офлайн кластер алгоритм", "Монгол / English заавар"],
+    featuresEn: ["Single-file clean engine", "Offline clustering pipeline", "Bilingual documentation"],
+    statusMn: "NLP Судалгаа · Python",
+    statusEn: "NLP Research · Python",
+    colorHex: "#97b2c7",
+    accentHex: "#3a6385",
+    emblem: "neural",
+  },
+  {
+    id: "jisheesite",
+    repoName: "jisheesite",
+    title: "FORMA 3D Showcase",
+    stationMn: "3D Жишиг өргөө",
+    stationEn: "3D Architecture Demo",
+    kind: "game",
+    tech: "Three.js / GLB",
+    summaryMn:
+      "Өөрийн GLB 3D модель болон текстуртай, Монгол хэлтэй байгууллагын 3D архитектурын жишиг вэб.",
+    summaryEn:
+      "A Mongolian Three.js architectural showcase featuring custom GLB models and interactive views.",
+    featuresMn: ["Custom GLB 3D модель", "Интерактив камер эргүүлэлт", "Байгууллагын жишиг дизайн"],
+    featuresEn: ["Custom GLB 3D models", "Interactive camera orbit", "Studio showcase layout"],
+    statusMn: "3D Архитектур вэб",
+    statusEn: "3D Architecture demo",
+    colorHex: "#bdb599",
+    accentHex: "#736939",
+    emblem: "arch",
+  },
+  {
+    id: "mongolz",
+    repoName: "mongolz",
+    title: "MONGOLZ Interactive",
+    stationMn: "Цэнгээний өргөө",
+    stationEn: "Mongolz UI Arena",
+    kind: "game",
+    tech: "TypeScript / Next.js",
+    summaryMn:
+      "Монгол ба Англи хэлний шилжилттэй, гар утас болон дэлгэцэнд тохирсон интерактив тоглоомын танхимын UI загвар.",
+    summaryEn:
+      "A bilingual Mongolian-first interactive entertainment lobby UI built with React and TypeScript.",
+    featuresMn: ["MN / EN шууд шилжилт", "Responsive танхимын UI", "Хурдан React архитектур"],
+    featuresEn: ["Instant MN / EN switch", "Responsive lobby layout", "Modern React architecture"],
+    statusMn: "UI Прототип · Next.js",
+    statusEn: "UI Prototype · Next.js",
+    colorHex: "#c99992",
+    accentHex: "#a33c32",
+    emblem: "game",
+  },
+  {
+    id: "toirog",
+    repoName: "toirog",
+    title: "ТОЙРОГ",
+    stationMn: "Тойрог өргөө",
+    stationEn: "Circle Tarot Web",
+    kind: "game",
+    tech: "Web / Tarot",
+    summaryMn:
+      "78 картын Монгол таротын бүрэн вэб туршлага — тойрог хэлбэрийн уншилга, цэгцтэй тайлбартай.",
+    summaryEn:
+      "A dedicated 78-card Mongolian tarot web experience with circular spread layouts and clean typography.",
+    featuresMn: ["78 картын Монгол сан", "Тойрог хэлбэрийн дэлгэлт", "Шууд вэб ашиглалт"],
+    featuresEn: ["78-card Mongolian deck", "Circular spread flow", "Clean web deployment"],
+    statusMn: "Интерактив вэб",
+    statusEn: "Interactive web app",
+    colorHex: "#a99bc9",
+    accentHex: "#5d4899",
+    emblem: "tarot",
+  },
 ];
 
-export const RAINY_PROJECTS: RainyProject[] = RAW_PROJECTS.map((item, index) => {
-  const pos = getRainyStationPosition(index);
-  return {
-    id: item.id,
-    creationId: `rainy-proj-${item.id}`,
-    title: item.title,
-    stationName: { mn: item.stationMn, en: item.stationEn },
-    kind: item.kind,
-    summary: { mn: item.summaryMn, en: item.summaryEn },
-    features: { mn: item.featuresMn, en: item.featuresEn },
-    status: { mn: item.statusMn, en: item.statusEn },
-    website: safePublicUrl(item.website) ?? undefined,
-    colorHex: item.colorHex,
-    accentHex: item.accentHex,
-    emblem: item.emblem,
-    ring: pos.ring,
-    index,
-    x: pos.x,
-    z: pos.z,
-    yaw: pos.yaw,
-  };
-});
+const PROJECT_IMPERIAL_META: Record<
+  string,
+  {
+    district: RainyDistrictId;
+    archStyle: RainyArchStyle;
+    v2AssetType: RainyV2AssetType;
+    sizeTier: RainyScaleTier;
+  }
+> = {
+  // 1. Хархорум — Grand Golden Khan Residences, Royal Libraries, Admin & Ceremonial Halls (8)
+  studio: { district: "kharkhorum", archStyle: "khan_pavilion", v2AssetType: "golden_khan_residence", sizeTier: "monumental" },
+  "rainy-island": { district: "kharkhorum", archStyle: "khan_pavilion", v2AssetType: "golden_khan_residence", sizeTier: "monumental" },
+  "rainy-portfolio": { district: "kharkhorum", archStyle: "khan_pavilion", v2AssetType: "royal_library", sizeTier: "large" },
+  oneliveub: { district: "kharkhorum", archStyle: "creative_palace", v2AssetType: "creative_arts_palace", sizeTier: "large" },
+  rainyking: { district: "kharkhorum", archStyle: "merchant_hq", v2AssetType: "imperial_admin_complex", sizeTier: "medium" },
+  "carbon-esg": { district: "kharkhorum", archStyle: "merchant_hq", v2AssetType: "imperial_admin_complex", sizeTier: "medium" },
+  openwatch: { district: "kharkhorum", archStyle: "merchant_hq", v2AssetType: "tech_headquarters", sizeTier: "medium" },
+  reelshort: { district: "kharkhorum", archStyle: "creative_palace", v2AssetType: "creative_arts_palace", sizeTier: "medium" },
 
-export function filterProjectsByKind(kind: "all" | ProjectKind): RainyProject[] {
-  if (kind === "all") return RAINY_PROJECTS;
-  return RAINY_PROJECTS.filter((p) => p.kind === kind);
+  // 2. Мөнх тэнгэрийн ордон — Knowledge Palace, 31m Sky Observatory Tower, 29m Comms Tower, Creative Arts Palace (12)
+  llm: { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "knowledge_palace", sizeTier: "landmark" },
+  voice: { district: "eternal_sky", archStyle: "sound_tower", v2AssetType: "communication_tower", sizeTier: "landmark" },
+  video: { district: "eternal_sky", archStyle: "creative_palace", v2AssetType: "creative_arts_palace", sizeTier: "landmark" },
+  "earth-signal": { district: "eternal_sky", archStyle: "observatory_dome", v2AssetType: "observatory_tower", sizeTier: "landmark" },
+  "apex-cluster": { district: "eternal_sky", archStyle: "observatory_dome", v2AssetType: "engineering_complex", sizeTier: "monumental" },
+  rainyaioffice: { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "knowledge_palace", sizeTier: "large" },
+  borodub: { district: "eternal_sky", archStyle: "sound_tower", v2AssetType: "communication_tower", sizeTier: "large" },
+  rainyvid: { district: "eternal_sky", archStyle: "observatory_dome", v2AssetType: "observatory_tower", sizeTier: "large" },
+  teamsai: { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "knowledge_palace", sizeTier: "large" },
+  proptech: { district: "eternal_sky", archStyle: "tech_academy", v2AssetType: "imperial_academy", sizeTier: "large" },
+  pharmacy: { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "royal_library", sizeTier: "medium" },
+  "boro-ocr": { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "royal_library", sizeTier: "medium" },
+
+  // 3. Их Торгоны зам — Grand Trading Palace, Tech HQ, Monumental Admin Complex, Ceremonial Halls (9)
+  "rainy-market": { district: "silk_road", archStyle: "imperial_market", v2AssetType: "trading_palace", sizeTier: "landmark" },
+  socialtool: { district: "silk_road", archStyle: "trading_complex", v2AssetType: "tech_headquarters", sizeTier: "monumental" },
+  "agent-crm": { district: "silk_road", archStyle: "merchant_hq", v2AssetType: "imperial_admin_complex", sizeTier: "monumental" },
+  boost: { district: "silk_road", archStyle: "trading_complex", v2AssetType: "tech_headquarters", sizeTier: "large" },
+  "workspace-fb": { district: "silk_road", archStyle: "imperial_market", v2AssetType: "trading_palace", sizeTier: "large" },
+  beauty: { district: "silk_road", archStyle: "trading_complex", v2AssetType: "ceremonial_hall", sizeTier: "medium" },
+  "lead-finder": { district: "silk_road", archStyle: "trading_complex", v2AssetType: "ceremonial_hall", sizeTier: "medium" },
+  "mass-sms": { district: "silk_road", archStyle: "sound_tower", v2AssetType: "communication_tower", sizeTier: "medium" },
+  connect: { district: "silk_road", archStyle: "observatory_dome", v2AssetType: "engineering_complex", sizeTier: "medium" },
+
+  // 4. Өртөөний их сүлжээ — Monumental Stone Fortress, Tall Watchtower, Courtyard Complexes (9)
+  borosec: { district: "ortoo_network", archStyle: "admin_complex", v2AssetType: "stone_fortress", sizeTier: "monumental" },
+  cipher1: { district: "ortoo_network", archStyle: "admin_complex", v2AssetType: "tall_watchtower", sizeTier: "monumental" },
+  kuber: { district: "ortoo_network", archStyle: "admin_complex", v2AssetType: "stone_fortress", sizeTier: "large" },
+  itsupport: { district: "ortoo_network", archStyle: "caravan_hall", v2AssetType: "courtyard_complex", sizeTier: "large" },
+  rainyqr: { district: "ortoo_network", archStyle: "admin_complex", v2AssetType: "tall_watchtower", sizeTier: "medium" },
+  ithelpdesk: { district: "ortoo_network", archStyle: "caravan_hall", v2AssetType: "courtyard_complex", sizeTier: "medium" },
+  chatbot: { district: "ortoo_network", archStyle: "sound_tower", v2AssetType: "tall_watchtower", sizeTier: "medium" },
+  downloader: { district: "ortoo_network", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "small" },
+  "pc-health": { district: "ortoo_network", archStyle: "caravan_hall", v2AssetType: "courtyard_complex", sizeTier: "small" },
+
+  // 5. Дархчуудын хүрээлэн — Massive Imperial Academy (VYRON), Royal Library, Craftsman Complex (9)
+  vyron: { district: "artisans_guild", archStyle: "tech_academy", v2AssetType: "imperial_academy", sizeTier: "landmark" },
+  cinema3d: { district: "artisans_guild", archStyle: "creative_palace", v2AssetType: "creative_arts_palace", sizeTier: "monumental" },
+  teacher: { district: "artisans_guild", archStyle: "tech_academy", v2AssetType: "royal_library", sizeTier: "large" },
+  rainymine: { district: "artisans_guild", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "large" },
+  mobile: { district: "artisans_guild", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "medium" },
+  jisheesite: { district: "artisans_guild", archStyle: "creative_palace", v2AssetType: "ceremonial_hall", sizeTier: "medium" },
+  bindrune: { district: "artisans_guild", archStyle: "tech_academy", v2AssetType: "engineering_complex", sizeTier: "medium" },
+  pdf: { district: "artisans_guild", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "small" },
+  backhere: { district: "artisans_guild", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "small" },
+
+  // 6. Хүлэг морьдын тал — Ceremonial Hall, Horse Relay Stations, Courtyard Homesteads (7)
+  suhsug: { district: "swift_steeds", archStyle: "imperial_market", v2AssetType: "ceremonial_hall", sizeTier: "large" },
+  morinuraldaan: { district: "swift_steeds", archStyle: "ortoo_stable", v2AssetType: "horse_relay_station", sizeTier: "small" },
+  ubdelivery: { district: "swift_steeds", archStyle: "caravan_hall", v2AssetType: "courtyard_complex", sizeTier: "small" },
+  suuder: { district: "swift_steeds", archStyle: "ortoo_stable", v2AssetType: "horse_relay_station", sizeTier: "small" },
+  mongolz: { district: "swift_steeds", archStyle: "royal_ger", v2AssetType: "courtyard_complex", sizeTier: "small" },
+  toirog: { district: "swift_steeds", archStyle: "royal_ger", v2AssetType: "courtyard_complex", sizeTier: "small" },
+  taro: { district: "swift_steeds", archStyle: "ortoo_stable", v2AssetType: "horse_relay_station", sizeTier: "small" },
+};
+
+const DISTRICT_ORDER: Record<RainyDistrictId, number> = {
+  kharkhorum: 0,
+  eternal_sky: 1,
+  silk_road: 2,
+  ortoo_network: 3,
+  artisans_guild: 4,
+  swift_steeds: 5,
+};
+
+const TIER_SKYLINE_RANK: Record<RainyScaleTier, number> = {
+  landmark: 0,
+  monumental: 1,
+  large: 2,
+  medium: 3,
+  small: 4,
+};
+
+function buildOrderedEmpireProjects(): RainyProject[] {
+  // Place Enormous Imperial Landmarks & Monumental State Palaces strategically in the Inner Core (ring 0),
+  // Monumental/Large/Medium complexes & skyline towers in Middle Districts (ring 1),
+  // and Medium/Small residential, craft & horse-relay neighborhoods + outer beacon towers in Outer Quarters (ring 2).
+  const bySkyline = [...RAW_PROJECTS].sort((a, b) => {
+    const ma = PROJECT_IMPERIAL_META[a.id];
+    const mb = PROJECT_IMPERIAL_META[b.id];
+    const rankDiff =
+      TIER_SKYLINE_RANK[ma?.sizeTier ?? "medium"] - TIER_SKYLINE_RANK[mb?.sizeTier ?? "medium"];
+    if (rankDiff !== 0) return rankDiff;
+    return DISTRICT_ORDER[ma?.district ?? "kharkhorum"] - DISTRICT_ORDER[mb?.district ?? "kharkhorum"];
+  });
+
+  const ring0 = bySkyline.slice(0, 10); // 6 landmarks + 4 monumental
+  const ring1 = bySkyline.slice(10, 28); // 4 monumental + 14 large (mixed heights & tall navigation towers)
+  const ring2 = bySkyline.slice(28); // 16 medium + 10 small (varied residential, commercial & relay quarters)
+
+  // Within each urban ring, arrange cleanly by Imperial District while alternating heights so skyline breathes naturally
+  const orderedRaw: RawProjectDef[] = [];
+  for (const slice of [ring0, ring1, ring2]) {
+    const sorted = [...slice].sort((a, b) => {
+      const ma = PROJECT_IMPERIAL_META[a.id];
+      const mb = PROJECT_IMPERIAL_META[b.id];
+      const da = DISTRICT_ORDER[ma?.district ?? "kharkhorum"];
+      const db = DISTRICT_ORDER[mb?.district ?? "kharkhorum"];
+      if (da !== db) return da - db;
+      return a.id > b.id ? 1 : -1;
+    });
+    orderedRaw.push(...sorted);
+  }
+
+  return orderedRaw.map((item, index) => {
+    const pos = getRainyStationPosition(index);
+    const meta = PROJECT_IMPERIAL_META[item.id] ?? {
+      district: "kharkhorum" as RainyDistrictId,
+      archStyle: "royal_ger" as RainyArchStyle,
+      v2AssetType: "courtyard_complex" as RainyV2AssetType,
+      sizeTier: "medium" as RainyScaleTier,
+    };
+    return {
+      id: item.id,
+      repoName: item.repoName,
+      creationId: `rainy-proj-${item.id}`,
+      title: item.title,
+      stationName: { mn: item.stationMn, en: item.stationEn },
+      kind: item.kind,
+      district: meta.district,
+      archStyle: meta.archStyle,
+      v2AssetType: meta.v2AssetType,
+      sizeTier: meta.sizeTier,
+      tech: item.tech,
+      summary: { mn: item.summaryMn, en: item.summaryEn },
+      features: { mn: item.featuresMn, en: item.featuresEn },
+      status: { mn: item.statusMn, en: item.statusEn },
+      website: safePublicUrl(item.website) ?? undefined,
+      colorHex: item.colorHex,
+      accentHex: item.accentHex,
+      emblem: item.emblem,
+      ring: pos.ring,
+      index,
+      x: pos.x,
+      z: pos.z,
+      yaw: pos.yaw,
+    };
+  });
+}
+
+export const RAINY_PROJECTS: RainyProject[] = buildOrderedEmpireProjects();
+
+export function getDistrictById(id: RainyDistrictId): RainyDistrictDef {
+  return RAINY_DISTRICTS.find((d) => d.id === id) ?? RAINY_DISTRICTS[0];
+}
+
+export function filterProjectsByDistrict(
+  district: "all" | RainyDistrictId,
+  query = "",
+): RainyProject[] {
+  const q = query.trim().toLowerCase();
+  return RAINY_PROJECTS.filter((p) => {
+    if (district !== "all" && p.district !== district) return false;
+    if (!q) return true;
+    const distDef = getDistrictById(p.district);
+    const archLabel = RAINY_ARCH_LABELS[p.archStyle];
+    const haystack = [
+      p.title,
+      p.repoName,
+      p.tech,
+      p.stationName.mn,
+      p.stationName.en,
+      p.summary.mn,
+      p.summary.en,
+      distDef.name.mn,
+      distDef.name.en,
+      archLabel.mn,
+      archLabel.en,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+}
+
+export function filterProjectsByKind(
+  kind: "all" | ProjectKind,
+  query = "",
+): RainyProject[] {
+  const q = query.trim().toLowerCase();
+  return RAINY_PROJECTS.filter((p) => {
+    if (kind !== "all" && p.kind !== kind) return false;
+    if (!q) return true;
+    const haystack = [
+      p.title,
+      p.repoName,
+      p.tech,
+      p.stationName.mn,
+      p.stationName.en,
+      p.summary.mn,
+      p.summary.en,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(q);
+  });
 }
 
 export function getProjectByCreationId(creationId: string): RainyProject | null {
@@ -612,75 +1732,75 @@ export const RAINY_HERITAGE_SOURCES: RainyHeritageSource[] = [
     url: "https://www.cambridge.org/core/journals/bulletin-of-the-school-of-oriental-and-african-studies/article/abs/secret-history-of-the-mongols-some-fresh-revelations/0EF9D9817213E16E60A227DF9C2E1B31",
   },
   {
-    name: "Гэрийн үүд, бүтэц, хүндлэх ёс · Discover Mongolia",
-    url: "https://www.discovermongolia.mn/kr/about-mongolia/culture-art-history/ger-mongolian-traditional-dwelling",
+    name: "Орхоны хөндийн соёлын дурсгал · UNESCO",
+    url: "https://whc.unesco.org/en/list/1081/",
   },
 ];
 
 export const RAINY_HERITAGE_NOTES: RainyHeritageNote[] = [
   {
     title: {
-      mn: "Гэр — нүүдэлчний ухаан",
-      en: "The Ger — Nomadic Engineering",
+      mn: "Хархорум — Их Монголын нийслэл",
+      en: "Kharkhorum — Imperial Capital",
     },
     text: {
-      mn: "Хана, унь, тооно, эсгий бүрээс, бүслүүр нь зөөж буулгахад тохирсон нэгэн цогц хийц. Гэр урлахад мод сийлэхээс эхлээд эсгий хийх, оёх, будах хүртэл өрхийн хамтын хөдөлмөр шингэдэг.",
-      en: "Lattice walls (khana), roof poles (uni), crown (toono), felt cover and tension bands form a modular dwelling crafted through collective woodcarving, felting, sewing and painting.",
-    },
-    sourceIndex: 0,
-  },
-  {
-    title: {
-      mn: "Үүд ба хоймор",
-      en: "Threshold & Place of Honor",
-    },
-    text: {
-      mn: "Гэрийн үүдийг өмнө зүгт харуулах уламжлалыг энэ бууцны гэрүүдэд тусгав. Эсрэг талын хоймор нь хүндтэй байр. Босгыг гишгэлгүй, баганыг түшилгүй байх нь гэр, эзнийг хүндэтгэх ёсны нэг хэсэг.",
-      en: "Traditional gers open toward the south sun, with the honored khoimor seat opposite the door. Stepping over the threshold without treading on it shows respect for the household.",
+      mn: "Эзэнт гүрний нийслэл Хархорумаас сэдэвлэсэн төв Хааны ордон, Есөн хөлт цагаан туг, чулуун яст мэлхий ба Их хаалга нь RAINY Хаант Улсын зүрхэн хэсгийг бүрдүүлнэ.",
+      en: "Inspired by historic Kharkhorum in the Orkhon Valley, the central Khan's Palace, Nine White Horse-Tail Banners, granite Stone Turtle and Imperial Gate anchor RAINY Khanate.",
     },
     sourceIndex: 5,
   },
   {
     title: {
-      mn: "Мал ба ахуй",
-      en: "Herds & Steppe Life",
+      mn: "Өргөө гэр ба Монгол уран барилга",
+      en: "Royal Gers & Mongolian Architecture",
     },
     text: {
-      mn: "Адуу, үхэр, тэмээ, хонь, ямаа — таван хошуу мал нь нүүдлийн аж ахуйн гол цөм. Эндэх тэрэг, уяа, адуу сүрэг нь тал нутгийг хоосон тайз биш, амьдралтай бууц болгон дүрслэх зохиомж юм.",
-      en: "Horses, cattle, camels, sheep and goats form the heart of nomadic pastoralism. The roaming horses, carts and camp props keep the voxel steppe alive rather than an empty stage.",
+      mn: "Цагаан эсгий өргөө гэр, модон ордон, дуут цамхаг, Их Торгоны замын худалдааны цогцолбор, эрдмийн хүрээлэн болон дархны урланууд нь 54 бүтээгдэхүүн бүрд өвөрмөц дүр төрх олгоно.",
+      en: "White felt royal gers, timber Mongolian palaces, acoustic towers, Silk Road bazaars, technology academies and artisan smithies give each of the 54 RAINY products a distinct landmark.",
+    },
+    sourceIndex: 0,
+  },
+  {
+    title: {
+      mn: "Өртөөний их сүлжээ ба Хүлэг морьдын тал",
+      en: "The Great Örtöö Relay & Horse Herds",
+    },
+    text: {
+      mn: "Их Монголын морин өртөөний хурдан холбооноос сэдэвлэн API, сервер ба автоматжуулалтын бүсийг байгуулж, тал нутгаар 20 хурдан хүлэг, тэмээн жин, сарлаг, хонь ямаан сүргийг амилуулав.",
+      en: "Echoing the Mongol Empire's legendary Örtöö horse-relay network, the empire pairs modern API & system towers with 20 steppe horses, Bactrian camel caravans, yaks, sheep and golden eagles.",
     },
     sourceIndex: 2,
   },
   {
     title: {
-      mn: "Нүүдлийн ордон",
-      en: "Nomadic Pavilion Camp",
+      mn: "Нүүдлийн ордон — 6 бүс, 3 цагираг",
+      en: "Imperial Circle — 6 Districts, 3 Rings",
     },
     text: {
-      mn: "Метрополитан музейн Ил хаадын үеийн тайлбарт том өргөө, бараа бологсдын жижиг гэр, үнэт эдлэл, нэхмэл эдээр баялаг нүүдлийн орчныг өгүүлдэг. Энэ арал дахь төв өргөө ба өртөөний гэрүүдийн шатлалыг тэр санаанаас сэдэвлэв.",
-      en: "Inspired by historic Mongolian camp arrangements described by the Metropolitan Museum—a central grand ger ringed by smaller craft pavilions arranged in radial circles.",
+      mn: "Их Хааны ордныг тойрон 6 түүхэн бүс (Хархорум, Мөнх тэнгэрийн ордон, Их Торгоны зам, Өртөөний их сүлжээ, Дархчуудын хүрээлэн, Хүлэг морьдын тал) гурван цагираг болон өрөгджээ.",
+      en: "Six imperial districts—Kharkhorum, Eternal Sky Palace, Great Silk Road, Great Örtöö Network, Artisans Guild, and Steppe of Swift Steeds—radiate in three concentric rings around the Khan's Palace.",
     },
     sourceIndex: 3,
   },
   {
     title: {
-      mn: "Бичгийн өв",
-      en: "Calligraphic Lineage",
+      mn: "Орхоны хөндий, Хангайн уулс ба Говийн зах",
+      en: "Orkhon Valley, Khangai Peaks & Gobi",
     },
     text: {
-      mn: "Монгол уран бичлэгийн босоо, залгамал татлагын хэмнэлийг эдийн өнгө, бэхэн бичээс, тамга мэт өргөлтөөр сануулж, үндсэн агуулгыг уншихад хялбар монгол кирилл болон англи хэлээр бэлтгэв.",
-      en: "Warm parchment surfaces, deep ink typography and vermilion seal accents echo Mongolian calligraphic rhythm while keeping project details effortless to scan in both Mongolian and English.",
+      mn: "Эзэнт гүрнийг хүрээлэх ногоон тал, Орхоны хөндийн гол нуур, хойд зүгийн Хангайн хад уулс ба ой мод, баруун урд захын Говийн элсэн манхан нь Монгол орны байгалийн олон янз байдлыг илэрхийлнэ.",
+      en: "Endless green steppe, Orkhon Valley lakes, northern Khangai granite peaks and larch forests, and southern Gobi dunes surround the circular capital.",
     },
-    sourceIndex: 1,
+    sourceIndex: 5,
   },
   {
     title: {
-      mn: "«Нууц товчоо»-ноос сэдэвлэв",
-      en: "Inspired by the Chronicle Tradition",
+      mn: "«Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ»",
+      en: "Under the Eternal Blue Sky, We Build a New World",
     },
     text: {
-      mn: "Энэ бол RAINY-ийн бүтээлийн орчин үеийн товчоон. Гэр бүрийн үүднээс нэг төслийн хуудсыг нээж, GeminIsland-ийн 3D воксель арал дээр амьдаар аялах боломжтой.",
-      en: "A modern chronicle of RAINY's software and AI craft—remixed onto an interactive 3D voxel island where visitors can explore every ger or sculpt their own creation nearby.",
+      mn: "Монголын түүхэн их өв соёл ба орчин үеийн программ хангамж, хиймэл оюуны инновац нэгдсэн RAINY дижитал эзэнт гүрэн.",
+      en: "RAINY Digital Empire unites the heritage of the Great Mongol Empire with modern software engineering, artificial intelligence and interactive 3D craftsmanship.",
     },
     sourceIndex: 4,
   },
@@ -688,9 +1808,11 @@ export const RAINY_HERITAGE_NOTES: RainyHeritageNote[] = [
 
 export const RAINY_I18N: Record<Locale, Record<string, string>> = {
   mn: {
-    brand: "RAINY",
-    works: "Бүтээлүүд",
-    about: "Миний тухай",
+    brand: "RAINY ХААНТ УЛС",
+    brandShort: "RAINY",
+    motto: "Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ.",
+    works: "Бүтээгдэхүүн",
+    about: "Эзэнт гүрэн",
     heritage: "Өв соёл",
     map: "Газрын зураг",
     contact: "Холбоо",
@@ -701,43 +1823,55 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     character: "Дүр",
     addCreation: "+ Нэмэх",
     pickSpot: "Байрлуулах газраа дарна уу",
-    catalogTitle: "Миний бүтээлүүд",
-    catalogIntro: "Вэбсайт, хиймэл оюуны хэрэгсэл, өдөр тутмын программын 16 өртөө.",
+    catalogTitle: "RAINY Хаант Улсын 54 бүтээгдэхүүн",
+    catalogIntro: "6 их бүсэд байрлах бүх 54 программ, AI ордон, худалдааны цогцолбор ба 3D ертөнцүүдийн товч танилцуулга.",
+    searchPlaceholder: "Бүтээгдэхүүн, бүс, ордон эсвэл технологи хайх…",
+    emptySearch: "Тохирох бүтээгдэхүүн олдсонгүй. Өөр түлхүүр үг оруулна уу.",
     all: "Бүгд",
     web: "Вэбсайт",
+    ai: "AI & Өгөгдөл",
     software: "Программ",
-    visitStation: "Өртөөнд очих",
+    game: "Тоглоом & 3D",
+    visitStation: "Ордонд очих",
     openSite: "Сайт нээх",
     details: "Дэлгэрэнгүй",
     featuresLabel: "Үндсэн боломжууд",
+    districtLabel: "Харьяалагдах бүс",
+    archLabel: "Барилгын хийц",
     prevStation: "Өмнөх",
     nextStation: "Дараах",
     close: "Хаах",
-    aboutTitle: "RAINY — Сайн дурын хөгжүүлэгч",
+    aboutTitle: "RAINY ХААНТ УЛС — Их Монголын Дижитал Эзэнт Гүрэн",
     aboutText:
-      "Би RAINY. Хүмүүст хэрэгтэй зүйл бүтээх дуртай сайн дурын хөгжүүлэгч. Монгол хэлтэй вэбсайт, хиймэл оюуны хэрэгсэл, өдөр тутмын ажлыг хөнгөвчлөх программ хөгжүүлдэг. Шинэ зүйл сурч, санаагаа туршиж, бүтээлээ улам сайжруулахыг хичээдэг. Энд миний хийсэн ажлууд, хөгжүүлж буй төслүүд болон цааш бүтээх хүсэл минь бий.",
+      "Мөнх тэнгэрийн дор, шинэ ертөнцийг бүтээнэ. RAINY бол Монгол соёл, түүхэн ухааныг орчин үеийн хиймэл оюун, программ хангамж, SaaS платформ болон 3D технологитой нэгтгэсэн Монголын дижитал эзэнт гүрэн юм.",
     aboutRemixNote:
-      "Энэхүү 3D воксель арал нь RAINY-ийн Монгол тал нутгийн портфолиог GeminIsland ертөнцтэй нэгтгэсэн интерактив ремикс юм. Гэр бүр дээр дарж төслийн дэлгэрэнгүйг үзэх, эсвэл «+ Нэмэх» товчоор арал дээр өөрийн воксель бүтээлээ үлдээх боломжтой.",
-    statWorks: "Бүтээл",
-    statLive: "Нээлттэй сайт",
-    statRings: "Бууцны цагираг",
-    flyToHomeGer: "Төв өргөөнд очих",
-    browseWorks: "Бүтээлүүд үзэх",
-    heritageTitle: "Монгол өв соёл ба бууцны санаа",
+      "Эзэнт гүрний 6 бүсэд байрлах 54 барилга бүр нь RAINY-ийн бодит бүтээгдэхүүнийг өөрийн өвөрмөц Монгол хийцтэй ордон, цамхаг, зах, академи эсвэл өргөө гэрээр төлөөлнө.",
+    districtsHeading: "Эзэнт гүрний 6 их бүс",
+    statWorks: "Бүтээгдэхүүн",
+    statDistricts: "Их бүс",
+    statHorses: "Адуун сүрэг",
+    statRings: "Цагираг",
+    flyToHomeGer: "Хааны төв ордон",
+    flyToHerds: "Хүлэг морьдын тал",
+    browseWorks: "54 бүтээгдэхүүн үзэх",
+    heritageTitle: "Их Монголын өв соёл ба Хархорум",
     heritageIntro:
-      "Арлын гэрүүд, таван хошуу мал, овоо болон бичгийн өнгө аяс нь нүүдэлчний уламжлалт өвөөс сэдэвлэсэн.",
-    sourcesLabel: "Эх сурвалжууд",
-    mapTitle: "Бууцны газрын зураг",
-    mapIntro:
-      "Дурын өртөөн дээр дарж 3D камерыг тухайн гэр рүү нисгэнэ үү.",
-    mapCentralGer: "Төв өргөө · RAINY",
-    mapMailbox: "Шуудан · Холбоо",
-    mapOvoo: "Овоо · Өв соёл",
-    mapInnerRing: "Дотоод цагираг (1–8)",
-    mapOuterRing: "Гадаад цагираг (9–16)",
-    contactTitle: "Холбоо барих",
+      "Хархорумын их ордон, Есөн хөлт цагаан туг, чулуун яст мэлхий, морин өртөө ба таван хошуу мал нь Монгол иргэншлийн сүр хүчийг илэрхийлнэ.",
+    sourcesLabel: "Түүх, соёлын эх сурвалжууд",
+    mapTitle: "RAINY Хаант Улсын газрын зураг",
+    mapIntro: "Дурын бүтээгдэхүүний ордон эсвэл түүхэн дурсгал дээр дарж 3D камерыг тийш нисгэнэ үү.",
+    mapCentralGer: "Хархорум · Хааны ордон",
+    mapGate: "Их Хаалга · Хархорум",
+    mapTurtle: "Чулуун яст мэлхий",
+    mapMailbox: "Өртөөний шуудан · Холбоо",
+    mapOvoo: "Алтан Овоо · Өв соёл",
+    mapHerds: "Хүлэг морьдын тал",
+    mapRing1: "1-р цагираг · Төв ордонууд (1–10)",
+    mapRing2: "2-р цагираг · Хотын бүсүүд (11–28)",
+    mapRing3: "3-р цагираг · Эзэнт гүрний хүрээ (29–54)",
+    contactTitle: "Эзэнт гүрэнтэй холбогдох",
     contactIntro:
-      "Хамтын ажиллагаа, төслийн санал болон санал хүсэлтээ доорх баталгаатай сувгуудаар илгээнэ үү.",
+      "Хамтын ажиллагаа, бизнесийн түншлэл болон технологийн төслийн саналаа баталгаатай сувгуудаар илгээнэ үү.",
     emailLabel: "Имэйл",
     telegramLabel: "Telegram",
     copyEmail: "Имэйл хуулах",
@@ -746,19 +1880,27 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     sendEmail: "Имэйл бичих",
     clickToOpen: "Дарж нээх",
     catalogFootnote:
-      "Нийтийн сайттай төслүүдэд шууд холбоос бий; программ болон судалгааны ажлуудыг тусад нь тэмдэглэв.",
-    homeGerSubtitle: "RAINY-ийн төв өргөө · Дарж танилцах",
-    mailboxSubtitle: "Холбоо барих хайрцаг · Дарж нээх",
-    ovooSubtitle: "Монгол өв соёл · Дарж унших",
+      "RAINY Хаант Улсын бүх 54 бүтээгдэхүүн өөрийн өвөрмөц 3D ордонтой; нийтийн сайттай төслүүдэд шууд холбоос нээлттэй.",
+    homeGerSubtitle: "Хархорум · Их Хааны Ордон · RAINY Төв",
+    mailboxSubtitle: "Өртөөний шуудан · Холбоо барих",
+    ovooSubtitle: "Алтан Овоо · Монгол өв соёл",
+    hitchingSubtitle: "Морины уяа ба хийморийн хадаг",
+    bannersSubtitle: "Есөн хөлт цагаан туг · Эзэнт гүрний сүлд",
+    turtleSubtitle: "Хархорумын чулуун яст мэлхий · Түүхэн хөшөө",
+    gateSubtitle: "Хархорумын Их Хаалга · Нийслэлийн үүд",
     kindWeb: "Вэбсайт",
+    kindAi: "AI & Өгөгдөл",
     kindSoftware: "Программ",
+    kindGame: "Тоглоом & 3D",
   },
   en: {
-    brand: "RAINY",
-    works: "Works",
-    about: "About",
+    brand: "RAINY KHANATE",
+    brandShort: "RAINY",
+    motto: "Under the Eternal Blue Sky, we build a new world.",
+    works: "Products",
+    about: "Empire",
     heritage: "Heritage",
-    map: "Map",
+    map: "Empire Map",
     contact: "Contact",
     pan: "Pan",
     orbit: "Orbit",
@@ -767,42 +1909,55 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     character: "Character",
     addCreation: "+ Add",
     pickSpot: "Click where to add",
-    catalogTitle: "Selected Work",
-    catalogIntro: "16 stations of web experiences, creative AI tools and everyday software.",
+    catalogTitle: "All 54 RAINY Khanate Products",
+    catalogIntro: "Every RAINY software product, AI palace, Silk Road marketplace and 3D world across 6 imperial districts.",
+    searchPlaceholder: "Search products, districts, palaces or tech…",
+    emptySearch: "No matching products found. Try a different keyword.",
     all: "All",
     web: "Websites",
+    ai: "AI & Data",
     software: "Software",
-    visitStation: "Go to station",
+    game: "Games & 3D",
+    visitStation: "Visit landmark",
     openSite: "Open website",
     details: "Details",
     featuresLabel: "Key capabilities",
+    districtLabel: "Imperial district",
+    archLabel: "Architecture",
     prevStation: "Previous",
     nextStation: "Next",
     close: "Close",
-    aboutTitle: "RAINY — A volunteer developer",
+    aboutTitle: "RAINY KHANATE — The Great Mongolian Digital Empire",
     aboutText:
-      "I’m RAINY, a volunteer developer who enjoys building useful things. I develop Mongolian-language websites, AI tools and software that make everyday work easier. I keep learning, testing ideas and improving what I build. Here you’ll find my completed work, projects in progress and the ideas I hope to bring to life.",
+      "Under the Eternal Blue Sky, we build a new world. RAINY is a Mongolian digital technology empire uniting the historic spirit of Kharkhorum with modern AI studios, SaaS platforms, systems engineering and interactive 3D worlds.",
     aboutRemixNote:
-      "This sunlit 3D voxel island remixes RAINY’s Mongolian steppe portfolio into GeminIsland. Click any ger pavilion to inspect a project, walk between stations in first person, or click + Add to sculpt your own voxel creation on the island.",
-    statWorks: "Projects",
-    statLive: "Live websites",
+      "Every one of the 54 products rises as its own authentic Mongolian architectural landmark—from grand creative palaces and royal sound towers to Silk Road trading complexes, technology academies and royal gers.",
+    districtsHeading: "The 6 Imperial Districts",
+    statWorks: "Products",
+    statDistricts: "Districts",
+    statHorses: "Steppe horses",
     statRings: "Camp rings",
-    flyToHomeGer: "Visit Central Ger",
-    browseWorks: "Browse Works",
-    heritageTitle: "Mongolian Heritage & Camp Design",
+    flyToHomeGer: "Khan's Palace",
+    flyToHerds: "Steppe of Swift Steeds",
+    browseWorks: "Explore all 54 products",
+    heritageTitle: "Mongol Empire Heritage & Kharkhorum",
     heritageIntro:
-      "The island’s gers, roaming horses, sacred ovoo cairn and warm ink palette draw inspiration from nomadic Mongolian craft.",
-    sourcesLabel: "References & Sources",
-    mapTitle: "Island Camp Map",
-    mapIntro: "Select any station pin to glide the 3D camera directly to that ger.",
-    mapCentralGer: "Central Ger · RAINY",
-    mapMailbox: "Mailbox · Contact",
-    mapOvoo: "Steppe Ovoo · Heritage",
-    mapInnerRing: "Inner Ring (1–8)",
-    mapOuterRing: "Outer Ring (9–16)",
-    contactTitle: "Contact RAINY",
+      "The Central Khan's Palace, Nine White Horse-Tail Banners, Kharkhorum Stone Turtle, Örtöö relay stations and nomadic herds honor Mongolian civilization.",
+    sourcesLabel: "Historical & Cultural Sources",
+    mapTitle: "RAINY Khanate Imperial Map",
+    mapIntro: "Select any product landmark, imperial monument or the steppe horse herds to glide the 3D camera there.",
+    mapCentralGer: "Kharkhorum · Khan's Palace",
+    mapGate: "Imperial South Gate",
+    mapTurtle: "Kharkhorum Stone Turtle",
+    mapMailbox: "Örtöö Post · Contact",
+    mapOvoo: "Sacred Ovoo · Heritage",
+    mapHerds: "Steppe of Swift Steeds",
+    mapRing1: "Ring 1 · Inner Palaces (1–10)",
+    mapRing2: "Ring 2 · City Quarters (11–28)",
+    mapRing3: "Ring 3 · Outer Empire (29–54)",
+    contactTitle: "Contact RAINY Khanate",
     contactIntro:
-      "Reach out for collaborations, software feedback or new ideas through the verified channels below.",
+      "Connect with RAINY for partnerships, enterprise products, or collaborations via the verified channels below.",
     emailLabel: "Email",
     telegramLabel: "Telegram",
     copyEmail: "Copy email",
@@ -811,11 +1966,18 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     sendEmail: "Send email",
     clickToOpen: "Click to inspect",
     catalogFootnote:
-      "Verified public websites are linked directly; desktop software, research and planned works are labeled separately.",
-    homeGerSubtitle: "RAINY's Central Ger · Click for About",
-    mailboxSubtitle: "Camp Mailbox · Click for Contact",
-    ovooSubtitle: "Mongolian Heritage · Click to read",
+      "All 54 RAINY products stand as distinct 3D Mongolian landmarks across 6 districts; live public websites link directly.",
+    homeGerSubtitle: "Kharkhorum · Khan's Palace · RAINY HQ",
+    mailboxSubtitle: "Örtöö Imperial Post · Click for Contact",
+    ovooSubtitle: "Sacred Steppe Ovoo · Mongolian Heritage",
+    hitchingSubtitle: "Ceremonial Horse Hitching Line · Steppe Herd",
+    bannersSubtitle: "Nine White Horse-Tail Banners · Imperial Standard",
+    turtleSubtitle: "Kharkhorum Granite Stone Turtle · Historical Stele",
+    gateSubtitle: "Kharkhorum Imperial South Gate · Capital Entrance",
     kindWeb: "Website",
+    kindAi: "AI & Data",
     kindSoftware: "Software",
+    kindGame: "Game & 3D",
   },
 };
+

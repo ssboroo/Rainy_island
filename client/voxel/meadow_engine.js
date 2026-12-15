@@ -7,12 +7,14 @@
 //  - Camera-tracking texel-snapped 4096^2 PCF golden-hour shadows + GTAO + UnrealBloom + ACESFilmic + SMAA
 
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { buildMongolianArchitectureV2Group } from "./mongolian_architecture_v2.js";
 import { VillagerAgent, buildBatchedWorldProps, buildWorldPropMesh } from "./villagers.js";
 import {
   RemotePlayerManager,
@@ -46,8 +48,8 @@ import {
   stepWorldVehiclePhysicsPass,
 } from "./vehicle_physics.js";
 
-const CITY_SIGN_POS = [3.8, -10.8];
-const CITY_SIGN_YAW = 0.62;
+const CITY_SIGN_POS = [9.0, -22.5];
+const CITY_SIGN_YAW = 0.42;
 const MAX_SHADER_ZONES = 28;
 
 export const ISLAND_HALF_EXTENT = 163.5;
@@ -1677,10 +1679,13 @@ class CreationSimEntity {
         creationsGroup.add(this.secondaryVehicle.group);
       }
     } else {
-      this.group = buildCreationGroup(creation.blueprint, {
-        seed: 17 + index * 13,
-        useWorldScale: true,
-      });
+      const mongolianGroup = buildMongolianArchitectureV2Group(creation, { seedIndex: index });
+      this.group =
+        mongolianGroup ||
+        buildCreationGroup(creation.blueprint, {
+          seed: 17 + index * 13,
+          useWorldScale: true,
+        });
     }
     this.group.rotation.order = "YXZ";
     this.group.userData.creationId = this.id;
@@ -1696,12 +1701,17 @@ class CreationSimEntity {
     const worldUnit = getWorldVoxelSize(creation.scaleClass);
     this.footprintRadius = splitGroups
       ? 3.1
-      : getCreationFootprintRadius(
-          creation.scaleClass,
-          creation.blueprint?.stats?.footprintX ?? 14,
-          creation.blueprint?.stats?.footprintZ ?? 14,
-        );
-    this.topY = Math.max(1.8, (creation.blueprint?.stats?.maxY || 14) * worldUnit);
+      : typeof this.group.userData.footprintRadius === "number"
+        ? this.group.userData.footprintRadius
+        : getCreationFootprintRadius(
+            creation.scaleClass,
+            creation.blueprint?.stats?.footprintX ?? 14,
+            creation.blueprint?.stats?.footprintZ ?? 14,
+          );
+    this.topY =
+      typeof this.group.userData.topY === "number"
+        ? Math.max(2.2, this.group.userData.topY)
+        : Math.max(1.8, (creation.blueprint?.stats?.maxY || 14) * worldUnit);
     this.feedReading = null;
     this.feedBadgeText = "";
     this.feedCanvas = null;
@@ -1861,11 +1871,13 @@ class CreationSimEntity {
       /vegas.*sphere|emoji.*sphere/i.test(creation.name || "");
     this.footprintRadius = this.isDualTransit
       ? 3.1
-      : getCreationFootprintRadius(
-          creation.scaleClass,
-          creation.blueprint?.stats?.footprintX ?? 14,
-          creation.blueprint?.stats?.footprintZ ?? 14,
-        );
+      : typeof this.group?.userData?.footprintRadius === "number"
+        ? this.group.userData.footprintRadius
+        : getCreationFootprintRadius(
+            creation.scaleClass,
+            creation.blueprint?.stats?.footprintX ?? 14,
+            creation.blueprint?.stats?.footprintZ ?? 14,
+          );
     if (wasStationary && creation.behavior?.type === "landmark") {
       this.x = creation.x;
       this.z = creation.z;
@@ -1903,15 +1915,24 @@ class CreationSimEntity {
         this.secondaryVehicle = this.createSecondaryVehicleState(splitGroups.rightGroup);
         creationsGroup.add(this.secondaryVehicle.group);
       } else {
-        this.group = buildCreationGroup(creation.blueprint, {
-          seed: 17 + this.index * 13,
-          useWorldScale: true,
-        });
+        const mongolianGroup = buildMongolianArchitectureV2Group(creation, { seedIndex: this.index });
+        this.group =
+          mongolianGroup ||
+          buildCreationGroup(creation.blueprint, {
+            seed: 17 + this.index * 13,
+            useWorldScale: true,
+          });
       }
       this.group.rotation.order = "YXZ";
       this.group.userData.creationId = this.id;
       const worldUnit = getWorldVoxelSize(creation.scaleClass);
-      this.topY = Math.max(1.8, (creation.blueprint?.stats?.maxY || 14) * worldUnit);
+      if (typeof this.group.userData.footprintRadius === "number") {
+        this.footprintRadius = this.group.userData.footprintRadius;
+      }
+      this.topY =
+        typeof this.group.userData.topY === "number"
+          ? Math.max(2.2, this.group.userData.topY)
+          : Math.max(1.8, (creation.blueprint?.stats?.maxY || 14) * worldUnit);
       if (this.feedMesh) {
         this.feedMesh.position.set(0, this.topY + 1.15, 0);
         this.group.add(this.feedMesh);
@@ -3203,6 +3224,16 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
 
+  // Procedural studio environment reflection map so brushed gold, bronze, and glazed Mongolian roof tiles gleam realistically
+  try {
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.55;
+    pmremGenerator.dispose();
+  } catch {
+    // ignore WebGL environment fallback errors
+  }
+
   const BASE_FRUSTUM = 34;
   const aspect0 = w0 / h0;
   const camera = new THREE.OrthographicCamera(
@@ -3511,14 +3542,14 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   const HOME_TX = 0;
   const HOME_TZ = -2;
   const HOME_AZ = 0.62;
-  const HOME_EL = 0.66;
+  const HOME_EL = 0.50;
   const MIN_EL = 0.135;
   const MAX_EL = 1.24;
 
   function getHomeZoom() {
     const w = canvas.clientWidth || window.innerWidth || 1280;
     const h = Math.max(1, canvas.clientHeight || window.innerHeight || 800);
-    return w / h < 0.78 ? 0.64 : 0.82;
+    return w / h < 0.78 ? 0.40 : 0.46;
   }
 
   function getBaseFpFov() {
@@ -3552,8 +3583,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   const sessionSpawnAng = Math.random() * Math.PI * 2;
   const sessionSpawnRad = 1.4 + Math.random() * 2.4;
   const [initialSpawnX, initialSpawnZ] = clampPointToIsland(
-    10.6 + Math.cos(sessionSpawnAng) * sessionSpawnRad,
-    -0.6 + Math.sin(sessionSpawnAng) * sessionSpawnRad,
+    18.5 + Math.cos(sessionSpawnAng) * sessionSpawnRad,
+    19.5 + Math.sin(sessionSpawnAng) * sessionSpawnRad,
     4.0,
   );
   const initialSpawnYaw = Math.atan2(-(2.4 - initialSpawnX), -(-18.5 - initialSpawnZ));

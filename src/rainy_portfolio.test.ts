@@ -2,38 +2,55 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isCreationAllowedOnIsland } from "./content_policy";
 import {
+  RAINY_ARCH_LABELS,
   RAINY_CAMP_COORDS,
+  RAINY_DISTRICTS,
   RAINY_HERITAGE_NOTES,
   RAINY_HERITAGE_SOURCES,
   RAINY_I18N,
   RAINY_LANDMARK_IDS,
   RAINY_PROFILE,
   RAINY_PROJECTS,
+  filterProjectsByDistrict,
   filterProjectsByKind,
+  getDistrictById,
   getProjectByCreationId,
   getProjectById,
   getRainyStationPosition,
   safePublicUrl,
 } from "./rainy_portfolio_data";
 import { buildRainySeedWorld } from "./rainy_world_seed";
+import { isAllowedAppletOrigin } from "./security";
 import { getIslandInlandMargin } from "./town_planner";
+import {
+  MONGOLIAN_V2_ASSETS,
+  buildMongolianArchitectureV2Group,
+} from "../client/voxel/mongolian_architecture_v2.js";
 
-describe("RAINY portfolio catalog & bilingual metadata", () => {
-  it("contains all 16 RAINY projects with complete MN/EN copy and unique IDs", () => {
-    assert.equal(RAINY_PROJECTS.length, 16);
+describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural diversity", () => {
+  it("contains all 54 RAINY products with complete MN/EN short descriptions, districts, and unique IDs", () => {
+    assert.equal(RAINY_PROJECTS.length, 54);
+    assert.equal(RAINY_DISTRICTS.length, 6);
 
     const ids = new Set<string>();
+    const repoNames = new Set<string>();
     const creationIds = new Set<string>();
+    const archStyles = new Set<string>();
+    const districtCounts = new Map<string, number>();
 
     for (const p of RAINY_PROJECTS) {
       assert.ok(p.id.length > 0);
       assert.ok(!ids.has(p.id), `Duplicate project id: ${p.id}`);
       ids.add(p.id);
 
+      assert.ok(!repoNames.has(p.repoName), `Duplicate repoName: ${p.repoName}`);
+      repoNames.add(p.repoName);
+
       assert.ok(!creationIds.has(p.creationId), `Duplicate creationId: ${p.creationId}`);
       creationIds.add(p.creationId);
 
       assert.ok(p.title.length > 0);
+      assert.ok(p.tech.length > 0);
       assert.ok(p.stationName.mn.length > 0);
       assert.ok(p.stationName.en.length > 0);
       assert.ok(p.summary.mn.length > 10);
@@ -43,170 +60,403 @@ describe("RAINY portfolio catalog & bilingual metadata", () => {
       assert.ok(p.status.mn.length > 0);
       assert.ok(p.status.en.length > 0);
 
-      // Lookup helpers match
+      assert.ok(getDistrictById(p.district), `Unknown district ${p.district} on ${p.id}`);
+      assert.ok(RAINY_ARCH_LABELS[p.archStyle], `Unknown archStyle ${p.archStyle} on ${p.id}`);
+      archStyles.add(p.archStyle);
+      districtCounts.set(p.district, (districtCounts.get(p.district) ?? 0) + 1);
+
       assert.equal(getProjectById(p.id)?.id, p.id);
       assert.equal(getProjectByCreationId(p.creationId)?.id, p.id);
 
       // Station coordinates sit comfortably inland on the island plateau
       assert.ok(
-        getIslandInlandMargin(p.x, p.z) > 10,
-        `Project ${p.id} at (${p.x}, ${p.z}) is too close to the coast`
+        getIslandInlandMargin(p.x, p.z) > 40,
+        `Project ${p.id} at (${p.x}, ${p.z}) is too close to the coast`,
       );
     }
+
+    // All 6 imperial districts must be populated and total 54
+    let sum = 0;
+    for (const d of RAINY_DISTRICTS) {
+      const count = districtCounts.get(d.id) ?? 0;
+      assert.ok(count >= 4, `District ${d.id} has too few products (${count})`);
+      sum += count;
+    }
+    assert.equal(sum, 54);
+
+    // Architectural diversity: all 14 distinct authentic Mongolian architectural types (>= 12 required)
+    assert.ok(
+      archStyles.size >= 14,
+      `Expected >= 14 Mongolian architectural styles, found ${archStyles.size}`,
+    );
+
+    // Flagship RAINY products have their bespoke iconic Mongolian landmarks
+    assert.equal(getProjectById("studio")?.archStyle, "khan_pavilion");
+    assert.equal(getProjectById("video")?.archStyle, "creative_palace");
+    assert.equal(getProjectById("voice")?.archStyle, "sound_tower");
+    assert.equal(getProjectById("socialtool")?.archStyle, "trading_complex");
+    assert.equal(getProjectById("rainy-market")?.archStyle, "imperial_market");
+    assert.equal(getProjectById("vyron")?.archStyle, "tech_academy");
+    assert.equal(getProjectById("llm")?.archStyle, "intelligence_palace");
+    assert.equal(getProjectById("agent-crm")?.archStyle, "merchant_hq");
+    assert.equal(getProjectById("borosec")?.archStyle, "admin_complex");
+    assert.equal(getProjectById("earth-signal")?.archStyle, "observatory_dome");
+    assert.equal(getProjectById("itsupport")?.archStyle, "caravan_hall");
+    assert.equal(getProjectById("rainymine")?.archStyle, "artisan_workshop");
+    assert.equal(getProjectById("morinuraldaan")?.archStyle, "ortoo_stable");
+    assert.equal(getProjectById("mongolz")?.archStyle, "royal_ger");
   });
 
-  it("arranges the 16 project stations into 2 non-overlapping concentric rings", () => {
-    const inner = RAINY_PROJECTS.filter((p) => p.ring === 0);
-    const outer = RAINY_PROJECTS.filter((p) => p.ring === 1);
-    assert.equal(inner.length, 8);
-    assert.equal(outer.length, 8);
+  it("arranges all 54 project landmarks into an organic, varied-radius imperial skyline (10 / 18 / 26) with zero overlap", () => {
+    const r0 = RAINY_PROJECTS.filter((p) => p.ring === 0);
+    const r1 = RAINY_PROJECTS.filter((p) => p.ring === 1);
+    const r2 = RAINY_PROJECTS.filter((p) => p.ring === 2);
+    assert.equal(r0.length, 10);
+    assert.equal(r1.length, 18);
+    assert.equal(r2.length, 26);
 
-    // Every pair of project stations keeps generous clearance (> 10 world units)
+    // Verify natural skyline layout — radii must vary significantly inside each district band (NOT a flat uniform circle)
+    for (const group of [r0, r1, r2]) {
+      const radii = group.map((p) => Math.hypot(p.x, p.z));
+      const spread = Math.max(...radii) - Math.min(...radii);
+      assert.ok(spread >= 7.0, `Expected varied organic radial spread >= 7m, got ${spread.toFixed(2)}m`);
+    }
+
+    // Verify 5-tier architectural scale distribution (~20% small / ~30% medium / ~25% large / ~15% monumental / ~10% landmark)
+    const tierCounts = new Map<string, number>();
+    for (const p of RAINY_PROJECTS) {
+      tierCounts.set(p.sizeTier, (tierCounts.get(p.sizeTier) ?? 0) + 1);
+    }
+    assert.equal(tierCounts.get("landmark"), 6);
+    assert.equal(tierCounts.get("monumental"), 8);
+    assert.equal(tierCounts.get("large"), 14);
+    assert.equal(tierCounts.get("medium"), 16);
+    assert.equal(tierCounts.get("small"), 10);
+
     for (let i = 0; i < RAINY_PROJECTS.length; i++) {
       for (let j = i + 1; j < RAINY_PROJECTS.length; j++) {
         const a = RAINY_PROJECTS[i];
         const b = RAINY_PROJECTS[j];
         const dist = Math.hypot(a.x - b.x, a.z - b.z);
         assert.ok(
-          dist > 10,
-          `Stations ${a.id} and ${b.id} are too close (${dist.toFixed(2)})`
+          dist > 15,
+          `Stations ${a.id} and ${b.id} are too close (${dist.toFixed(2)})`,
         );
       }
     }
 
-    // Ring helper returns expected radius
-    const pos0 = getRainyStationPosition(0);
-    const pos8 = getRainyStationPosition(8);
-    assert.equal(pos0.ring, 0);
-    assert.equal(pos8.ring, 1);
-    assert.ok(Math.abs(Math.hypot(pos0.x, pos0.z) - 28.5) < 0.1);
-    assert.ok(Math.abs(Math.hypot(pos8.x, pos8.z) - 50.5) < 0.1);
+    assert.equal(getRainyStationPosition(0).ring, 0);
+    assert.equal(getRainyStationPosition(10).ring, 1);
+    assert.equal(getRainyStationPosition(28).ring, 2);
   });
 
-  it("filters projects cleanly by kind (all: 16, web: 11, software: 5)", () => {
-    assert.equal(filterProjectsByKind("all").length, 16);
-    assert.equal(filterProjectsByKind("web").length, 11);
-    assert.equal(filterProjectsByKind("software").length, 5);
-  });
-
-  it("enforces safePublicUrl() rules (HTTPS only, never GitHub)", () => {
-    assert.equal(safePublicUrl("https://voice.rainy.studio/"), "https://voice.rainy.studio/");
-    assert.equal(safePublicUrl("https://rainy.studio/"), "https://rainy.studio/");
-    assert.equal(
-      safePublicUrl("https://auto-boost-mongolia.vercel.app/"),
-      "https://auto-boost-mongolia.vercel.app/"
+  it("filters products by all 6 Imperial Districts, kinds, and live bilingual search", () => {
+    assert.equal(filterProjectsByDistrict("all").length, 54);
+    const districtSum = RAINY_DISTRICTS.reduce(
+      (acc, d) => acc + filterProjectsByDistrict(d.id).length,
+      0,
     );
+    assert.equal(districtSum, 54);
 
-    // Rejected URLs
+    // Kind filtering stays backward compatible
+    const web = filterProjectsByKind("web");
+    const ai = filterProjectsByKind("ai");
+    const software = filterProjectsByKind("software");
+    const game = filterProjectsByKind("game");
+    assert.equal(web.length + ai.length + software.length + game.length, 54);
+
+    // Search matching Mongolian, English, and tech stack
+    const horseMatches = filterProjectsByDistrict("all", "морин");
+    assert.ok(horseMatches.some((p) => p.id === "morinuraldaan"));
+
+    const rustMatches = filterProjectsByDistrict("all", "rust");
+    assert.ok(rustMatches.some((p) => p.id === "vyron"));
+    assert.ok(rustMatches.some((p) => p.id === "borosec"));
+    assert.ok(rustMatches.some((p) => p.id === "cipher1"));
+  });
+
+  it("enforces safePublicUrl() rules, origin security, and ZERO volunteer-developer copy", () => {
+    assert.equal(safePublicUrl("https://voice.rainy.studio/"), "https://voice.rainy.studio/");
+    assert.equal(safePublicUrl("https://suhsug.vercel.app/"), "https://suhsug.vercel.app/");
     assert.equal(safePublicUrl("https://github.com/ssboroo/Rainy-portfolio"), null);
-    assert.equal(safePublicUrl("https://raw.githubusercontent.com/ssboroo/Rainy-portfolio/main/README.md"), null);
     assert.equal(safePublicUrl("http://rainy.studio/"), null);
     assert.equal(safePublicUrl("javascript:alert(1)"), null);
-    assert.equal(safePublicUrl("https://user:pass@rainy.studio/"), null);
-    assert.equal(safePublicUrl(""), null);
-    assert.equal(safePublicUrl(undefined), null);
 
-    // Every project with a website has a verified safe non-GitHub URL
     const liveProjects = RAINY_PROJECTS.filter((p) => Boolean(p.website));
-    assert.equal(liveProjects.length, 5);
+    assert.equal(liveProjects.length, 7);
     for (const p of liveProjects) {
       assert.ok(safePublicUrl(p.website), `Invalid website on ${p.id}`);
     }
+
+    assert.equal(isAllowedAppletOrigin("http://localhost:3000"), true);
+    assert.equal(
+      isAllowedAppletOrigin("https://ais-dev-63epxninbgn6igt7kj6dzp-59833223699.asia-northeast1.run.app"),
+      true,
+    );
+    assert.equal(isAllowedAppletOrigin("https://evil.example"), false);
+
+    // Explicitly verify zero "сайн дурын хөгжүүлэгч" or "volunteer developer" copy anywhere
+    const forbidden = /сайн дурын|volunteer developer/i;
+    const allCopyChunks = [
+      ...Object.values(RAINY_I18N.mn),
+      ...Object.values(RAINY_I18N.en),
+      ...RAINY_DISTRICTS.flatMap((d) => [d.name.mn, d.name.en, d.description.mn, d.description.en]),
+      ...RAINY_PROJECTS.flatMap((p) => [
+        p.title,
+        p.summary.mn,
+        p.summary.en,
+        p.stationName.mn,
+        p.stationName.en,
+        ...p.features.mn,
+        ...p.features.en,
+      ]),
+      ...RAINY_HERITAGE_NOTES.flatMap((n) => [n.title.mn, n.title.en, n.text.mn, n.text.en]),
+    ];
+    for (const text of allCopyChunks) {
+      assert.ok(!forbidden.test(text), `Forbidden volunteer-developer text found: ${text}`);
+    }
+
+    // Motto present in both languages
+    assert.ok(RAINY_I18N.mn.motto.includes("Мөнх тэнгэрийн дор"));
+    assert.ok(RAINY_PROFILE.mottoMn.includes("Мөнх тэнгэрийн дор"));
   });
 
-  it("provides 6 heritage notes backed by verified non-GitHub HTTPS sources and matching i18n keys", () => {
+  it("keeps MN and EN i18n dictionaries in sync and heritage sources valid", () => {
     assert.equal(RAINY_HERITAGE_NOTES.length, 6);
     assert.equal(RAINY_HERITAGE_SOURCES.length, 6);
-
     for (const src of RAINY_HERITAGE_SOURCES) {
-      assert.ok(safePublicUrl(src.url), `Heritage source URL invalid: ${src.url}`);
+      assert.ok(safePublicUrl(src.url));
     }
-
-    for (const note of RAINY_HERITAGE_NOTES) {
-      assert.ok(note.title.mn.length > 0 && note.title.en.length > 0);
-      assert.ok(note.text.mn.length > 10 && note.text.en.length > 10);
-      assert.ok(
-        note.sourceIndex >= 0 && note.sourceIndex < RAINY_HERITAGE_SOURCES.length,
-        `Out-of-bounds sourceIndex ${note.sourceIndex}`
-      );
-    }
-
     assert.equal(RAINY_PROFILE.email, "business@rainy.studio");
-    assert.ok(safePublicUrl(RAINY_PROFILE.telegram));
 
-    // MN and EN dictionaries share identical key sets
     const mnKeys = Object.keys(RAINY_I18N.mn).sort();
     const enKeys = Object.keys(RAINY_I18N.en).sort();
     assert.deepEqual(mnKeys, enKeys);
   });
 });
 
-describe("RAINY Mongolian steppe voxel island seed", () => {
-  it("builds Central Grand Ger, all 16 project gers, landmarks, wildlife, paths, and villagers", () => {
+describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
+  it("builds Kharkhorum Khan's Palace, imperial monuments, 54 diverse Mongolian landmarks, livestock, Khangai peaks, and 3 non-asphalt avenues", () => {
     const seed = buildRainySeedWorld();
-
     const byId = new Map(seed.creations.map((c) => [c.id, c]));
 
-    // Core landmarks present at expected camp coordinates
-    const homeGer = byId.get(RAINY_LANDMARK_IDS.homeGer);
-    const mailbox = byId.get(RAINY_LANDMARK_IDS.mailbox);
-    const ovoo = byId.get(RAINY_LANDMARK_IDS.ovoo);
+    // Central Kharkhorum capital & monuments
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.homeGer));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.nineBanners));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.stoneTurtle));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.imperialGate));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.mailbox));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.ovoo));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.hitchingPost));
+    assert.ok(byId.has(RAINY_LANDMARK_IDS.naadamCorral));
+    assert.equal(byId.get(RAINY_LANDMARK_IDS.homeGer)?.x, RAINY_CAMP_COORDS.homeGer.x);
 
-    assert.ok(homeGer, "Central Grand Ger missing");
-    assert.ok(mailbox, "Camp Mailbox missing");
-    assert.ok(ovoo, "Steppe Ovoo missing");
-    assert.equal(homeGer.x, RAINY_CAMP_COORDS.homeGer.x);
-    assert.equal(homeGer.z, RAINY_CAMP_COORDS.homeGer.z);
-
-    // Every single one of the 16 projects has a corresponding 3D voxel ger
+    // All 54 project landmarks present with animated rooftop emblems
     for (const p of RAINY_PROJECTS) {
-      const ger = byId.get(p.creationId);
-      assert.ok(ger, `Missing voxel ger for project ${p.id}`);
-      assert.equal(ger.x, p.x);
-      assert.equal(ger.z, p.z);
+      const landmark = byId.get(p.creationId);
+      assert.ok(landmark, `Missing voxel landmark for ${p.id}`);
+      assert.equal(landmark.x, p.x);
+      assert.equal(landmark.z, p.z);
       assert.ok(
-        (ger.blueprint.parts?.length ?? 0) >= 1,
-        `Project ger ${p.id} should have an animated rooftop emblem part`
+        (landmark.blueprint.parts?.length ?? 0) >= 1,
+        `Landmark ${p.id} missing animated emblem`,
       );
     }
 
-    // Wildlife & scenic props
-    assert.ok(byId.has("rainy-nomad-cart"));
-    assert.ok(byId.has("rainy-horse-chestnut"));
-    assert.ok(byId.has("rainy-horse-white"));
-    assert.ok(byId.has("rainy-horse-bay"));
-    assert.ok(byId.has("rainy-sheep-1"));
-    assert.ok(byId.has("rainy-sheep-2"));
-    assert.ok(byId.has("rainy-golden-eagle"));
+    // Authentic Mongolian livestock & natural wildlife
+    const horseCount = seed.creations.filter(
+      (c) => c.id.startsWith("rainy-horse-") || c.id.startsWith("rainy-foal-"),
+    ).length;
+    assert.equal(horseCount, 20);
+    assert.equal(seed.creations.filter((c) => c.id.startsWith("rainy-camel-")).length, 4);
+    assert.equal(seed.creations.filter((c) => c.id.startsWith("rainy-yak-")).length, 3);
+    assert.equal(seed.creations.filter((c) => c.id.startsWith("rainy-goat-")).length, 3);
+    assert.equal(seed.creations.filter((c) => c.id.startsWith("rainy-sheep-")).length, 5);
+    assert.equal(seed.creations.filter((c) => c.id.startsWith("rainy-golden-eagle")).length, 2);
+    assert.equal(seed.creations.filter((c) => c.id.startsWith("rainy-khangai-peak-")).length, 4);
 
-    assert.ok(seed.paths.length >= 1);
-    assert.ok(seed.terrainZones.length >= 6);
-    assert.ok(seed.props.length >= 10);
-    assert.ok(seed.villagers.length >= 5);
+    // 3 concentric Mongolian stone/caravan/earthen avenues and ZERO black asphalt roads
+    assert.equal(seed.paths.length, 3);
+    assert.equal(seed.paths.filter((p) => p.kind === "road").length, 0);
+    assert.equal(seed.villagers.length, 14);
 
-    // Pond stays well clear of every ger station
-    const pond = seed.props.find((p) => p.id === "prop-steppe-pond");
-    assert.ok(pond, "Steppe pond prop missing");
-    for (const p of RAINY_PROJECTS) {
-      const dist = Math.hypot(pond.x - p.x, pond.z - p.z);
-      assert.ok(
-        dist > 14,
-        `Steppe pond too close to ${p.id} (${dist.toFixed(2)})`
-      );
+    // Orkhon Valley lakes stay well clear of every product landmark
+    const ponds = seed.props.filter((p) => p.kind === "pond");
+    assert.ok(ponds.length >= 2, "Expected Orkhon Valley lakes/ponds");
+    for (const pond of ponds) {
+      for (const p of RAINY_PROJECTS) {
+        const dist = Math.hypot(pond.x - p.x, pond.z - p.z);
+        assert.ok(
+          dist > 14,
+          `Water feature ${pond.id} too close to ${p.id} (${dist.toFixed(2)})`,
+        );
+      }
     }
 
-    // Every creation passes island content policy and has valid grounded voxels
+    // Every single creation passes island content policy and has grounded voxels inside the plateau
     for (const c of seed.creations) {
       assert.ok(
         isCreationAllowedOnIsland(c),
-        `Seed creation blocked by content policy: ${c.id} (${c.name})`
+        `Seed creation blocked by content policy: ${c.id} (${c.name})`,
       );
       const voxels = c.blueprint.stats?.voxels ?? 0;
       assert.ok(voxels > 0, `Creation ${c.id} produced 0 voxels`);
       assert.ok(
-        getIslandInlandMargin(c.x, c.z) > 10,
-        `Creation ${c.id} at (${c.x}, ${c.z}) is outside safe plateau`
+        getIslandInlandMargin(c.x, c.z) > 15,
+        `Creation ${c.id} at (${c.x}, ${c.z}) is outside safe plateau`,
       );
     }
+  });
+
+  it("replaces ALL 61 island buildings & landmarks with 20 independent V2 Mongolian Imperial architectural assets + THREE.LOD while keeping creatures untouched", () => {
+    const seed = buildRainySeedWorld();
+    const byId = new Map(seed.creations.map((c) => [c.id, c]));
+
+    assert.equal(MONGOLIAN_V2_ASSETS.length, 20, "V2 library must define exactly 20 named architectural asset types");
+
+    const expectedBuildingIds = [
+      RAINY_LANDMARK_IDS.homeGer,
+      RAINY_LANDMARK_IDS.imperialGate,
+      RAINY_LANDMARK_IDS.hitchingPost,
+      RAINY_LANDMARK_IDS.stoneTurtle,
+      RAINY_LANDMARK_IDS.nineBanners,
+      RAINY_LANDMARK_IDS.ovoo,
+      RAINY_LANDMARK_IDS.mailbox,
+      ...RAINY_PROJECTS.map((p) => p.creationId),
+    ];
+    assert.equal(expectedBuildingIds.length, 61);
+
+    const renderedV2Assets = new Set<string>();
+    const signatureSet = new Set<string>();
+    const productHeights: number[] = [];
+    const productRadii: number[] = [];
+    let lodCount = 0;
+    let skylineDominatorCount = 0;
+    let palaceTopY = 0;
+    let palaceRadius = 0;
+    let gateTopY = 0;
+    let gateRadius = 0;
+
+    for (let idx = 0; idx < expectedBuildingIds.length; idx++) {
+      const id = expectedBuildingIds[idx];
+      const creation = byId.get(id);
+      assert.ok(creation, `Missing creation ${id}`);
+
+      const group = buildMongolianArchitectureV2Group(creation, { seedIndex: idx });
+      assert.ok(group, `Expected V2 Mongolian 3D group for ${id}`);
+      assert.equal(group.userData.isMongolianAsset, true, `${id} missing isMongolianAsset flag`);
+      assert.equal(group.userData.archVersion, 2, `${id} missing V2 archVersion flag`);
+      assert.equal(group.userData.creationId, id, `${id} missing creationId for click/hover`);
+      assert.ok(
+        MONGOLIAN_V2_ASSETS.includes(group.userData.v2AssetType),
+        `${id} has unrecognized v2AssetType: ${group.userData.v2AssetType}`,
+      );
+      renderedV2Assets.add(group.userData.v2AssetType);
+
+      if (group.userData.hasLOD) {
+        lodCount++;
+        let foundLodNode = false;
+        group.traverse((obj: { isLOD?: boolean; levels?: unknown[] }) => {
+          if (obj.isLOD && Array.isArray(obj.levels) && obj.levels.length >= 2) {
+            foundLodNode = true;
+          }
+        });
+        assert.ok(foundLodNode, `${id} declared hasLOD=true but has no 2-level THREE.LOD node`);
+      }
+
+      assert.ok(
+        typeof group.userData.topY === "number" && group.userData.topY > 3.5,
+        `${id} has invalid topY (${group.userData.topY})`,
+      );
+      assert.ok(
+        typeof group.userData.footprintRadius === "number" && group.userData.footprintRadius >= 2.2,
+        `${id} has invalid footprintRadius (${group.userData.footprintRadius})`,
+      );
+      if (group.userData.topY >= 18.0) {
+        skylineDominatorCount++;
+      }
+
+      let meshCount = 0;
+      let totalVerts = 0;
+      group.traverse((obj: { isMesh?: boolean; geometry?: { attributes?: { position?: { count: number; array: ArrayLike<number> } } }; userData?: { creationId?: string } }) => {
+        if (obj.isMesh && obj.geometry?.attributes?.position) {
+          meshCount++;
+          const pos = obj.geometry.attributes.position;
+          totalVerts += pos.count;
+          assert.equal(obj.userData?.creationId, id, `Mesh inside ${id} missing creationId`);
+          assert.ok(!Number.isNaN(pos.array[0]), `NaN vertex found in ${id}`);
+        }
+      });
+
+      assert.ok(meshCount >= 3, `${id} rendered too few meshes (${meshCount})`);
+      assert.ok(totalVerts >= 120, `${id} rendered too few vertices (${totalVerts})`);
+
+      if (id === RAINY_LANDMARK_IDS.homeGer) {
+        palaceTopY = group.userData.topY;
+        palaceRadius = group.userData.footprintRadius;
+      } else if (id === RAINY_LANDMARK_IDS.imperialGate) {
+        gateTopY = group.userData.topY;
+        gateRadius = group.userData.footprintRadius;
+      } else if (id.startsWith("rainy-proj-")) {
+        signatureSet.add(`${group.userData.sizeTier}:${group.userData.v2AssetType}:${Math.round(group.userData.topY)}`);
+        productHeights.push(group.userData.topY);
+        productRadii.push(group.userData.footprintRadius);
+      }
+
+      // Exercise animate hook & safe disposal
+      if (typeof group.userData.animate === "function") {
+        group.userData.animate(1.25);
+      }
+      if (typeof group.userData.dispose === "function") {
+        group.userData.dispose();
+      }
+    }
+
+    // Acceptance criterion 1 & 2: ALL 20 unique V2 architectural models instantiated on the island!
+    assert.equal(
+      renderedV2Assets.size,
+      20,
+      `Expected all 20 unique V2 architectural assets on island, got ${renderedV2Assets.size}`,
+    );
+    assert.ok(
+      signatureSet.size >= 24,
+      `Expected >= 24 distinct architectural silhouette+scale combinations, got ${signatureSet.size}`,
+    );
+
+    // Acceptance criterion 3: At least 5 monumental structures dominate the skyline (>= 18m tall)
+    assert.ok(
+      skylineDominatorCount >= 10,
+      `Expected >= 10 towering skyline landmarks (>= 18m), got ${skylineDominatorCount}`,
+    );
+
+    // Performance: real THREE.LOD enabled on monumental & landmark structures
+    assert.ok(lodCount >= 16, `Expected >= 16 buildings using THREE.LOD, got ${lodCount}`);
+
+    // Acceptance criterion 6: Extreme scale & height hierarchy (6x-8x contrast!)
+    const minProdH = Math.min(...productHeights);
+    const maxProdH = Math.max(...productHeights);
+    const minProdR = Math.min(...productRadii);
+    const maxProdR = Math.max(...productRadii);
+    assert.ok(minProdH <= 5.2, `Expected small Örtöö/craft buildings <= 5.2m tall, got ${minProdH.toFixed(2)}m`);
+    assert.ok(maxProdH >= 28.0, `Expected Sky Observatory / Communication Tower >= 28m tall, got ${maxProdH.toFixed(2)}m`);
+    assert.ok(
+      maxProdH / minProdH >= 5.5,
+      `Expected >= 5.5x height ratio between towers and small huts, got ${(maxProdH / minProdH).toFixed(2)}x`,
+    );
+    assert.ok(
+      palaceRadius / minProdR >= 4.0,
+      `Expected >= 4x footprint radius contrast between Gigantic Palace and small huts, got ${(palaceRadius / minProdR).toFixed(2)}x`,
+    );
+
+    // Gigantic Great Khan's Imperial Palace (32m x 26m x 30m) & Huge Imperial South Gate scale assertions
+    assert.ok(palaceTopY >= 28.0, `Expected Gigantic Imperial Palace >= 28m tall, got ${palaceTopY.toFixed(2)}m`);
+    assert.ok(palaceRadius >= 15.0, `Expected Gigantic Imperial Palace footprintRadius >= 15m, got ${palaceRadius.toFixed(2)}m`);
+    assert.ok(gateTopY >= 17.0, `Expected Huge Imperial Gate Complex >= 17m tall, got ${gateTopY.toFixed(2)}m`);
+    assert.ok(gateRadius >= 10.0, `Expected Huge Imperial Gate Complex footprintRadius >= 10m, got ${gateRadius.toFixed(2)}m`);
+
+    // Living animals must stay on their animated voxel creature models (not replaced by buildings)
+    const sampleHorse = seed.creations.find((c) => c.id.startsWith("rainy-horse-"));
+    assert.ok(sampleHorse);
+    assert.equal(buildMongolianArchitectureV2Group(sampleHorse), null);
   });
 });

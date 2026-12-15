@@ -268,8 +268,8 @@ export class WorldStore {
   private props: WorldProp[] = [];
   private terrainZones: WorldTerrainZone[] = [];
   private villagers: WorldVillager[] = [];
-  private baseContributorCount = 16;
-  private lastWeaveNote = "RAINY's 16-station Mongolian steppe voxel island ready to explore.";
+  private baseContributorCount = 54;
+  private lastWeaveNote = "RAINY's 54-ger Mongolian steppe voxel island & horse herds ready to explore.";
   private lastWeaveAt = Date.now();
   private lastWeaveCount = 0;
   private lastAuditAt = Date.now();
@@ -297,7 +297,7 @@ export class WorldStore {
     this.persistPath =
       opts.persistPath ||
       opts.getEnv().WORLD_STATE_PATH ||
-      path.join(os.tmpdir(), "rainy-geminisland-world-v1.json");
+      path.join(os.tmpdir(), "rainy-geminisland-world-v3.json");
 
     this.initFromSeedAndDisk();
   }
@@ -308,13 +308,13 @@ export class WorldStore {
 
   private initFromSeedAndDisk(): void {
     const rainySeed = buildRainySeedWorld();
-    this.version = rainySeed.version || 1;
+    this.version = rainySeed.version || 2;
     this.creations = rainySeed.creations;
     this.paths = rainySeed.paths;
     this.props = rainySeed.props;
     this.terrainZones = rainySeed.terrainZones;
     this.villagers = rainySeed.villagers;
-    this.baseContributorCount = rainySeed.contributorCount || 16;
+    this.baseContributorCount = rainySeed.contributorCount || 54;
     this.lastWeaveNote = rainySeed.lastWeaveNote;
     this.lastWeaveCount = this.creations.length;
     void loadBundledLiveSeed;
@@ -476,9 +476,8 @@ export class WorldStore {
   private auditAndRepairWorld(): { repairedCount: number; repairs: string[] } {
     const repairs: string[] = [];
 
-    if (ensureOuterRingRoad(this.paths)) {
-      repairs.push("added outer ring road beltway");
-    }
+    // Keep RAINY's Mongolian steppe free of urban asphalt beltways (earthen trails only)
+    void ensureOuterRingRoad;
 
     for (const c of this.creations) {
       const res = autoRepairBlueprintOverlaps(c.blueprint);

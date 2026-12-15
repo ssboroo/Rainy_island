@@ -32,6 +32,10 @@ const SCALE_VOXEL_SIZE = {
  * trimming outer roof eaves/porch overhangs (`leewayScale`) so vehicles and players get natural edge leeway.
  */
 export function getBuildingTightBox(bld, leewayScale = 0.78) {
+  if (bld?.group?.userData?.isMongolianAsset && Number(bld?.footprintRadius) > 0) {
+    const half = Math.max(1.2, Number(bld.footprintRadius) * 0.78 * leewayScale);
+    return { halfX: half, halfZ: half };
+  }
   const sc = bld?.data?.scaleClass || bld?.data?.blueprint?.scaleClass || "medium";
   const voxSize = SCALE_VOXEL_SIZE[sc] || 0.23;
   const stats = bld?.data?.blueprint?.stats;
