@@ -19,7 +19,8 @@ import {
   getRainyStationPosition,
   safePublicUrl,
 } from "./rainy_portfolio_data";
-import { buildRainySeedWorld } from "./rainy_world_seed";
+import { buildHeritageSeedWorld, buildRainySeedWorld } from "./rainy_world_seed";
+import { WorldStore } from "./world_store";
 import { isAllowedAppletOrigin } from "./security";
 import { getIslandInlandMargin } from "./town_planner";
 import fs from "node:fs";
@@ -250,7 +251,7 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
 
 describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
   it("builds Kharkhorum Khan's Palace, imperial monuments, 54 diverse Mongolian landmarks, livestock, Khangai peaks, and 3 non-asphalt avenues", () => {
-    const seed = buildRainySeedWorld();
+    const seed = buildHeritageSeedWorld();
     const byId = new Map(seed.creations.map((c) => [c.id, c]));
 
     // Central Kharkhorum capital & monuments (including Silver Tree Fountain)
@@ -324,7 +325,7 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
   });
 
   it("replaces ALL 61 island buildings & landmarks with 20 independent V2 Mongolian Imperial architectural assets + THREE.LOD while keeping creatures untouched", () => {
-    const seed = buildRainySeedWorld();
+    const seed = buildHeritageSeedWorld();
     const byId = new Map(seed.creations.map((c) => [c.id, c]));
 
     assert.ok(MONGOLIAN_V2_ASSETS.length >= 20, "V2 library must define at least 20 named architectural asset types");
@@ -606,3 +607,49 @@ describe("RAINY WORLD V3 Secure PortfolioAdminStore", () => {
   });
 });
 
+
+it("serves the Ulaanbaatar layout with walkable streets and every portfolio project", () => {
+  const city = buildRainySeedWorld();
+  const creations = new Map(city.creations.map((item) => [item.id, item]));
+  for (const project of RAINY_PROJECTS) {
+    const building = creations.get(project.creationId);
+    assert.equal(building?.architecture, "urban");
+    assert.deepEqual([building.x, building.z], [project.x, project.z]);
+    assert.ok(building.blueprint.parts?.length);
+    assert.equal(buildMongolianArchitectureV2Group(building), null);
+    assert.ok(isCreationAllowedOnIsland(building));
+  }
+  assert.equal(creations.get("ub-city-bus")?.behavior.type, "vehicle_route");
+  assert.equal(city.paths.filter((item) => item.kind === "road").length, 2);
+  assert.equal(city.villagers.length, 64);
+  assert.equal(new Set(city.villagers.map((item) => item.id)).size, 64);
+  for (const pedestrian of city.villagers) {
+    assert.ok(pedestrian.stops.length >= 4);
+    assert.ok(pedestrian.stops.every(([x, z]) => getIslandInlandMargin(x, z) > 10));
+  }
+});
+
+it("upgrades a saved heritage world and serves city avenues, custom builds and pedestrians together", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boro-city-test-"));
+  try {
+    const persistPath = path.join(dir, "world.json");
+    const heritage = buildHeritageSeedWorld();
+    const custom = { ...heritage.creations[0], id: "custom-building", isSeed: false, x: 115, z: 18 };
+    const communityVillager = { ...heritage.villagers[0], id: "villager-aabb1234" };
+    fs.writeFileSync(persistPath, JSON.stringify({
+      ...heritage,
+      creations: [...heritage.creations, custom],
+      villagers: [...heritage.villagers, communityVillager],
+    }));
+    const store = new WorldStore({ getEnv: () => ({}), onBroadcast() {}, persistPath });
+    const city = store.getWorldSnapshot("", "");
+    assert.equal(city.creations.find((item) => item.id === RAINY_LANDMARK_IDS.homeGer)?.architecture, "urban");
+    assert.ok(city.creations.some((item) => item.id === custom.id));
+    assert.equal(city.paths.filter((item) => item.kind === "road" && item.closed).length, 2);
+    assert.equal(city.paths.filter((item) => item.id.startsWith("ub-walkway-")).length, 8);
+    assert.equal(city.villagers.length, 65);
+    assert.ok(city.villagers.some((item) => item.id === communityVillager.id));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

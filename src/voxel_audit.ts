@@ -831,6 +831,10 @@ const SEED_PATH_IDS = new Set([
   "path-bakery-spur",
   "path-bookshop-spur",
   "path-green-walk",
+  "rainy-kharkhorum-avenue",
+  "rainy-silk-road-ring",
+  "rainy-naadam-gallop-trail",
+  ...Array.from({ length: 8 }, (_, index) => `ub-walkway-${index}`),
 ]);
 
 const SEED_PROP_IDS = new Set([

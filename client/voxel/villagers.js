@@ -103,6 +103,12 @@ export function buildVillagerRig(villager, index = 0) {
   rightArm.position.set(-2.08 * s, 8.6 * s, 0);
   root.add(leftArm, rightArm);
 
+  if (villager.id.startsWith("ub-pedestrian-")) {
+    root.traverse((object) => {
+      if (object.isMesh) object.castShadow = false;
+    });
+  }
+
   root.userData.dispose = () => {
     root.traverse((o) => {
       if (o.isMesh && o.geometry) o.geometry.dispose();
@@ -129,7 +135,7 @@ export class VillagerAgent {
 
     // Golden-angle staggered personal queue offset so villagers never target the exact same point
     const qAngle = (index * 2.399963) % (Math.PI * 2);
-    const qRadius = 1.55 + (index % 5) * 0.65;
+    const qRadius = data.id.startsWith("ub-pedestrian-") ? 0.3 : 1.55 + (index % 5) * 0.65;
     this.queueOffsetX = Math.cos(qAngle) * qRadius;
     this.queueOffsetZ = Math.sin(qAngle) * qRadius;
 
@@ -138,7 +144,7 @@ export class VillagerAgent {
     this.yaw = qAngle;
     this.scale = 1.0;
 
-    this.stopIndex = index % Math.max(1, (data.stops || []).length);
+    this.stopIndex = data.id.startsWith("ub-pedestrian-") ? 1 : index % Math.max(1, (data.stops || []).length);
     this.state = data.usesTransit ? "WALK_TO_STOP" : "STROLL";
     this.timer = (index * 1.9) % 4.5;
     this.ridingVehicleId = null;

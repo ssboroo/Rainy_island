@@ -2721,7 +2721,7 @@ export const MONGOLIAN_V2_ASSETS = [
  * Returns null for living creatures (horses, camels, sheep, yaks, eagles) & user-added freeform builds.
  */
 export function buildMongolianArchitectureV2Group(creation, options = {}) {
-  if (!creation || !creation.id) return null;
+  if (!creation?.id || creation.architecture === "urban") return null;
   const seedIndex = Number(options.seedIndex) || 0;
 
   let group = null;

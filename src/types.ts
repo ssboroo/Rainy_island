@@ -217,6 +217,7 @@ export interface WorldCreation {
   integratedLevel: number;
   createdAt: number;
   isSeed?: boolean;
+  architecture?: "urban";
   isCompanion?: boolean;
   companionOfId?: string;
 }
