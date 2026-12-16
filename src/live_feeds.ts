@@ -258,29 +258,44 @@ export async function resolveWorldLiveFeeds(
 }
 
 type CityWeather = { temperature: number; code: number };
-let cityReading: { data: CityWeather; expires: number } | null = null;
+let cityReading: { data: CityWeather | null; expires: number } | null = null;
 let cityRequest: Promise<CityWeather | null> | null = null;
+
+async function openMeteoCityWeather(): Promise<CityWeather | null> {
+  const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=47.9184&longitude=106.9177&current=temperature_2m,weather_code", {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return null;
+  const { current } = await response.json() as { current?: { temperature_2m?: number; weather_code?: number } };
+  if (typeof current?.temperature_2m !== "number" || !Number.isFinite(current.temperature_2m) ||
+      typeof current.weather_code !== "number" || !Number.isInteger(current.weather_code)) return null;
+  return { temperature: current.temperature_2m, code: current.weather_code };
+}
+
+async function metNorwayCityWeather(): Promise<CityWeather | null> {
+  const response = await fetch("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=47.9184&lon=106.9177", {
+    headers: { "User-Agent": "BORO-ISLAND/1.0 (business@rainy.studio)" },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return null;
+  type Forecast = { instant?: { details?: { air_temperature?: number } }; next_1_hours?: { summary?: { symbol_code?: string } } };
+  const payload = await response.json() as { properties?: { timeseries?: { data?: Forecast }[] } };
+  const forecast = payload.properties?.timeseries?.[0]?.data;
+  const temperature = forecast?.instant?.details?.air_temperature;
+  if (typeof temperature !== "number" || !Number.isFinite(temperature)) return null;
+  const symbol = forecast?.next_1_hours?.summary?.symbol_code ?? "";
+  const code = symbol.includes("thunder") ? 95 : /snow|sleet/.test(symbol) ? 71 : symbol.includes("rain") ? 61
+    : symbol.includes("fog") ? 45 : /cloud|fair/.test(symbol) ? 3 : symbol.includes("clear") ? 0 : -1;
+  return { temperature, code };
+}
 
 export function getUlaanbaatarWeather(): Promise<CityWeather | null> {
   if (cityReading && cityReading.expires > Date.now()) return Promise.resolve(cityReading.data);
   if (cityRequest) return cityRequest;
   cityRequest = (async () => {
-    try {
-      const response = await fetch("https://api.open-meteo.com/v1/forecast?latitude=47.9184&longitude=106.9177&current=temperature_2m,weather_code", {
-        signal: AbortSignal.timeout(3500),
-      });
-      if (!response.ok) return null;
-      const { current } = await response.json() as { current?: { temperature_2m?: number; weather_code?: number } };
-      if (typeof current?.temperature_2m !== "number" || !Number.isFinite(current.temperature_2m) ||
-          typeof current.weather_code !== "number" || !Number.isInteger(current.weather_code)) return null;
-      const data = { temperature: current.temperature_2m, code: current.weather_code };
-      cityReading = { data, expires: Date.now() + 300_000 };
-      return data;
-    } catch {
-      return null;
-    } finally {
-      cityRequest = null;
-    }
-  })();
+    const data = await openMeteoCityWeather().catch(() => null) ?? await metNorwayCityWeather().catch(() => null);
+    cityReading = { data, expires: Date.now() + (data ? 300_000 : 30_000) };
+    return data;
+  })().finally(() => { cityRequest = null; });
   return cityRequest;
 }

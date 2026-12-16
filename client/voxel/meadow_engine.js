@@ -3208,9 +3208,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     probeGl && probeDbg ? String(probeGl.getParameter(probeDbg.UNMASKED_RENDERER_WEBGL) || "") : "";
   const isSoftwareProbe = /swiftshader|llvmpipe|software|basic render/i.test(probeGpuName);
 
+  const compactViewport = Math.min(w0, h0) < 620;
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: !isSoftwareProbe,
+    antialias: !isSoftwareProbe && !compactViewport,
     powerPreference: "high-performance",
     preserveDrawingBuffer: ogMode,
   });
@@ -3226,20 +3227,20 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   const isLowTierGpu =
     !ogMode &&
     (isSoftwareGpu ||
-      isTouchDevice ||
+      isTouchDevice || compactViewport ||
       /Mali-G[357]|Adreno \(TM\) [2-6]|PowerVR|Intel\(R\) (HD|UHD) Graphics [456]/i.test(gpuName));
   const maxAniso = renderer.capabilities.getMaxAnisotropy?.() || 4;
 
   let activeMaxDpr = isSoftwareGpu ? 1 : isLowTierGpu ? 1.2 : w0 > 2560 && !ogMode ? 1.65 : 2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activeMaxDpr));
   renderer.setSize(w0, h0, false);
-  renderer.shadowMap.enabled = !isSoftwareGpu && !isTouchDevice;
+  renderer.shadowMap.enabled = !isSoftwareGpu && !isLowTierGpu;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
 
   // Procedural studio environment reflection map so brushed gold, bronze, and glazed Mongolian roof tiles gleam realistically
-  try {
+  if (!isLowTierGpu) try {
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = 0.55;
@@ -6816,7 +6817,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const overview = !ogMode && !fp.active && (cam.el > 0.96 || cam.zoom < 0.62);
     if (overview !== isWideOverview) {
       isWideOverview = overview;
-      renderer.shadowMap.enabled = !overview && !isSoftwareGpu && !isTouchDevice;
+      renderer.shadowMap.enabled = !overview && !isSoftwareGpu && !isLowTierGpu;
       const dpr = Math.min(window.devicePixelRatio || 1, activeMaxDpr, overview ? 1 : Infinity);
       renderer.setPixelRatio(dpr);
       renderer.setSize(innerWidth, innerHeight, false);

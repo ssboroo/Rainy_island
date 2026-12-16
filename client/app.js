@@ -1628,13 +1628,13 @@ function updateCityClock() {
 async function updateCityWeather() {
   if (!cityWeather || document.hidden) return;
   try {
-    const res = await fetch("/api/city-weather", { signal: AbortSignal.timeout(5000) });
+    const res = await fetch("/api/city-weather", { signal: AbortSignal.timeout(12000) });
     if (!res.ok) throw new Error("Weather unavailable");
     const { temperature, code } = await res.json();
     if (!Number.isFinite(temperature)) throw new Error("Weather unavailable");
     const condition = code >= 95 ? "Аянга" : (code >= 71 && code <= 77) || (code >= 85 && code <= 86) ? "Цастай"
       : code >= 51 ? "Бороотой" : code >= 45 ? "Манантай" : code >= 2 ? "Үүлтэй" : "Цэлмэг";
-    cityWeather.textContent = `${Math.round(temperature)}°C · ${condition}`;
+    cityWeather.textContent = `${Math.round(temperature)}°C${code >= 0 ? ` · ${condition}` : ""}`;
   } catch {
     cityWeather.textContent = "Цаг агаар түр алга";
   }
