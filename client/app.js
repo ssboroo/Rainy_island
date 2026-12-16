@@ -1,3 +1,4 @@
+import "./city-hud.js";
 import { createMeadowWorldEngine } from "./voxel/meadow_engine.js";
 import { createCharacterBuilderController } from "./character_builder.js";
 import { createMultiplayerClient } from "./multiplayer_client.js";
@@ -1611,37 +1612,3 @@ async function initWorld() {
 
 initWorld();
 
-const cityClock = document.getElementById("city-clock");
-const cityDate = document.getElementById("city-date");
-const cityWeather = document.getElementById("city-weather");
-const ubTimeZone = "Asia/Ulaanbaatar";
-const timeFormat = new Intl.DateTimeFormat("en-GB", {timeZone: ubTimeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
-const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: ubTimeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-function updateCityClock() {
-  const now = new Date();
-  if (cityClock) {
-    cityClock.textContent = timeFormat.format(now);
-    cityClock.dateTime = now.toISOString();
-  }
-  if (cityDate) cityDate.textContent = dateFormat.format(now);
-}
-async function updateCityWeather() {
-  if (!cityWeather || document.hidden) return;
-  try {
-    const res = await fetch("/api/city-weather", { signal: AbortSignal.timeout(12000) });
-    if (!res.ok) throw new Error("Weather unavailable");
-    const { temperature, code } = await res.json();
-    if (!Number.isFinite(temperature)) throw new Error("Weather unavailable");
-    const condition = code >= 95 ? "Аянга" : (code >= 71 && code <= 77) || (code >= 85 && code <= 86) ? "Цастай"
-      : code >= 51 ? "Бороотой" : code >= 45 ? "Манантай" : code >= 2 ? "Үүлтэй" : "Цэлмэг";
-    cityWeather.textContent = `${Math.round(temperature)}°C${code >= 0 ? ` · ${condition}` : ""}`;
-  } catch {
-    cityWeather.textContent = "Цаг агаар түр алга";
-  }
-}
-if (!isOgCapture) {
-  updateCityClock();
-  void updateCityWeather();
-  setInterval(updateCityClock, 1000);
-  setInterval(updateCityWeather, 300_000);
-}
