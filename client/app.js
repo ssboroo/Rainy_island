@@ -839,13 +839,13 @@ camHorseBtn?.addEventListener("click", () => {
     engine?.getSoundscape?.()?.ensureStarted?.();
     showToast(
       portfolioUI?.getLocale?.() === "mn"
-        ? "Хүлэгт мордлоо — WASD-ээр давхиж, E дарж Хүлгээс бууна уу!"
-        : "Mounted Хүлэг — use WASD to ride, Shift to gallop, and E to dismount!",
+        ? "Машинд суулаа. W/S урагш, хойш · A/D эргэх · E буух"
+        : "Driving. W/S forward and reverse · A/D steer · E exit",
       3800,
     );
   } else {
     showToast(
-      portfolioUI?.getLocale?.() === "mn" ? "Хүлгээс буулаа" : "Dismounted Хүлэг",
+      portfolioUI?.getLocale?.() === "mn" ? "Машинаас буулаа" : "Exited the car",
       2200,
     );
   }

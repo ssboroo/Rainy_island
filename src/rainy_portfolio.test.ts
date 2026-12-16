@@ -1,3 +1,5 @@
+import { UB_STREETS, UB_CITY_LAYOUT } from "./ub_streets";
+import { buildCityRoom } from "../client/voxel/interiors_and_transit.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isCreationAllowedOnIsland } from "./content_policy";
@@ -621,7 +623,10 @@ it("serves the Ulaanbaatar layout with walkable streets and every portfolio proj
     assert.ok(isCreationAllowedOnIsland(building));
   }
   assert.equal(creations.get("ub-city-bus")?.behavior.type, "vehicle_route");
-  assert.equal(city.paths.filter((item) => item.kind === "road").length, 2);
+  assert.deepEqual(city.paths.filter((item) => item.kind === "road"), UB_STREETS);
+  assert.equal(city.creations.filter((item) => item.behavior.type === "vehicle_route").length, 6);
+  assert.equal(creations.get(UB_CITY_LAYOUT)?.category, "vehicle");
+  assert.ok(!city.creations.some((item) => item.id.startsWith("rainy-horse-")));
   assert.equal(city.villagers.length, 64);
   assert.equal(new Set(city.villagers.map((item) => item.id)).size, 64);
   for (const pedestrian of city.villagers) {
@@ -646,7 +651,8 @@ it("upgrades a saved heritage world and serves city avenues, custom builds and p
     const city = store.getWorldSnapshot("", "");
     assert.equal(city.creations.find((item) => item.id === RAINY_LANDMARK_IDS.homeGer)?.architecture, "urban");
     assert.ok(city.creations.some((item) => item.id === custom.id));
-    assert.equal(city.paths.filter((item) => item.kind === "road" && item.closed).length, 2);
+    assert.equal(city.paths.filter((item) => item.id.startsWith("ub-grid-")).length, UB_STREETS.length);
+    assert.ok(!city.paths.some((item) => item.id === "rainy-kharkhorum-avenue"));
     assert.equal(city.paths.filter((item) => item.id.startsWith("ub-walkway-")).length, 8);
     assert.equal(city.villagers.length, 65);
     assert.ok(city.villagers.some((item) => item.id === communityVillager.id));
@@ -665,5 +671,21 @@ it("labels the movie venue and opens Telegram with the selected IT service", () 
     assert.equal(destination.origin, "https://t.me");
     assert.equal(destination.pathname, "/boroobro");
     assert.ok(destination.searchParams.get("text")?.includes(service.mn));
+  }
+});
+
+it("opens both apartment doors and clears their collision bounds", () => {
+  const room = buildCityRoom({ id: "rainy-proj-rainy-movie", name: "KINOMON", blueprint: {} });
+  try {
+    assert.equal(room.theme, "city_room");
+    assert.equal(room.hotspots.length, 2);
+    for (const door of room.hotspots) {
+      assert.match(door.getLabel?.() ?? "", /Орох/);
+      door.onTrigger?.();
+      assert.match(door.getLabel?.() ?? "", /Хаах/);
+    }
+    assert.equal(room.boxObstacles.filter((obstacle) => obstacle.inactive).length, 2);
+  } finally {
+    room.dispose();
   }
 });

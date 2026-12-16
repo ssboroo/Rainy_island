@@ -1,3 +1,4 @@
+import { UB_PARKING, UB_STREETS } from "../src/ub_streets.ts";
 import { getCityProjectProfile, getSupportTelegramLink, IT_SUPPORT_OPTIONS } from "../src/city_project_profiles.ts";
 import {
   RAINY_CAMP_COORDS,
@@ -405,11 +406,11 @@ export function createPortfolioUIController({
             <div class="about-stat-label">${escapeHtml(t("statDistricts"))}</div>
           </div>
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">20</div>
+            <div class="about-stat-val tabular-nums">7</div>
             <div class="about-stat-label">${escapeHtml(t("statHorses"))}</div>
           </div>
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">3</div>
+            <div class="about-stat-val tabular-nums">${UB_STREETS.length}</div>
             <div class="about-stat-label">${escapeHtml(t("statRings"))}</div>
           </div>
         </div>
@@ -514,35 +515,14 @@ export function createPortfolioUIController({
       <div class="folio-body map-layout">
         <div class="map-canvas-panel">
           <svg class="camp-map-svg" viewBox="0 0 380 380" aria-label="${escapeHtml(t("mapTitle"))}">
-            <circle cx="190" cy="190" r="182" fill="#e9f2df" stroke="#c8d9b8" stroke-width="1.5" />
-            <!-- Naadam Horse Gallop Loop -->
-            <circle cx="190" cy="190" r="166" fill="none" stroke="#c9a56e" stroke-width="1.3" stroke-dasharray="3 4" />
-            <!-- 3 Imperial City Rings -->
-            <circle cx="190" cy="190" r="142" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
-            <circle cx="190" cy="190" r="96" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
-            <circle cx="190" cy="190" r="53" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
-            <!-- Imperial South Gate -->
+            <rect x="26" y="47" width="328" height="286" rx="12" fill="#e2e8db" stroke="#c2cdbe"/>
+            ${UB_STREETS.map((road) => `<polyline points="${road.points.map(([x, z]) => `${toSvg(x)},${toSvg(z)}`).join(" ")}" fill="none" stroke="#8b9299" stroke-width="4"/>`).join("")}
             <g class="map-svg-pin" data-folio-action="fly-gate" role="button" tabindex="0" aria-label="${escapeHtml(t("mapGate"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.imperialGate.x)}" cy="${toSvg(RAINY_CAMP_COORDS.imperialGate.z)}" r="7" fill="#1e8791" stroke="#fbfaf5" stroke-width="1.6" />
-              <text x="${toSvg(RAINY_CAMP_COORDS.imperialGate.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.imperialGate.z)) + 2.5).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">G</text>
+              <rect x="185" y="${Number(toSvg(18)) - 5}" width="10" height="10" rx="2" fill="#b18b4b"/>
             </g>
-            <!-- Stone Turtle -->
-            <g class="map-svg-pin" data-folio-action="fly-turtle" role="button" tabindex="0" aria-label="${escapeHtml(t("mapTurtle"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.stoneTurtle.x)}" cy="${toSvg(RAINY_CAMP_COORDS.stoneTurtle.z)}" r="6" fill="#6f7370" stroke="#fbfaf5" stroke-width="1.5" />
-            </g>
-            <!-- Ovoo -->
-            <g class="map-svg-pin" data-folio-action="fly-ovoo" role="button" tabindex="0" aria-label="${escapeHtml(t("mapOvoo"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.ovoo.x)}" cy="${toSvg(RAINY_CAMP_COORDS.ovoo.z)}" r="6" fill="#2d87d9" stroke="#fbfaf5" stroke-width="1.6" />
-            </g>
-            <!-- Steppe of Swift Steeds -->
             <g class="map-svg-pin" data-folio-action="fly-herds" role="button" tabindex="0" aria-label="${escapeHtml(t("mapHerds"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" cy="${toSvg(RAINY_CAMP_COORDS.horsePasture.z)}" r="9.5" fill="#9c5432" stroke="#fbfaf5" stroke-width="2" />
-              <text x="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.horsePasture.z)) + 3).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#ffffff">H</text>
-            </g>
-            <!-- Kharkhorum Silver Tree Fountain -->
-            <g class="map-svg-pin" data-folio-action="fly-silver-tree" role="button" tabindex="0" aria-label="${escapeHtml(t("mapSilverTree"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.silverTree.x)}" cy="${toSvg(RAINY_CAMP_COORDS.silverTree.z)}" r="7.5" fill="#2f8f9d" stroke="#fbfaf5" stroke-width="1.8" />
-              <text x="${toSvg(RAINY_CAMP_COORDS.silverTree.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.silverTree.z)) + 2.5).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">S</text>
+              <circle cx="${toSvg(UB_PARKING.x)}" cy="${toSvg(UB_PARKING.z)}" r="7" fill="#38668f"/>
+              <text x="${toSvg(UB_PARKING.x)}" y="${Number(toSvg(UB_PARKING.z)) + 2.5}" text-anchor="middle" font-size="7.5" fill="#fff">P</text>
             </g>
             <!-- Central BORO ISLAND Hall -->
             <g class="map-svg-pin" data-folio-action="fly-home" role="button" tabindex="0" aria-label="${escapeHtml(t("mapCentralGer"))}">
@@ -553,10 +533,8 @@ export function createPortfolioUIController({
           </svg>
           <div class="map-landmarks-row">
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-home">${escapeHtml(t("mapCentralGer"))}</button>
-            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-silver-tree">${escapeHtml(t("mapSilverTree"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-herds">${escapeHtml(t("mapHerds"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-gate">${escapeHtml(t("mapGate"))}</button>
-            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-ovoo">${escapeHtml(t("mapOvoo"))}</button>
           </div>
         </div>
         <div class="map-directory">
@@ -685,13 +663,13 @@ export function createPortfolioUIController({
       onNotify?.(t("mapSilverTree"));
     } else if (action === "fly-gate") {
       closeDialog();
-      onFlyToPoint?.(RAINY_CAMP_COORDS.imperialGate.x, RAINY_CAMP_COORDS.imperialGate.z, 1.65);
+      onFlyToPoint?.(0, 18, 1.65);
     } else if (action === "fly-turtle") {
       closeDialog();
       onFlyToPoint?.(RAINY_CAMP_COORDS.stoneTurtle.x, RAINY_CAMP_COORDS.stoneTurtle.z, 1.75);
     } else if (action === "fly-herds") {
       closeDialog();
-      onFlyToPoint?.(RAINY_CAMP_COORDS.horsePasture.x, RAINY_CAMP_COORDS.horsePasture.z, 1.45);
+      onFlyToPoint?.(UB_PARKING.x, UB_PARKING.z, 1.45);
       onNotify?.(t("mapHerds"));
     } else if (action === "fly-mailbox") {
       closeDialog();

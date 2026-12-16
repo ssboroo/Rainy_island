@@ -1,3 +1,4 @@
+import { UB_CITY_LAYOUT, UB_PARKING, UB_STREETS } from "./ub_streets";
 import { getCityProjectProfile } from "./city_project_profiles";
 import { RAINY_LANDMARK_IDS, RAINY_PROJECTS } from "./rainy_portfolio_data";
 import type { VoxelOp, WorldCreation, WorldStateSnapshot, WorldVillager } from "./types";
@@ -61,23 +62,43 @@ function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: numb
 
   const floors = tower ? 6 + index % 5 : 2 + index % 4;
   const roof = 5 + floors * 4;
+  const variant = index % 4;
   const wall = tower ? "glass" : index % 2 ? "stone" : "trim";
+  const profile = variant === 0 ? 7 : variant === 2 ? 9 : 11;
   const ops = [
     podium,
-    box(-11, 2, -8, 11, roof, 8, wall),
-    box(-12, roof - 1, -9, 12, roof + 1, 9, tower ? "dark" : "concrete"),
+    box(-11, 2, -8, 11, tower ? 9 : roof, 8, wall),
+    box(-profile, 8, -7, profile, roof, 7, wall),
+    box(-profile - 1, roof - 1, -8, profile + 1, roof + 1, 8, tower ? "dark" : "concrete"),
     entrance,
+    box(-11, 5, 8, -4, 7, 9, "glass"),
+    box(4, 5, 8, 11, 7, 9, "glass"),
+    box(-12, 8, 7, 12, 9, 10, "accent"),
   ];
-  for (let y = 6; y < roof - 1; y += 4) {
-    for (let x = -9; x <= 8; x += 6) {
-      const window = (x + y + index) % 7 === 0 ? "light" : tower ? "clear" : "glass";
-      ops.push(box(x, y, 8, x + 2, y + 2, 9, window));
-      ops.push(box(x, y, -9, x + 2, y + 2, -8, window));
+  if (tower) {
+    if (variant === 0) {
+      ops.push(box(-8, 8, -6, -6, roof + 3, 6, "clear"), box(6, 12, -6, 8, roof + 3, 6, "trim"));
+    } else if (variant === 1) {
+      ops.push(box(-12, 9, -5, -10, roof, 5, "trim"), box(-5, roof, -5, 6, roof + 6, 5, "glass"));
+    } else {
+      ops.push(box(-3, roof, -3, 4, roof + 3, 3, "concrete"));
     }
-    ops.push(box(-12, y, -5, -11, y + 2, 5, tower ? "clear" : "glass"));
-    ops.push(box(11, y, -5, 12, y + 2, 5, tower ? "clear" : "glass"));
   }
-  return { ops, roof: roof + 1 };
+  for (let y = 10; y < roof - 1; y += 4) {
+    for (let x = -profile + 2; x < profile - 1; x += 5) {
+      const window = (x + y + index) % 7 === 0 ? "light" : tower ? "clear" : "glass";
+      ops.push(box(x, y, 7, x + 2, y + 2, 8, window));
+      ops.push(box(x, y, -8, x + 2, y + 2, -7, window));
+    }
+    if (!tower && variant % 2 === 0) {
+      ops.push(box(-profile + 1, y - 1, 8, -1, y, 10, "concrete"));
+      ops.push(box(1, y - 1, 8, profile - 1, y, 10, "concrete"));
+    } else {
+      ops.push(box(-profile - 1, y, -5, -profile, y + 2, 5, "clear"));
+      ops.push(box(profile, y, -5, profile + 1, y + 2, 5, "clear"));
+    }
+  }
+  return { ops, roof: roof + (tower && variant === 1 ? 6 : tower ? 3 : 1) };
 }
 
 function storefront(cinema: boolean): { ops: VoxelOp[]; roof: number } {
@@ -125,11 +146,11 @@ const walkways: [number, number][][] = [
   [[-18, 9], [-8, 9], [7, 9], [17, 9]],
   [[17, 12], [12, 15], [0, 17], [-12, 15], [-17, 12]],
   [[-18, 24], [-9, 23], [8, 23], [18, 23]],
-  [[12, -13], [12, -24], [10, -35], [8, -44]],
-  [[-13, -13], [-12, -23], [-10, -34], [-9, -44]],
-  [[34, -26], [37, -13], [38, 1], [36, 14], [32, 26]],
-  [[-34, 24], [-37, 12], [-38, -1], [-37, -14], [-34, -26]],
-  [[-26, -34], [-19, -36], [-7, -39], [7, -39], [21, -36]],
+  [[12, -13], [12, -24], [12, -34], [12, -41]],
+  [[-12, -13], [-12, -23], [-12, -34], [-12, -41]],
+  [[38, -40], [38, -21], [38, -3], [38, 20], [38, 39]],
+  [[-38, 39], [-38, 20], [-38, 3], [-38, -21], [-38, -40]],
+  [[-62, -44], [-42, -44], [-21, -44], [2, -44], [22, -44]],
 ];
 
 const names = ["Ану", "Билгүүн", "Номин", "Тэмүүлэн", "Энхжин", "Мөнх-Оргил", "Саруул", "Тэнүүн"];
@@ -174,63 +195,77 @@ function monument(): VoxelOp[] {
   ];
 }
 
-function cityBus(points: [number, number][]): WorldCreation {
+function cityVehicle(id: string, name: string, color: string, points: [number, number][], style: "bus" | "van" | "sedan" | "pickup"): WorldCreation {
   const [x, z] = points[0];
-  const name = "Хотын автобус";
-  const description = "Төв тойргоор явдаг нийтийн тээврийн автобус.";
+  const description = name;
+  const isBus = style === "bus";
+  const isVan = style === "van";
+  const length = isBus ? 13 : isVan ? 9 : 7;
+  const roof = isBus ? 11 : isVan ? 10 : 7;
   const ops = [
-    box(-5, 2, -13, 5, 11, 13, "glass"),
-    box(-5, 8, -12, 5, 11, 12, "trim"),
-    box(-4, 5, 13, 4, 9, 14, "dark"),
-    box(-4, 5, -14, 4, 8, -13, "dark"),
-    box(-4, 3, 13, -2, 5, 14, "light"),
-    box(2, 3, 13, 4, 5, 14, "light"),
+    box(-5, 2, -length, 5, 5, length, "accent"),
+    box(-4, 5, -length + 2, 4, roof, isBus || isVan ? length - 1 : 2, "dark"),
+    box(-4, roof - 1, -length + 2, 4, roof, isBus || isVan ? length - 1 : 2, "accent"),
+    box(-5, 3, length, -2, 4, length + 1, "light"),
+    box(2, 3, length, 5, 4, length + 1, "light"),
   ];
+  if (style === "pickup") ops.push(box(-4, 5, 3, 4, 6, length, "concrete"));
   for (const side of [-1, 1]) {
     const sideX = side === -1 ? -6 : 5;
-    for (const windowZ of [-10, -5, 0, 5]) {
-      ops.push(box(sideX, 6, windowZ, sideX + 1, 9, windowZ + 3, "dark"));
-    }
-    for (const wheelZ of [-8, 8]) {
+    for (const wheelZ of [-length + 3, length - 3]) {
       ops.push({ op: "cylinder", axis: "x", x0: sideX, x1: sideX + 1,
         cy: 2, cz: wheelZ, radius: 2.1, color: "dark" });
     }
   }
   return {
-    id: "ub-city-bus", name, description, category: "vehicle", scaleClass: "large",
+    id, name, description, category: "vehicle", scaleClass: "large",
     x, z, yaw: 0, isSeed: true, createdAt: 0, integratedLevel: 2,
     blueprint: normalizeAndGroundBlueprint({
-      name, description, category: "vehicle", scaleClass: "large", palette, ops,
+      name, description, category: "vehicle", scaleClass: "large", palette: { ...palette, accent: color }, ops,
     }),
-    behavior: { type: "vehicle_route", speed: 5.4, waypoints: points, stops: [], loopMode: "loop", statusLine: description },
+    behavior: points.length > 1
+      ? { type: "vehicle_route", speed: isBus ? 6 : isVan ? 7 : 8.4,
+          waypoints: points.flatMap(([x, z], index): [number, number][] => {
+            const previous = points[(index + points.length - 1) % points.length];
+            const next = points[(index + 1) % points.length];
+            return [
+              [x + 3 * Math.sign(previous[0] - x), z + 3 * Math.sign(previous[1] - z)],
+              [x + 3 * Math.sign(next[0] - x), z + 3 * Math.sign(next[1] - z)],
+            ];
+          }),
+          stops: [], loopMode: "loop", statusLine: description }
+      : { type: "landmark", facingYaw: 0, activity: "Зогсоол", statusLine: "Машин жолоодох" },
   };
 }
 
 export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreationId">) {
   const projects = new Map(RAINY_PROJECTS.map((project, index) => [project.creationId, { project, index }]));
-  const avenues = seed.paths.map((path, index) => {
-    if (index >= 2) return path;
-    const radius = index === 0 ? 62 : 89;
-    const points = path.points.map(([x, z]): [number, number] => {
-      const ratio = radius / Math.hypot(x, z);
-      return [x * ratio, z * ratio];
-    });
-    return { ...path, kind: "road" as const, points };
-  });
+  const traffic = [
+    cityVehicle(UB_CITY_LAYOUT, "Седан · Зогсоол", "#557da5", [[UB_PARKING.x, UB_PARKING.z]], "sedan"),
+    cityVehicle("ub-city-bus", "Хотын автобус", "#3382a0", [[-33,-40],[34,-40],[34,40],[-33,40]], "bus"),
+    cityVehicle("ub-traffic-taxi", "Шар такси", "#e4ab30", [[-53,-66],[76,-66],[76,66],[-53,66]], "sedan"),
+    cityVehicle("ub-traffic-delivery", "Хүргэлтийн фургон", "#e4e0d2", [[-93,-92],[96,-92],[96,-42],[-93,-42]], "van"),
+    cityVehicle("ub-traffic-pickup", "Пикап", "#a65243", [[-94,42],[94,42],[94,92],[-94,92]], "pickup"),
+    cityVehicle("ub-traffic-sedan", "Ногоон суудлын машин", "#479480", [[-74,1],[-16,1],[-16,68],[-74,68]], "sedan"),
+    cityVehicle("ub-traffic-shuttle", "Хотын жижиг автобус", "#6d70a0", [[16,0],[55,0],[55,-66],[16,-66]], "van"),
+  ];
   return {
     ...seed,
-    version: seed.version + 1,
-    creations: [...seed.creations.map((creation) => {
+    version: seed.version + 2,
+    creations: [...seed.creations.filter((creation) => projects.has(creation.id) ||
+      creation.id === RAINY_LANDMARK_IDS.homeGer || creation.id === RAINY_LANDMARK_IDS.imperialGate ||
+      creation.id === RAINY_LANDMARK_IDS.mailbox).map((creation) => {
       if (creation.id === RAINY_LANDMARK_IDS.homeGer) {
         return urbanize({
           ...creation,
-          name: "BORO ISLAND · Төв өргөө",
+          name: "BORO ISLAND · Хотын захиргаа",
           description: "Сүхбаатарын талбай, Төрийн ордны төрхөөс сэдэвлэсэн портфолиогийн төв.",
         }, civicHall(), 0, "colossal");
       }
       if (creation.id === RAINY_LANDMARK_IDS.imperialGate) {
         return urbanize({
           ...creation,
+          z: 18,
           name: "Сүхбаатарын талбай · Морьт хөшөө",
           description: "Нийслэлийн төв талбайн морьт хөшөөнөөс сэдэвлэсэн воксел баримал.",
           category: "prop",
@@ -246,12 +281,23 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
       const { ops, roof } = isStorefront ? storefront(isCinema) : cityBuilding(index, project.ring);
       if (profile && !isStorefront) ops.push(box(-8, 4, 9, 8, 5, 10, "accent"));
       return urbanize(creation, ops, roof, project.ring === 0 ? "colossal" : "large", profile?.accent);
-    }), cityBus(avenues[0].points)],
+    }), ...traffic],
     paths: [
-      ...avenues,
+      ...UB_STREETS,
       ...walkways.map((points, index) => ({ id: `ub-walkway-${index}`, kind: "cobblestone" as const, points })),
     ],
     villagers: buildPedestrians(),
+    terrainZones: [
+      { id: "ub-square", biome: "stone_plaza" as const, x: 0, z: 15, radius: 25, intensity: 0.96 },
+      { id: "ub-north-park", biome: "autumn_grove" as const, x: 0, z: -120, radius: 22, intensity: 0.8 },
+    ],
+    props: [
+      ...seed.props.filter((prop) => prop.kind !== "pond"),
+      ...[-64, -38, 38, 64].flatMap((z) =>
+        [-92, -52, -12, 18, 58, 98].map((x) => ({
+          id: `ub-street-light-${x}-${z}`, kind: "lamp_post" as const, x, z, yaw: 0,
+        }))),
+    ],
     lastWeaveNote: "BORO ISLAND · Улаанбаатар — хотын 6 бүс, 55 бүтээл, 64 явган зорчигч.",
   };
 }

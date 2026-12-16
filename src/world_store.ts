@@ -1,3 +1,4 @@
+import { UB_CITY_LAYOUT } from "./ub_streets";
 import nodeCrypto from "node:crypto";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
@@ -325,15 +326,13 @@ export class WorldStore {
     try {
       if (fs.existsSync(this.persistPath)) {
         const disk = JSON.parse(fs.readFileSync(this.persistPath, "utf8")) as Partial<PersistedWorldFile>;
-        migratedCityLayout = !disk.creations?.some((creation) => creation?.architecture === "urban");
+        migratedCityLayout = !disk.creations?.some((creation) => creation?.id === UB_CITY_LAYOUT);
         if (Array.isArray(disk.creations) && disk.creations.length > 0) {
           const byId = new Map(this.creations.map((c) => [c.id, c]));
           for (const dc of disk.creations) {
             if (!dc || typeof dc.id !== "string") continue;
-            const current = byId.get(dc.id);
-            byId.set(dc.id, migratedCityLayout && current?.architecture === "urban"
-              ? { ...current, x: dc.x, z: dc.z, yaw: dc.yaw }
-              : dc);
+            if (migratedCityLayout && dc.isSeed) continue;
+            byId.set(dc.id, dc);
           }
           this.creations = [...byId.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         }
@@ -341,14 +340,15 @@ export class WorldStore {
           // Keep community paths while replacing the bundled avenues with the city layout.
           const bundledIds = this.paths.map((path) => path.id);
           this.paths.push(...disk.paths.filter((path) =>
+            !path.id.startsWith("rainy-") && !path.id.startsWith("spur-") &&
             !bundledIds.some((id) => path.id === id || path.id.startsWith(`${id}-`))));
         } else if (Array.isArray(disk.paths) && disk.paths.length > 0) {
           this.paths = disk.paths;
         }
-        if (Array.isArray(disk.props) && disk.props.length >= this.props.length) {
+        if (!migratedCityLayout && Array.isArray(disk.props) && disk.props.length >= this.props.length) {
           this.props = disk.props;
         }
-        if (Array.isArray(disk.terrainZones) && disk.terrainZones.length > 0) {
+        if (!migratedCityLayout && Array.isArray(disk.terrainZones) && disk.terrainZones.length > 0) {
           this.terrainZones = disk.terrainZones.slice(0, 28);
         }
         if (Array.isArray(disk.villagers) && disk.villagers.length > 0) {

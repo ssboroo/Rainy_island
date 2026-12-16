@@ -942,7 +942,76 @@ function buildMongolianGerRoom(creation, { onOpenOwnerPanel } = {}) {
   };
 }
 
+export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
+  const group = new THREE.Group();
+  const boxObstacles = [];
+  const hotspots = [];
+  const meshes = [];
+  const materials = {
+    floor: new THREE.MeshStandardMaterial({ color: "#a9a39a" }),
+    wall: new THREE.MeshStandardMaterial({ color: "#e2ddd1" }),
+    trim: new THREE.MeshStandardMaterial({ color: "#46505b" }),
+    door: new THREE.MeshStandardMaterial({ color: "#526e85" }),
+    glass: new THREE.MeshStandardMaterial({ color: "#759ba8" }),
+  };
+  const block = (x, y, z, w, h, d, material, solid = false) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[material]);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    meshes.push(mesh);
+    const bounds = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 };
+    if (solid) boxObstacles.push(bounds);
+    return { mesh, bounds };
+  };
+  block(0, -0.12, 0, 10.6, 0.24, 10.6, "floor");
+  block(0, 3.17, 0, 10.6, 0.25, 10.6, "wall");
+  for (const x of [-5.2, 5.2]) block(x, 1.54, 0, 0.2, 3.1, 10.6, "wall");
+  for (const z of [-5.2, 5.2]) block(0, 1.54, z, 10.6, 3.1, 0.2, "wall");
+  block(0, 1.14, 5.07, 1.4, 2.28, 0.13, "trim");
+
+  for (const [x, label] of [[-2.6, "Ажлын өрөө"], [2.6, "Уулзалтын өрөө"]]) {
+    const z = -0.8;
+    for (const offset of [-1.68, 1.68]) {
+      block(x + offset, 1.54, z, 1.84, 3.1, 0.2, "wall", true);
+    }
+    block(x, 2.67, z, 1.52, 0.84, 0.22, "trim");
+    const door = block(x, 1.11, z, 1.46, 2.22, 0.16, "door", true);
+    let open = false;
+    hotspots.push({
+      id: x < 0 ? "office-door" : "meeting-door",
+      kind: "interior_prop",
+      x, y: 1.15, z,
+      getLabel: () => open ? `${label} · Хаах` : `${label} · Орох`,
+      onTrigger() {
+        open = !open;
+        door.mesh.visible = !open;
+        door.bounds.inactive = open;
+      },
+    });
+    block(x, 2, -5.06, 3.05, 1.36, 0.1, "glass");
+    block(x, 0.52, -3.8, 2.1, 1.04, 0.73, "trim", true);
+  }
+  block(0, 1.54, -3.05, 0.18, 3.1, 4.35, "wall", true);
+  if (creation.id === "rainy-home-ger") {
+    hotspots.push({ id: "owner-console", kind: "owner_panel", ownerOnly: true,
+      label: "Удирдлагын самбар нээх", x: -2.6, y: 1.1, z: -3.45, onTrigger: onOpenOwnerPanel });
+  }
+  const lamp = new THREE.PointLight("#fff3da", 16, 15, 1.4);
+  lamp.position.set(0, 2.85, 1.3);
+  group.add(lamp, new THREE.AmbientLight("#dcecff", 1.2));
+  return {
+    roomId: creation.id, theme: "city_room", group, boxObstacles, circleObstacles: [], hotspots,
+    sig: `${creation.id}:${creation.name || ""}:${Object.values(creation.blueprint?.palette || {}).join(",")}`,
+    step() {},
+    dispose() {
+      for (const mesh of meshes) mesh.geometry.dispose();
+      for (const material of Object.values(materials)) material.dispose();
+    },
+  };
+}
+
 function buildProceduralRoom(creation, opts = {}) {
+  if (creation?.architecture === "urban") return buildCityRoom(creation, opts);
   // All BORO ISLAND / Mongolian landmarks use authentic ger interior structure (хана, унь, багана, тооно)
   if (typeof creation?.id === "string" && creation.id.startsWith("rainy-")) {
     return buildMongolianGerRoom(creation, opts);
@@ -2090,7 +2159,7 @@ export function createInteriorAndTransitSystem({
       }
 
       for (const b of activeRoom.boxObstacles) {
-        if (b.secretRoomOnly && !secretPassable) continue;
+        if (b.inactive || (b.secretRoomOnly && !secretPassable)) continue;
         const cx = Math.max(b.minX, Math.min(b.maxX, x));
         const cz = Math.max(b.minZ, Math.min(b.maxZ, z));
         const dx = x - cx;
@@ -2540,7 +2609,7 @@ export function createInteriorAndTransitSystem({
           best = {
             kind: "exit_building",
             id: activeRoom.roomId,
-            label: "Exit",
+            label: "Гадагш гарах",
             keyHint: "E",
             execute: () => exitBuilding(),
           };
@@ -2557,7 +2626,7 @@ export function createInteriorAndTransitSystem({
         const dy = (hs.y ?? 1.0) - eyeLocalY;
         const dz = hs.z - lz;
         const d2 = Math.hypot(dx, dz);
-        if (d2 > 2.95) continue;
+        if (d2 > (hs.id.endsWith("-door") && activeRoom.theme === "city_room" ? 1.8 : 2.95)) continue;
         const dot2 = d2 > 1e-4 ? (dx * fwdX + dz * fwdZ) / d2 : 1;
         const d3 = Math.hypot(dx, dy, dz) || 1;
         const dot3 = (dx * look3X + dy * look3Y + dz * look3Z) / d3;
