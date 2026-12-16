@@ -103,6 +103,12 @@ export function buildVillagerRig(villager, index = 0) {
   rightArm.position.set(-2.08 * s, 8.6 * s, 0);
   root.add(leftArm, rightArm);
 
+  if (villager.id.startsWith("ub-pedestrian-")) {
+    root.traverse((object) => {
+      if (object.isMesh) object.castShadow = false;
+    });
+  }
+
   root.userData.dispose = () => {
     root.traverse((o) => {
       if (o.isMesh && o.geometry) o.geometry.dispose();
@@ -129,7 +135,7 @@ export class VillagerAgent {
 
     // Golden-angle staggered personal queue offset so villagers never target the exact same point
     const qAngle = (index * 2.399963) % (Math.PI * 2);
-    const qRadius = 1.55 + (index % 5) * 0.65;
+    const qRadius = data.id.startsWith("ub-pedestrian-") ? 0.3 : 1.55 + (index % 5) * 0.65;
     this.queueOffsetX = Math.cos(qAngle) * qRadius;
     this.queueOffsetZ = Math.sin(qAngle) * qRadius;
 
@@ -138,7 +144,7 @@ export class VillagerAgent {
     this.yaw = qAngle;
     this.scale = 1.0;
 
-    this.stopIndex = index % Math.max(1, (data.stops || []).length);
+    this.stopIndex = data.id.startsWith("ub-pedestrian-") ? 1 : index % Math.max(1, (data.stops || []).length);
     this.state = data.usesTransit ? "WALK_TO_STOP" : "STROLL";
     this.timer = (index * 1.9) % 4.5;
     this.ridingVehicleId = null;
@@ -631,6 +637,23 @@ function getStandardPropProtoMesh(prop) {
       propProtoCache.set("signpost", m);
     }
     return m;
+  }
+  if (prop.kind === "tree_cluster") {
+    const variant = Math.abs(Math.round(prop.x + prop.z * 3)) % 3;
+    const key = `city-tree:${variant}`;
+    let tree = propProtoCache.get(key);
+    if (!tree) {
+      const voxels = new Vox(140 + variant);
+      const colors = ["#668e46", "#4c7741", "#7a954c", "#9ca65c"];
+      voxels.box(-1, 0, -1, 2, 14 + variant, 2, "#785b3f");
+      voxels.box(-5, 8, -4, 5, 16, 4, colors[variant]);
+      voxels.box(-4, 13, -5, 4, 21 + variant, 5, colors[(variant + 1) % colors.length]);
+      voxels.box(-2, 19, -3, 3, 24 + variant, 3, colors[(variant + 2) % colors.length]);
+      voxels.box(3, 10, -2, 7, 15, 3, colors[(variant + 3) % colors.length]);
+      tree = buildVoxelMesh(voxels, { scale: 0.2 });
+      propProtoCache.set(key, tree);
+    }
+    return tree;
   }
   const rawSeed = Math.abs(Math.round((prop.x || 1) * 13 + (prop.z || 1) * 29)) + 91;
   const variant = rawSeed % 8;

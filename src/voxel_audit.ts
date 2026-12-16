@@ -1,3 +1,4 @@
+import { UB_STREETS } from "./ub_streets";
 import type {
   CreationBehavior,
   PathKind,
@@ -831,6 +832,8 @@ const SEED_PATH_IDS = new Set([
   "path-bakery-spur",
   "path-bookshop-spur",
   "path-green-walk",
+  ...UB_STREETS.map((path) => path.id),
+  ...Array.from({ length: 10 }, (_, index) => `ub-walkway-${index}`),
 ]);
 
 const SEED_PROP_IDS = new Set([

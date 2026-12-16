@@ -1,3 +1,5 @@
+import { createUlaanbaatarPublicSpace } from "./ub_public_space.js";
+import { UB_CITY_LAYOUT, UB_FOUNTAINS, UB_PARKING, UB_RIVER } from "../../src/ub_streets.ts";
 // GeminIsland — Endless Sunlit Voxel World Engine.
 // Features:
 //  - Multi-biome voxel turf ground shader (clover meadow, sandy shore, misty moss, volcanic basalt w/ glowing magma cracks, snow frost, stone plaza, autumn grove, desert mesa) — 0 extra draw calls, 0 Z-fighting
@@ -3382,54 +3384,43 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     },
   });
 
-  // Sculpted Voxel Mongolian Riding Steed (mounted beneath avatar during Horse Riding mode)
-  const riderSteed = (() => {
-    const g = new THREE.Group();
-    const v = new Vox(7771);
-    // Bay chestnut body + muscular chest + arched neck & head + flowing dark mane & tail + crimson/gold Mongolian saddle
-    v.box(-3, 5, -6, 3, 10, 6, "#8c4a2b");
-    v.box(-2, 9, 4, 2, 14, 7, "#8c4a2b");
-    v.box(-2, 12, 6, 2, 15, 10, "#7a3e22");
-    v.box(-1, 14, 5, 1, 16, 6, "#241914");
-    v.box(-1, 10, 3, 1, 14, 5, "#241914");
-    v.box(-1, 5, -8, 1, 10, -6, "#241914");
-    // Mongolian red & imperial gold saddle + turquoise blanket
-    v.box(-3, 10, -3, 3, 11, 2, "#1f7a85");
-    v.box(-2, 11, -2, 2, 12, 1, "#9f302c");
-    v.box(-2, 12, -2, 2, 13, -1, "#d4b16a");
-    v.box(-2, 12, 1, 2, 13, 2, "#d4b16a");
-    const body = buildVoxelMesh(v, { scale: 0.145 });
-    g.add(body);
-    // 4 articulated legs for gallop animation
-    const legGeo = new THREE.BoxGeometry(0.24, 0.85, 0.24);
-    const legMat = new THREE.MeshStandardMaterial({ color: "#5e301a", roughness: 0.8 });
-    const legCoords = [
-      [-0.32, 0.42, 0.56],
-      [0.32, 0.42, 0.56],
-      [-0.32, 0.42, -0.56],
-      [0.32, 0.42, -0.56],
-    ];
-    const legs = legCoords.map(([lx, ly, lz]) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(lx, ly + 0.36, lz);
-      const m = new THREE.Mesh(legGeo, legMat);
-      m.position.y = -0.36;
-      m.castShadow = !isSoftwareGpu;
-      pivot.add(m);
-      g.add(pivot);
-      return pivot;
-    });
-    g.visible = false;
-    scene.add(g);
-    return { group: g, legs };
+  const playerCar = (() => {
+    const group = new THREE.Group();
+    const body = new Vox(7771);
+    body.box(-6, 2, -11, 6, 6, 11, "#557da5");
+    body.box(-5, 6, -7, 5, 9, 4, "#2b455d");
+    body.box(-5, 9, -7, 5, 10, 4, "#557da5");
+    body.box(-5, 3, 11, -2, 5, 12, "#f5dc95");
+    body.box(2, 3, 11, 5, 5, 12, "#f5dc95");
+    body.box(-5, 3, -12, -2, 5, -11, "#cf5152");
+    body.box(2, 3, -12, 5, 5, -11, "#cf5152");
+    for (const x of [-6, 6]) {
+      for (const z of [-7, 7]) body.cylinderAxis("x", 2.5, z, x - 1, x + 1, 2.5, "#242a32");
+    }
+    group.add(buildVoxelMesh(body, { scale: 0.18 }));
+    const light = new THREE.SpotLight("#fce8b9", 520, 22, 0.52, 0.45, 1.6);
+    light.position.set(0, 0.84, 1.75);
+    light.target.position.set(0, -0.18, 9);
+    light.visible = false;
+    group.add(light, light.target);
+    group.userData.headlights = light;
+    group.visible = false;
+    scene.add(group);
+    return group;
   })();
   let horseRiding = false;
+  let driveYaw = 0;
+  let driveSpeed = 0;
+  let lastDriveReadout = "";
   let horseThirdPerson = true;
 
   const citySignboard = createContributorSignboard(maxAniso);
   citySignboard.group.updateMatrixWorld(true);
   citySignboard.group.matrixAutoUpdate = false;
   scene.add(citySignboard.group);
+
+  const publicSpace = createUlaanbaatarPublicSpace();
+  scene.add(publicSpace.group);
 
   const floatingSkyBanner = createFloatingSkyBanner();
   scene.add(floatingSkyBanner.group);
@@ -3616,9 +3607,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let ogSettledFrames = 0;
 
   const HOME_TX = 0;
-  const HOME_TZ = 5.5;
-  const HOME_AZ = 0.36;
-  const HOME_EL = 0.45;
+  const HOME_TZ = 22;
+  const HOME_AZ = 0.26;
+  const HOME_EL = 0.59;
   const MIN_EL = 0.135;
   const MAX_EL = 1.24;
   let ownerVerified = false;
@@ -3627,7 +3618,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   function getHomeZoom() {
     const w = canvas.clientWidth || window.innerWidth || 1280;
     const h = Math.max(1, canvas.clientHeight || window.innerHeight || 800);
-    return w / h < 0.78 ? 0.40 : 0.46;
+    return w / h < 0.78 ? 0.43 : 0.59;
   }
 
   function getBaseFpFov() {
@@ -4310,11 +4301,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       const samples = Math.min(200, Math.max(28, Math.round(len * 1.45)));
 
       if (p.kind === "road") {
-        const isPrimaryRoad = p.id === "path-main-loop" || Boolean(p.closed);
+        const isPeaceAvenue = p.id === "ub-grid-peace-avenue";
+        const isPrimaryRoad = isPeaceAvenue || p.id === "path-main-loop" || Boolean(p.closed);
         const asphaltY = isPrimaryRoad ? 0.091 : Math.max(0.084, 0.089 - Math.min(5, pIdx) * 0.001);
         const asphaltPoly = isPrimaryRoad ? -2.3 : -2.0;
-        pushRibbon(-1, buildRibbonSliceData(curve, samples, 2.52, 0.052, "#dfd7c5", true));
-        pushRibbon(asphaltPoly, buildRibbonSliceData(curve, samples, 2.1, asphaltY, "#4b505c", true));
+        pushRibbon(-1, buildRibbonSliceData(curve, samples, isPeaceAvenue ? 4.65 : 2.52, 0.052, "#dfd7c5", true));
+        pushRibbon(asphaltPoly, buildRibbonSliceData(curve, samples, isPeaceAvenue ? 3.9 : 2.1, asphaltY, "#4b505c", true));
 
         const dashCount = Math.floor(len / 3.4);
         for (let i = 0; i < dashCount; i++) {
@@ -4325,7 +4317,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             continue;
           }
           const pt = curve.getPointAt(u);
-          if (!isPrimaryRoad && nearOtherRoadCenter(pt.x, pt.z, p.id)) continue;
+          if ((!isPrimaryRoad || isPeaceAvenue) && nearOtherRoadCenter(pt.x, pt.z, p.id)) continue;
           const tan = curve.getTangentAt(u);
           dashTransforms.push(pt.x, 0.106, pt.z, Math.atan2(tan.x, tan.z));
         }
@@ -5070,6 +5062,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
     for (let pass = 0; pass < 2; pass++) {
       pushOut(CITY_SIGN_POS[0], CITY_SIGN_POS[1], 1.85);
+      for (const fountain of UB_FOUNTAINS) pushOut(fountain.x, fountain.z, fountain.radius + 0.38);
+      if (Math.abs(x - UB_RIVER.bridgeX) > UB_RIVER.bridgeHalfWidth - 0.65 &&
+        z > UB_RIVER.northBank - 0.35 && z < UB_RIVER.southBank + 0.35) {
+        z = z < (UB_RIVER.northBank + UB_RIVER.southBank) / 2
+          ? UB_RIVER.northBank - 0.35 : UB_RIVER.southBank + 0.35;
+      }
       for (const pr of currentWorld?.props || []) {
         if (pr.kind === "pond") {
           pushOut(pr.x, pr.z, (pr.radius || 6.6) + 0.25);
@@ -5078,7 +5076,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         }
       }
       for (const ent of creationEntities.values()) {
-        if (ent.interactive?.allowWalkOver) continue;
+        if (ent.interactive?.allowWalkOver || (horseRiding && ent.id === UB_CITY_LAYOUT)) continue;
         if (isSkateHalfpipeEntity(ent)) {
           [x, z] = resolveHalfpipeCollision(ent, x, z, curFeetY);
         } else if (ent.data.category === "building" || ent.data.behavior?.type === "landmark") {
@@ -5331,33 +5329,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     return remotePlayers.getPeerCount();
   }
 
-  function findNearbyHorseMountTarget() {
+  function findNearbyCar() {
     if (!fp.active || interiorSystem.isInside() || horseRiding) return null;
-    let best = null;
-    let bestDist = Infinity;
-    for (const ent of creationEntities.values()) {
-      const id = String(ent?.id || "");
-      const isHorseOrStation =
-        id.startsWith("rainy-horse-") ||
-        id.startsWith("rainy-foal-") ||
-        id === "rainy-hitching-post" ||
-        ent?.data?.v2AssetType === "horse_relay_station";
-      if (!isHorseOrStation) continue;
-      const dx = (ent.x || 0) - fp.x;
-      const dz = (ent.z || 0) - fp.z;
-      const d = Math.hypot(dx, dz);
-      const maxD = id === "rainy-hitching-post" ? 5.6 : ent?.data?.v2AssetType === "horse_relay_station" ? 7.8 : 5.2;
-      if (d < maxD && d < bestDist) {
-        bestDist = d;
-        best = {
-          kind: "mount_horse",
-          id,
-          label: "Хүлэгт мордох",
-          keyHint: "E",
-        };
-      }
-    }
-    return best;
+    if (Math.hypot(fp.x - UB_PARKING.x, fp.z - UB_PARKING.z) > 4.5) return null;
+    return { kind: "mount_horse", id: UB_CITY_LAYOUT, label: "Машинд суух", keyHint: "E" };
   }
 
   function refreshInteractionTarget() {
@@ -5377,8 +5352,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (horseRiding && !inside) {
       target = {
         kind: "dismount_horse",
-        id: "khuleg",
-        label: "Хүлгээс буух",
+        id: UB_CITY_LAYOUT,
+        label: "Машинаас буух",
         keyHint: "E",
       };
     } else {
@@ -5396,7 +5371,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
       // Near a horse, hitching post, or horse relay station -> offer Хүлэгт мордох
       if (!target && fp.active && !inside) {
-        target = findNearbyHorseMountTarget();
+        target = findNearbyCar();
       }
     }
 
@@ -5436,6 +5411,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (ent?.data && !canEnterCreation(ent.data)) return false;
 
     cancelIntroSweep("walk");
+    if (horseRiding) setHorseRiding(false);
     if (interiorSystem.isRiding()) {
       hopOffCurrentVehicle();
     } else if (interiorSystem.isSitting() && !interiorSystem.isInside()) {
@@ -5854,6 +5830,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       }
     }
     if (!fp.active) return;
+    if (horseRiding) setHorseRiding(false);
     fp.active = false;
     fp.vx = 0;
     fp.vz = 0;
@@ -6835,6 +6812,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       floatingSkyBanner.step(t);
     }
 
+    if (!prefersReducedMotion) publicSpace.step(t);
+
     // 1. Step all world entities (vehicles, contraptions, landmarks) & villagers FIRST
     // so passenger riding poses, doorway beacons, and remote peers lock onto exact frame-t transforms!
     const preInside = interiorSystem.isInside();
@@ -7127,7 +7106,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           fp.horizSpeed = horizSpeed;
           fp.sprinting = sprint && horizSpeed > 5.4;
 
-          const bobBlend = prefersReducedMotion || fp.jumpY > 0.02 ? 0 : Math.min(1, horizSpeed / 4.4);
+          const bobBlend = horseRiding || prefersReducedMotion || fp.jumpY > 0.02 ? 0 : Math.min(1, horizSpeed / 4.4);
           if (bobBlend > 0.02) {
             fp.bobPhase += dt * (7.0 + horizSpeed * 0.5);
           }
@@ -7224,16 +7203,20 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           isFirstPerson: true,
         });
       } else {
-        fp.yaw += (fp.goalYaw - fp.yaw) * lookDamp;
+        if (horseRiding) {
+          const targetSpeed = inFwd * (inFwd < 0 ? 5 : sprint ? 19.5 : 13);
+          const braking = isKeyDown("Space", " ");
+          driveSpeed += ((braking ? 0 : targetSpeed) - driveSpeed) *
+            (1 - Math.exp(-dt * (braking ? 12 : inFwd ? 2.6 : 4.5)));
+          driveYaw -= inRight * Math.sign(driveSpeed) * Math.min(1, Math.abs(driveSpeed) / 2.2) * dt * 1.75;
+          fp.yaw = fp.goalYaw = driveYaw;
+          fp.jumpY = fp.jumpVy = 0;
+        } else {
+          fp.yaw += (fp.goalYaw - fp.yaw) * lookDamp;
+        }
         fp.pitch += (fp.goalPitch - fp.pitch) * lookDamp;
 
-        const maxSpeed = horseRiding
-          ? sprint
-            ? 19.5
-            : 11.4
-          : sprint
-            ? 9.6
-            : 5.8;
+        const maxSpeed = sprint ? 9.6 : 5.8;
         const fwdX = -Math.sin(fp.yaw);
         const fwdZ = -Math.cos(fp.yaw);
         const rightX = Math.cos(fp.yaw);
@@ -7242,7 +7225,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         let wishVx = 0;
         let wishVz = 0;
         const inMag = Math.hypot(inFwd, inRight);
-        if (inMag > 0.02) {
+        if (horseRiding) {
+          wishVx = fwdX * driveSpeed;
+          wishVz = fwdZ * driveSpeed;
+        } else if (inMag > 0.02) {
           const scale = Math.min(1, inMag) / inMag;
           const nf = inFwd * scale;
           const nr = inRight * scale;
@@ -7257,8 +7243,15 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         const prevX = fp.x;
         const prevZ = fp.z;
         const [rx, rz] = resolveWalkPosition(fp.x + fp.vx * dt, fp.z + fp.vz * dt, fp.feetY);
-        fp.x = rx;
-        fp.z = rz;
+        if (horseRiding && cachedVehicles.some((vehicle) => {
+          const nextDistance = Math.hypot(vehicle.x - rx, vehicle.z - rz);
+          return nextDistance < 2.4 && nextDistance < Math.hypot(vehicle.x - prevX, vehicle.z - prevZ);
+        })) {
+          driveSpeed = fp.vx = fp.vz = 0;
+        } else {
+          fp.x = rx;
+          fp.z = rz;
+        }
 
         if (fp.jumpY > 0 || fp.jumpVy > 0) {
           fp.jumpY += fp.jumpVy * dt;
@@ -7277,6 +7270,15 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
         const horizSpeed = Math.hypot(fp.x - prevX, fp.z - prevZ) / Math.max(0.001, dt);
         fp.horizSpeed = horizSpeed;
+        if (horseRiding) {
+          const speed = Math.round(horizSpeed * 3.6);
+          const gear = speed === 0 ? "N" : driveSpeed < 0 ? "R" : "D";
+          const readout = `${gear}:${speed}`;
+          if (readout !== lastDriveReadout) {
+            lastDriveReadout = readout;
+            callbacks.onDrivingTelemetry?.({ gear, speed });
+          }
+        }
         fp.sprinting = sprint && horizSpeed > (horseRiding ? 12.0 : 6.4);
 
         const bobBlend = prefersReducedMotion || fp.jumpY > 0.02 ? 0 : Math.min(1, horizSpeed / 4.8);
@@ -7293,7 +7295,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           fp.walkSurfaceY += (targetSurfaceY - fp.walkSurfaceY) * (1 - Math.exp(-dt * 22));
         }
         const groundY = fp.walkSurfaceY;
-        const riderLift = horseRiding ? 0.96 : 0;
+        const riderLift = horseRiding ? -0.42 : 0;
         fp.feetY = groundY + fp.jumpY;
         fp.y = groundY + FP_EYE_HEIGHT + riderLift + settleLift + fp.jumpY + bobY;
 
@@ -7313,7 +7315,6 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         fpCamera.updateMatrixWorld();
 
         worldAtmosphere.step(dt, t, fp.x, fp.z);
-        if (horseRiding) soundscape.stepHooves(horizSpeed, dt);
         skyDome.visible = false;
         oceanMesh.position.set(fp.x, -0.56, fp.z);
         grassUniforms.uFocusXZ.value.set(fp.x, fp.z);
@@ -7334,18 +7335,16 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
                     ? "wave"
                     : "idle";
 
-        riderSteed.group.visible = horseRiding && !ogMode;
+        const parked = creationEntities.get(UB_CITY_LAYOUT);
+        if (parked) parked.group.visible = !horseRiding && !ogMode;
+        playerCar.visible = horseRiding && !ogMode;
         if (horseRiding) {
-          riderSteed.group.position.set(fp.x, groundY + fp.jumpY + Math.abs(bobY) * 0.6, fp.z);
-          riderSteed.group.rotation.y = fp.yaw + Math.PI;
-          const legSwing = Math.sin(fp.bobPhase * 1.8) * Math.min(0.68, horizSpeed * 0.065);
-          riderSteed.legs[0].rotation.x = legSwing;
-          riderSteed.legs[1].rotation.x = -legSwing * 0.85;
-          riderSteed.legs[2].rotation.x = -legSwing;
-          riderSteed.legs[3].rotation.x = legSwing * 0.85;
+          playerCar.position.set(fp.x, groundY + fp.jumpY + Math.abs(bobY) * 0.6, fp.z);
+          playerCar.rotation.y = fp.yaw + Math.PI;
+
         }
 
-        localAvatarRig.root.visible = !ogMode;
+        localAvatarRig.root.visible = !ogMode && !horseRiding;
         localAvatarRig.root.position.set(fp.x, groundY + riderLift + settleLift + fp.jumpY, fp.z);
         localAvatarRig.applyPose({
           dt,
@@ -7360,7 +7359,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         });
       }
     } else {
-      riderSteed.group.visible = false;
+      playerCar.visible = false;
       worldAtmosphere.step(dt, t, cam.tx, cam.tz);
       let handledByFpSwoop = false;
       let swoopHideHead = false;
@@ -7753,11 +7752,21 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   requestAnimationFrame(animate);
 
   function setHorseRiding(active) {
+    if (active && interiorSystem.isInside()) exitCurrentBuilding();
+    const wasDriving = horseRiding;
     horseRiding = Boolean(active);
     if (horseRiding && !fp.active) {
       setDragMode("walk");
     }
-    riderSteed.group.visible = horseRiding && fp.active;
+    if (wasDriving !== horseRiding) {
+      driveSpeed = fp.vx = fp.vz = 0;
+      lastDriveReadout = "";
+      callbacks.onDrivingTelemetry?.({ gear: "N", speed: 0 });
+      driveYaw = fp.yaw;
+      const parked = creationEntities.get(UB_CITY_LAYOUT);
+      if (parked) parked.group.visible = !horseRiding;
+    }
+    playerCar.visible = horseRiding && fp.active;
     if (horseRiding) soundscape.playSfx("chime");
     return horseRiding;
   }
@@ -7767,8 +7776,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       setHorseRiding(true);
       return;
     }
-    horseRiding = false;
-    riderSteed.group.visible = false;
+    setHorseRiding(false);
     if (preset === "birdseye") {
       if (fp.active) setDragMode("pan");
       setCameraPose({ tx: 0, tz: 0, az: 0.785, el: 1.24, zoom: 0.34, snap: false });
@@ -7859,13 +7867,26 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     setJoystickInput,
     enterFirstPerson: () => setDragMode("walk"),
     exitFirstPerson: () => {
-      horseRiding = false;
-      riderSteed.group.visible = false;
+      setHorseRiding(false);
       setDragMode("pan");
     },
     isFirstPerson: () => fp.active,
     setHorseRiding,
     isHorseRiding: () => horseRiding,
+    toggleDrivingLights() {
+      const lights = playerCar.userData.headlights;
+      lights.visible = !lights.visible;
+      return lights.visible;
+    },
+    toggleDrivingCamera() {
+      horseThirdPerson = !horseThirdPerson;
+      return !horseThirdPerson;
+    },
+    soundDrivingHorn() {
+      if (!horseRiding) return;
+      soundscape.ensureStarted?.();
+      soundscape.playSfx("car_horn");
+    },
     setHorseThirdPerson: (v) => {
       horseThirdPerson = Boolean(v);
     },

@@ -1,3 +1,5 @@
+import { UB_STREETS, UB_CITY_LAYOUT } from "./ub_streets";
+import { buildCityRoom } from "../client/voxel/interiors_and_transit.js";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isCreationAllowedOnIsland } from "./content_policy";
@@ -19,7 +21,9 @@ import {
   getRainyStationPosition,
   safePublicUrl,
 } from "./rainy_portfolio_data";
-import { buildRainySeedWorld } from "./rainy_world_seed";
+import { buildHeritageSeedWorld, buildRainySeedWorld } from "./rainy_world_seed";
+import { getCityProjectProfile, getSupportTelegramLink, IT_SUPPORT_OPTIONS } from "./city_project_profiles";
+import { WorldStore } from "./world_store";
 import { isAllowedAppletOrigin } from "./security";
 import { getIslandInlandMargin } from "./town_planner";
 import fs from "node:fs";
@@ -39,9 +43,9 @@ import {
 } from "./mongolian_games_logic";
 import { PortfolioAdminStore } from "./portfolio_admin";
 
-describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural diversity", () => {
-  it("contains all 54 RAINY products with complete MN/EN short descriptions, districts, and unique IDs", () => {
-    assert.equal(RAINY_PROJECTS.length, 54);
+describe("RAINY KHANATE 55-product catalog, 6 imperial districts & architectural diversity", () => {
+  it("contains all 55 RAINY products with complete MN/EN short descriptions, districts, and unique IDs", () => {
+    assert.equal(RAINY_PROJECTS.length, 55);
     assert.equal(RAINY_DISTRICTS.length, 6);
 
     const ids = new Set<string>();
@@ -94,7 +98,7 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
       assert.ok(count >= 4, `District ${d.id} has too few products (${count})`);
       sum += count;
     }
-    assert.equal(sum, 54);
+    assert.equal(sum, 55);
 
     // Architectural diversity: all 14 distinct authentic Mongolian architectural types (>= 12 required)
     assert.ok(
@@ -119,11 +123,11 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
     assert.equal(getProjectById("mongolz")?.archStyle, "royal_ger");
   });
 
-  it("arranges all 54 project landmarks into an organic, varied-radius imperial skyline (10 / 18 / 26) with zero overlap", () => {
+  it("arranges all 55 project landmarks into an organic, varied-radius imperial skyline (11 / 18 / 26) with zero overlap", () => {
     const r0 = RAINY_PROJECTS.filter((p) => p.ring === 0);
     const r1 = RAINY_PROJECTS.filter((p) => p.ring === 1);
     const r2 = RAINY_PROJECTS.filter((p) => p.ring === 2);
-    assert.equal(r0.length, 10);
+    assert.equal(r0.length, 11);
     assert.equal(r1.length, 18);
     assert.equal(r2.length, 26);
 
@@ -142,7 +146,7 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
     assert.equal(tierCounts.get("landmark"), 6);
     assert.equal(tierCounts.get("monumental"), 8);
     assert.equal(tierCounts.get("large"), 14);
-    assert.equal(tierCounts.get("medium"), 16);
+    assert.equal(tierCounts.get("medium"), 17);
     assert.equal(tierCounts.get("small"), 10);
 
     for (let i = 0; i < RAINY_PROJECTS.length; i++) {
@@ -163,19 +167,19 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
   });
 
   it("filters products by all 6 Imperial Districts, kinds, and live bilingual search", () => {
-    assert.equal(filterProjectsByDistrict("all").length, 54);
+    assert.equal(filterProjectsByDistrict("all").length, 55);
     const districtSum = RAINY_DISTRICTS.reduce(
       (acc, d) => acc + filterProjectsByDistrict(d.id).length,
       0,
     );
-    assert.equal(districtSum, 54);
+    assert.equal(districtSum, 55);
 
     // Kind filtering stays backward compatible
     const web = filterProjectsByKind("web");
     const ai = filterProjectsByKind("ai");
     const software = filterProjectsByKind("software");
     const game = filterProjectsByKind("game");
-    assert.equal(web.length + ai.length + software.length + game.length, 54);
+    assert.equal(web.length + ai.length + software.length + game.length, 55);
 
     // Search matching Mongolian, English, and tech stack
     const horseMatches = filterProjectsByDistrict("all", "морин");
@@ -250,7 +254,7 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
 
 describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
   it("builds Kharkhorum Khan's Palace, imperial monuments, 54 diverse Mongolian landmarks, livestock, Khangai peaks, and 3 non-asphalt avenues", () => {
-    const seed = buildRainySeedWorld();
+    const seed = buildHeritageSeedWorld();
     const byId = new Map(seed.creations.map((c) => [c.id, c]));
 
     // Central Kharkhorum capital & monuments (including Silver Tree Fountain)
@@ -324,7 +328,7 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
   });
 
   it("replaces ALL 61 island buildings & landmarks with 20 independent V2 Mongolian Imperial architectural assets + THREE.LOD while keeping creatures untouched", () => {
-    const seed = buildRainySeedWorld();
+    const seed = buildHeritageSeedWorld();
     const byId = new Map(seed.creations.map((c) => [c.id, c]));
 
     assert.ok(MONGOLIAN_V2_ASSETS.length >= 20, "V2 library must define at least 20 named architectural asset types");
@@ -340,7 +344,7 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
       RAINY_LANDMARK_IDS.mailbox,
       ...RAINY_PROJECTS.map((p) => p.creationId),
     ];
-    assert.equal(expectedBuildingIds.length, 62);
+    assert.equal(expectedBuildingIds.length, 63);
 
     const renderedV2Assets = new Set<string>();
     const signatureSet = new Set<string>();
@@ -606,3 +610,97 @@ describe("RAINY WORLD V3 Secure PortfolioAdminStore", () => {
   });
 });
 
+
+it("serves the Ulaanbaatar layout with walkable streets and every portfolio project", () => {
+  const city = buildRainySeedWorld();
+  const creations = new Map(city.creations.map((item) => [item.id, item]));
+  for (const project of RAINY_PROJECTS) {
+    const building = creations.get(project.creationId);
+    assert.equal(building?.architecture, "urban");
+    assert.deepEqual([building.x, building.z], [project.x, project.z]);
+    assert.ok(building.blueprint.parts?.length);
+    assert.equal(buildMongolianArchitectureV2Group(building), null);
+    assert.ok(isCreationAllowedOnIsland(building));
+  }
+  assert.equal(creations.get("ub-city-bus")?.behavior.type, "vehicle_route");
+  assert.deepEqual(city.paths.filter((item) => item.kind === "road"), UB_STREETS);
+  const buildingPalettes = RAINY_PROJECTS.map((project) => creations.get(project.creationId)?.blueprint.palette);
+  assert.ok(new Set(buildingPalettes.map((palette) => palette?.facade)).size >= 50);
+  assert.equal(city.creations.filter((item) => item.behavior.type === "vehicle_route").length, 10);
+  assert.equal(creations.get(UB_CITY_LAYOUT)?.category, "vehicle");
+  assert.ok(!city.creations.some((item) => item.id.startsWith("rainy-horse-")));
+  assert.equal(city.villagers.length, 80);
+  assert.equal(new Set(city.villagers.map((item) => item.id)).size, 80);
+  for (const pedestrian of city.villagers) {
+    assert.ok(pedestrian.stops.length >= 4);
+    assert.ok(pedestrian.stops.every(([x, z]) => getIslandInlandMargin(x, z) > 10));
+  }
+});
+
+it("upgrades a saved heritage world and serves city avenues, custom builds and pedestrians together", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "boro-city-test-"));
+  try {
+    const persistPath = path.join(dir, "world.json");
+    const heritage = buildHeritageSeedWorld();
+    const custom = { ...heritage.creations[0], id: "custom-building", isSeed: false, x: 115, z: 18 };
+    const communityVillager = { ...heritage.villagers[0], id: "villager-aabb1234" };
+    fs.writeFileSync(persistPath, JSON.stringify({
+      ...heritage,
+      creations: [...heritage.creations, custom],
+      villagers: [...heritage.villagers, communityVillager],
+    }));
+    const store = new WorldStore({ getEnv: () => ({}), onBroadcast() {}, persistPath });
+    const city = store.getWorldSnapshot("", "");
+    assert.equal(city.creations.find((item) => item.id === RAINY_LANDMARK_IDS.homeGer)?.architecture, "urban");
+    assert.ok(city.creations.some((item) => item.id === custom.id));
+    assert.equal(city.paths.filter((item) => item.id.startsWith("ub-grid-")).length, UB_STREETS.length);
+    assert.ok(!city.paths.some((item) => item.id === "rainy-kharkhorum-avenue"));
+    assert.equal(city.paths.filter((item) => item.id.startsWith("ub-walkway-")).length, 10);
+    assert.equal(city.villagers.length, 81);
+    assert.ok(city.villagers.some((item) => item.id === communityVillager.id));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("labels the movie venue and opens Telegram with the selected IT service", () => {
+  const movie = getProjectById("rainy-movie");
+  assert.equal(movie?.creationId, "rainy-proj-rainy-movie");
+  assert.equal(getCityProjectProfile(movie.id)?.building.mn, "Кино төв");
+  assert.ok(filterProjectsByDistrict("all", "кино төв").some((project) => project.id === movie.id));
+  for (const service of IT_SUPPORT_OPTIONS) {
+    const destination = new URL(getSupportTelegramLink(service.mn));
+    assert.equal(destination.origin, "https://t.me");
+    assert.equal(destination.pathname, "/boroobro");
+    assert.ok(destination.searchParams.get("text")?.includes(service.mn));
+  }
+});
+
+it("opens both apartment doors and clears their collision bounds", () => {
+  const room = buildCityRoom({ id: "rainy-proj-rainy-movie", name: "KINOMON", blueprint: {} });
+  try {
+    assert.equal(room.theme, "city_room");
+    assert.equal(room.hotspots.length, 2);
+    for (const door of room.hotspots) {
+      assert.match(door.getLabel?.() ?? "", /Орох/);
+      door.onTrigger?.();
+      assert.match(door.getLabel?.() ?? "", /Хаах/);
+    }
+    assert.equal(room.boxObstacles.filter((obstacle) => obstacle.inactive).length, 2);
+  } finally {
+    room.dispose();
+  }
+});
+
+it("furnishes the repair center and movie theater with different room programs", () => {
+  const repair = buildCityRoom({ id: "rainy-proj-itsupport", name: "IT", blueprint: {} });
+  const movie = buildCityRoom({ id: "rainy-proj-rainy-movie", name: "KINOMON", blueprint: {} });
+  try {
+    assert.match(repair.hotspots[0].getLabel?.() ?? "", /Засварын өрөө/);
+    assert.match(movie.hotspots[0].getLabel?.() ?? "", /Кино танхим/);
+    assert.notEqual(repair.boxObstacles.length, movie.boxObstacles.length);
+  } finally {
+    repair.dispose();
+    movie.dispose();
+  }
+});

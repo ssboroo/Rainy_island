@@ -1,3 +1,4 @@
+import { UB_CITY_LAYOUT } from "./ub_streets";
 import nodeCrypto from "node:crypto";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
@@ -320,28 +321,44 @@ export class WorldStore {
     void loadBundledLiveSeed;
     void buildSeedWorld;
 
+    let migratedCityLayout = false;
     // Overlay persisted state if present on disk
     try {
       if (fs.existsSync(this.persistPath)) {
         const disk = JSON.parse(fs.readFileSync(this.persistPath, "utf8")) as Partial<PersistedWorldFile>;
+        migratedCityLayout = !disk.creations?.some((creation) => creation?.id === UB_CITY_LAYOUT);
         if (Array.isArray(disk.creations) && disk.creations.length > 0) {
           const byId = new Map(this.creations.map((c) => [c.id, c]));
           for (const dc of disk.creations) {
-            if (dc && typeof dc.id === "string") byId.set(dc.id, dc);
+            if (!dc || typeof dc.id !== "string") continue;
+            if (migratedCityLayout && dc.isSeed) continue;
+            byId.set(dc.id, dc);
           }
           this.creations = [...byId.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         }
-        if (Array.isArray(disk.paths) && disk.paths.length >= this.paths.length) {
+        if (Array.isArray(disk.paths) && migratedCityLayout) {
+          // Keep community paths while replacing the bundled avenues with the city layout.
+          const bundledIds = this.paths.map((path) => path.id);
+          this.paths.push(...disk.paths.filter((path) =>
+            !path.id.startsWith("rainy-") && !path.id.startsWith("spur-") && !path.id.startsWith("ub-grid-") && !path.id.startsWith("ub-walkway-") &&
+            !bundledIds.some((id) => path.id === id || path.id.startsWith(`${id}-`))));
+        } else if (Array.isArray(disk.paths) && disk.paths.length > 0) {
           this.paths = disk.paths;
         }
-        if (Array.isArray(disk.props) && disk.props.length >= this.props.length) {
+        if (!migratedCityLayout && Array.isArray(disk.props) && disk.props.length >= this.props.length) {
           this.props = disk.props;
         }
-        if (Array.isArray(disk.terrainZones) && disk.terrainZones.length > 0) {
+        if (!migratedCityLayout && Array.isArray(disk.terrainZones) && disk.terrainZones.length > 0) {
           this.terrainZones = disk.terrainZones.slice(0, 28);
         }
         if (Array.isArray(disk.villagers) && disk.villagers.length > 0) {
-          this.villagers = disk.villagers;
+          if (migratedCityLayout) {
+            const legacyNpcId = /^villager-(?![0-9a-f]{8}$)/;
+            this.villagers.push(...disk.villagers.filter((villager) =>
+              !legacyNpcId.test(villager.id) && !villager.id.startsWith("ub-pedestrian-")));
+          } else {
+            this.villagers = disk.villagers;
+          }
         }
         if (Array.isArray(disk.creatorBuilds)) {
           this.creatorBuilds = disk.creatorBuilds;
@@ -360,7 +377,6 @@ export class WorldStore {
       // Ignore corrupted temp cache and retain clean bundled world
     }
 
-    const curatedChanged = false;
     void applyCuratedDistrictRelocations;
 
     // Enforce island content & brand/political neutrality policy on loaded world state
@@ -376,7 +392,7 @@ export class WorldStore {
     // Ensure spatial & voxel overlap audit runs on loaded world state (matching WorldDO initialization)
     this.auditAndRepairWorld();
 
-    if (curatedChanged) {
+    if (migratedCityLayout) {
       this.version += 1;
       this.schedulePersist();
     }
@@ -476,7 +492,6 @@ export class WorldStore {
   private auditAndRepairWorld(): { repairedCount: number; repairs: string[] } {
     const repairs: string[] = [];
 
-    // Keep RAINY's Mongolian steppe free of urban asphalt beltways (earthen trails only)
     void ensureOuterRingRoad;
 
     for (const c of this.creations) {
@@ -1750,13 +1765,15 @@ export class WorldStore {
 
     const contributors = this.creations.filter((c) => !c.isSeed && !c.isCompanion).length;
     const maxVillagers = Math.min(18, 6 + contributors * 2);
+    let communityVillagerCount = this.villagers.filter((v) => !v.id.startsWith("ub-pedestrian-")).length;
     for (const v of patch.newVillagers) {
-      if (this.villagers.length >= maxVillagers) break;
+      if (communityVillagerCount >= maxVillagers) break;
       const tooClose = this.villagers.some(
         (ev) => Math.hypot((ev.homeX ?? 0) - v.homeX, (ev.homeZ ?? 0) - v.homeZ) < 2.2,
       );
       if (!tooClose) {
         this.villagers.push(v);
+        communityVillagerCount += 1;
       }
     }
 
@@ -2187,11 +2204,8 @@ export class WorldStore {
       x,
       z,
       yaw: nextYaw,
-      behavior: prev.behavior
-        ? {
-            ...prev.behavior,
-            facingYaw: nextYaw,
-          }
+      behavior: prev.behavior.type === "landmark"
+        ? { ...prev.behavior, facingYaw: nextYaw }
         : prev.behavior,
     };
     this.version += 1;

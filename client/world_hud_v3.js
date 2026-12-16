@@ -1,6 +1,6 @@
+import { UB_PARKING, UB_STREETS } from "../src/ub_streets.ts";
 // BORO ISLAND — Minimal HUD: Live Mini-Map, Photo Mode, Tour Hub, Clean Settings & Secret Owner Control Room Panel
 import {
-  RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
   RAINY_LANDMARK_IDS,
   RAINY_V2_ASSET_LABELS,
@@ -75,14 +75,15 @@ export function createWorldHudV3({
     ctx.arc(cx, cy, w * 0.48, 0, Math.PI * 2);
     ctx.fill();
 
-    // Concentric district rings
-    ctx.strokeStyle = "rgba(212, 177, 106, 0.22)";
+    ctx.strokeStyle = "rgba(175, 193, 207, 0.42)";
     ctx.lineWidth = 1;
-    for (const rad of [30, 56, 84, 114]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad * scale, 0, Math.PI * 2);
-      ctx.stroke();
+    ctx.beginPath();
+    for (const street of UB_STREETS) {
+      const [[x1, z1], [x2, z2]] = street.points;
+      ctx.moveTo(cx + x1 * scale, cy + z1 * scale);
+      ctx.lineTo(cx + x2 * scale, cy + z2 * scale);
     }
+    ctx.stroke();
 
     // Plot all projects tinted by district
     const projects = getAllPortfolioProjects();
@@ -100,7 +101,7 @@ export function createWorldHudV3({
     ctx.arc(cx, cy, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    const st = RAINY_CAMP_COORDS.silverTree;
+    const st = UB_PARKING;
     ctx.fillStyle = "#5ec4d4";
     ctx.beginPath();
     ctx.arc(cx + st.x * scale, cy + st.z * scale, 2.5, 0, Math.PI * 2);
@@ -294,18 +295,20 @@ export function createWorldHudV3({
   const settingsCloseBtn = document.getElementById("rw-settings-close");
 
   let activeSettingsTab = "environment";
+  let settingsReturnFocus;
 
   function renderSettingsTabs() {
     if (!settingsTabsEl) return;
     const isMn = getLocale() === "mn";
     const tabs = [
-      { id: "environment", label: isMn ? "Орчин ба Цаг агаар" : "Environment" },
-      { id: "graphics", label: isMn ? "График ба Дуу" : "Graphics & Audio" },
+      { id: "environment", label: isMn ? "Орчин" : "Environment" },
+      { id: "graphics", label: isMn ? "График ба дуу" : "Graphics & Audio" },
+      { id: "controls", label: isMn ? "Удирдлага" : "Controls" },
     ];
     settingsTabsEl.innerHTML = tabs
       .map(
         (t) =>
-          `<button type="button" class="rw-tab-btn${t.id === activeSettingsTab ? " is-active" : ""}" data-settings-tab="${t.id}">${t.label}</button>`,
+          `<button type="button" class="rw-tab-btn${t.id === activeSettingsTab ? " is-active" : ""}" data-settings-tab="${t.id}" role="tab" aria-selected="${t.id === activeSettingsTab}" aria-controls="rw-settings-body">${t.label}</button>`,
       )
       .join("");
   }
@@ -397,26 +400,32 @@ export function createWorldHudV3({
       )
       .join("");
 
+    const controls = activeSettingsTab === "controls";
     settingsBody.innerHTML = `
-      <div class="rw-settings-section">
+      <div class="rw-settings-section" ${controls ? "hidden" : ""}>
         <div class="rw-section-label">${isMn ? "Графикийн чанар" : "Graphics Quality"}</div>
         <div class="rw-opt-grid">${qualBtns}</div>
       </div>
-      <div class="rw-settings-section">
-        <div class="rw-section-label">${isMn ? "Монгол орчны дуу хөгжим (Морин хуур · Талын салхи)" : "Mongolian Soundscape (Morin Khuur · Steppe Wind)"}</div>
+      <div class="rw-settings-section" ${controls ? "hidden" : ""}>
+        <div class="rw-section-label">${isMn ? "Орчны дуу" : "Ambient audio"}</div>
         <div class="rw-audio-row">
           <button type="button" class="${audio.muted ? "rw-btn-ghost" : "rw-btn-gold"}" id="rw-audio-toggle">
             ${audio.muted ? (isMn ? "Дуу нээх" : "Enable Audio") : isMn ? "Дуу хаах" : "Mute Audio"}
           </button>
-          <input type="range" id="rw-audio-vol" min="0" max="1" step="0.05" value="${Number(audio.volume || 0.42).toFixed(2)}" aria-label="Volume" />
+          <input type="range" id="rw-audio-vol" min="0" max="1" step="0.05" value="${Number(audio.volume ?? 0.42).toFixed(2)}" aria-label="${isMn ? "Дууны хэмжээ" : "Volume"}" />
         </div>
       </div>
-      <div class="rw-settings-section">
-        <div class="rw-section-label">${isMn ? "Дэлгэц ба Аялал" : "Display & Exploration"}</div>
+      <div class="rw-settings-section" ${controls ? "" : "hidden"}>
+        <div class="rw-section-label">${isMn ? "Дэлгэц ба аялал" : "Display & Exploration"}</div>
+        <dl class="rw-control-keys">
+          <div><dt>W A S D</dt><dd>${isMn ? "Алхах / жолоодох" : "Walk / drive"}</dd></div>
+          <div><dt>E</dt><dd>${isMn ? "Хаалга нээх / машинаас буух" : "Open door / exit car"}</dd></div>
+          <div><dt>Esc</dt><dd>${isMn ? "Горимоос гарах" : "Exit mode"}</dd></div>
+        </dl>
         <div class="rw-opt-grid">
           <button type="button" class="rw-opt-btn" id="rw-fullscreen-btn">${isMn ? "Бүтэн дэлгэц" : "Fullscreen"}</button>
           <button type="button" class="rw-opt-btn" id="rw-camera-birdseye">${isMn ? "Шувууны харц" : "Bird's-Eye View"}</button>
-          <button type="button" class="rw-opt-btn" id="rw-camera-horse">${isMn ? "Хүлэг" : "Хүлэг (Horse)"}</button>
+          <button type="button" class="rw-opt-btn" id="rw-camera-horse">${isMn ? "Машин" : "Drive"}</button>
           <button type="button" class="rw-opt-btn" id="rw-camera-photo">${isMn ? "Зураг авах" : "Photo Mode"}</button>
           <button type="button" class="rw-opt-btn" id="rw-open-tour-btn">${isMn ? "Аялал" : "Guided Tour"}</button>
           <button type="button" class="rw-opt-btn" id="rw-open-naadam-btn">${isMn ? "Наадам" : "Naadam Games"}</button>
@@ -441,8 +450,10 @@ export function createWorldHudV3({
       world.getSoundscape?.()?.setVolume(Number(e.target.value));
     });
     settingsBody.querySelector("#rw-fullscreen-btn")?.addEventListener("click", () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
+      const fullscreen = document.fullscreenElement
+        ? document.exitFullscreen?.()
+        : document.documentElement.requestFullscreen?.();
+      fullscreen?.catch(() => onNotify?.(isMn ? "Бүтэн дэлгэцэд шилжих боломжгүй байна." : "Fullscreen is unavailable."));
     });
     settingsBody.querySelector("#rw-camera-birdseye")?.addEventListener("click", () => {
       settingsModal.hidden = true;
@@ -468,25 +479,50 @@ export function createWorldHudV3({
 
   function openSettings(tab = "environment") {
     if (!settingsModal) return;
-    activeSettingsTab = tab === "graphics" ? "graphics" : "environment";
+    settingsReturnFocus = document.activeElement;
+    activeSettingsTab = ["graphics", "controls"].includes(tab) ? tab : "environment";
     renderSettingsTabs();
     renderSettingsBody();
     settingsModal.hidden = false;
+    settingsCloseBtn?.focus();
+  }
+
+  function closeSettings() {
+    if (!settingsModal || settingsModal.hidden) return;
+    settingsModal.hidden = true;
+    settingsReturnFocus?.focus();
   }
 
   settingsTabsEl?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-settings-tab]");
     if (!btn) return;
-    activeSettingsTab = btn.dataset.settingsTab === "graphics" ? "graphics" : "environment";
+    activeSettingsTab = btn.dataset.settingsTab;
     renderSettingsTabs();
     renderSettingsBody();
+    settingsTabsEl.querySelector("[aria-selected='true']")?.focus();
   });
-
-  settingsCloseBtn?.addEventListener("click", () => {
-    if (settingsModal) settingsModal.hidden = true;
-  });
+  settingsCloseBtn?.addEventListener("click", closeSettings);
   settingsModal?.addEventListener("click", (e) => {
-    if (e.target === settingsModal) settingsModal.hidden = true;
+    if (e.target === settingsModal) closeSettings();
+  });
+  settingsModal?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSettings();
+    }
+    if (e.key !== "Tab") return;
+    const focusable = [...settingsModal.querySelectorAll("button:not([disabled]), input:not([disabled])")]
+      .filter((element) => element.getClientRects().length > 0);
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
   });
 
   // ---------------- 5. Secret Owner Control Room Modal (Behind Central Hall Bookshelf) ----------------

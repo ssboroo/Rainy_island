@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>BORO ISLAND · Төв өргөө</title>
+    <title>BORO ISLAND · Улаанбаатар</title>
     <meta
       name="description"
-      content="BORO ISLAND — XIII зууны Монгол уран барилга, Хархорумын хийцээс сэдэвлэсэн Төв өргөө, 6 бүс ба 54+ бодит бүтээлтэй 3D воксель ертөнц."
+      content="BORO ISLAND — Улаанбаатараас сэдэвлэсэн 3D воксел хот. Төв талбай, шилэн цамхаг, хотын автобус, 80 явган зорчигч, 55 бүтээл."
     />
     <meta name="theme-color" content="#111d32" />
 
@@ -20,18 +20,18 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="BORO ISLAND" />
     <meta property="og:locale" content="mn_MN" />
-    <meta property="og:title" content="BORO ISLAND · Төв өргөө" />
+    <meta property="og:title" content="BORO ISLAND · Улаанбаатар" />
     <meta
       property="og:description"
-      content="BORO ISLAND — XIII зууны Монгол уран барилга, нүүдэлчин соёл ба орчин үеийн технологийн амьд 3D ертөнц."
+      content="BORO ISLAND — Улаанбаатарын төрх, хотын хөдөлгөөн, 55 бүтээлийг нэгтгэсэн 3D воксел портфолио."
     />
 
     <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BORO ISLAND · Төв өргөө" />
+    <meta name="twitter:title" content="BORO ISLAND · Улаанбаатар" />
     <meta
       name="twitter:description"
-      content="BORO ISLAND — XIII зууны Монгол уран барилга, нүүдэлчин соёл ба орчин үеийн технологийн амьд 3D ертөнц."
+      content="BORO ISLAND — Улаанбаатарын төрх, хотын хөдөлгөөн, 55 бүтээлийг нэгтгэсэн 3D воксел портфолио."
     />
 
     <!-- Apple Web App -->
@@ -60,12 +60,13 @@
 
     <!-- Top-Left BORO ISLAND Primary 5-Item Navigation -->
     <header id="portfolio-nav" class="portfolio-nav" aria-label="BORO ISLAND navigation">
-      <button type="button" class="portfolio-brand" data-nav-view="home" title="BORO ISLAND · Төв өргөө">
+      <button type="button" class="portfolio-brand" data-nav-view="home" title="BORO ISLAND · Улаанбаатар">
         <span data-i18n="brand">BORO ISLAND</span>
       </button>
 
-      <nav class="portfolio-nav-links" aria-label="Primary">
+      <nav class="portfolio-nav-links" aria-label="Үндсэн цэс">
         <button type="button" class="portfolio-nav-link" data-nav-view="works" data-i18n="navWorks">Бүтээлүүд</button>
+        <button type="button" class="portfolio-nav-link" data-nav-view="support" data-i18n="navSupport">IT тусламж</button>
         <button type="button" class="portfolio-nav-link" data-nav-view="map" data-i18n="navMap">Газрын зураг</button>
         <button type="button" class="portfolio-nav-link" data-nav-view="character" data-i18n="navCharacter">Миний дүр</button>
         <button type="button" class="portfolio-nav-link" data-nav-view="contact" data-i18n="navContact">Холбоо барих</button>
@@ -77,6 +78,19 @@
         <button type="button" class="portfolio-lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
       </div>
     </header>
+
+    <aside id="drive-hud" class="drive-hud" aria-label="Жолоодлогын самбар" hidden>
+      <div class="drive-readout">
+        <span id="drive-gear" class="drive-gear" aria-label="Араа">N</span>
+        <span id="drive-speed" class="drive-speed">0</span>
+        <span data-i18n="driveUnit">км/ц</span>
+      </div>
+      <div class="drive-actions">
+        <button type="button" id="drive-lights" aria-pressed="false" data-i18n="driveLights">Гэрэл</button>
+        <button type="button" id="drive-horn" data-i18n="driveHorn">Дуут дохио</button>
+        <button type="button" id="drive-camera" aria-pressed="false" data-i18n="driveCamera">Камер</button>
+      </div>
+    </aside>
 
     <!-- Top-Right Camera, Horse Ride, Photo & Sound Controls -->
     <div id="cam-controls" class="cam-controls" role="toolbar" aria-label="Camera and exploration controls">
@@ -126,13 +140,12 @@
           id="cam-horse-btn"
           class="cam-mode-btn"
           aria-pressed="false"
-          title="Хүлэг · Хүлэгт мордох"
+          title="Машин жолоодох"
         >
-          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 19v-6l3-3 3-4 4-1 3 3-1 3-3 1v7" />
-            <path d="M8 15h6" />
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="m4.5 10 1.8-4.3A1.2 1.2 0 0 1 7.4 5h9.2a1.2 1.2 0 0 1 1.1.7l1.8 4.3M4.5 10h15l1 2v5h-17v-5zM6 17v2m12-2v2M6.5 13.7h2m7 0h2"/>
           </svg>
-          <span id="cam-horse-label">Хүлэг</span>
+          <span id="cam-horse-label">Машин</span>
         </button>
       </div>
 
@@ -483,17 +496,16 @@
       <div class="rw-modal-shell rw-modal-wide">
         <header class="rw-modal-header">
           <div>
-            <h2 class="rw-modal-title">ТОХИРГОО · WORLD SETTINGS</h2>
-            <p class="rw-modal-sub">Цаг уур · Улирал · График · Дуу</p>
+            <h2 class="rw-modal-title">Тохиргоо</h2>
           </div>
-          <button type="button" id="rw-settings-close" class="rw-modal-close" aria-label="Close">&times;</button>
+          <button type="button" id="rw-settings-close" class="rw-modal-close" aria-label="Хаах">&times;</button>
         </header>
         <div id="rw-settings-tabs" class="rw-tabs-row" role="tablist"></div>
-        <div id="rw-settings-body" class="rw-modal-body"></div>
+        <div id="rw-settings-body" class="rw-modal-body" role="tabpanel"></div>
       </div>
     </div>
 
-    <!-- Secret Owner Control Room Modal (accessible ONLY behind BORO ISLAND · Төв өргөө bookshelf for verified owner) -->
+    <!-- Secret Owner Control Room Modal (accessible ONLY behind BORO ISLAND · Улаанбаатар bookshelf for verified owner) -->
     <div id="rw-owner-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="BORO ISLAND · Нууц удирдлагын өрөө" hidden>
       <div class="rw-modal-shell rw-modal-wide">
         <header class="rw-modal-header">
@@ -511,7 +523,7 @@
     <!-- Lightweight WebGL Fallback Portfolio View (shown only if WebGL is unavailable) -->
     <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="BORO ISLAND Portfolio">
       <div class="rw-fallback-inner">
-        <h1>BORO ISLAND · Төв өргөө</h1>
+        <h1>BORO ISLAND · Улаанбаатар</h1>
         <p>Миний бүтээлүүд. Миний ертөнц. (Таны төхөөрөмж 3D WebGL дэмжээгүй тул бүтээлүүдийн цэгцтэй жагсаалтыг харуулж байна.)</p>
         <div id="rw-webgl-fallback-grid" class="rw-fallback-grid"></div>
       </div>

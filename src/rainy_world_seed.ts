@@ -15,6 +15,7 @@ import type {
   WorldTerrainZone,
   WorldVillager,
 } from "./types";
+import { applyUlaanbaatarLayout } from "./ulaanbaatar_layout";
 import { normalizeAndGroundBlueprint } from "./voxel_dsl";
 
 /**
@@ -1309,6 +1310,10 @@ function makeGallopRingTargets(radius: number, startIdx: number, count = 12): [n
 }
 
 export function buildRainySeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> {
+  return applyUlaanbaatarLayout(buildHeritageSeedWorld());
+}
+
+export function buildHeritageSeedWorld(): Omit<WorldStateSnapshot, "myCreationId"> {
   const now = Date.now();
   const creations: WorldCreation[] = [];
 

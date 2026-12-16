@@ -3,6 +3,7 @@
 // inside the same creation ID share the exact same physical room with zero exterior light/shadow cost.
 
 import * as THREE from "three";
+import { getProjectByCreationId } from "../../src/rainy_portfolio_data.ts";
 import {
   INTERACTIVE_HIT_LAYER,
 } from "./interactive_games.js";
@@ -942,7 +943,196 @@ function buildMongolianGerRoom(creation, { onOpenOwnerPanel } = {}) {
   };
 }
 
+export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
+  const group = new THREE.Group();
+  const boxObstacles = [];
+  const hotspots = [];
+  const meshes = [];
+  const id = creation.id;
+  const project = getProjectByCreationId(id);
+  const civic = id === "rainy-home-ger";
+  const programs = {
+    cinema: ["Кино танхим", "Үүдний танхим", "theater", "reception"],
+    service: ["Засварын өрөө", "Үйлчлүүлэгчийн өрөө", "workbench", "lounge"],
+    civic: ["Ажлын өрөө", "Хурлын танхим", "library", "meeting"],
+    studio: ["Бичлэгийн өрөө", "Эвлүүлгийн өрөө", "studio", "workbench"],
+    retail: ["Үзүүлэнгийн танхим", "Захиалгын хэсэг", "gallery", "reception"],
+    clinic: ["Зөвлөгөөний өрөө", "Хүлээлгийн танхим", "clinic", "lounge"],
+    lab: ["Судалгааны өрөө", "Үзүүлэнгийн танхим", "lab", "gallery"],
+    arcade: ["Тоглоомын танхим", "Амралтын өрөө", "arcade", "lounge"],
+    classroom: ["Сургалтын танхим", "Уншлагын өрөө", "classroom", "library"],
+    residence: ["Зочны өрөө", "Гал тогоо", "lounge", "kitchen"],
+    office: ["Ажлын өрөө", "Уулзалтын өрөө", "workbench", "meeting"],
+  };
+  const emblem = project?.emblem;
+  const program =
+    civic ? "civic" : id === "rainy-proj-itsupport" ? "service" : emblem === "cinema" ? "cinema"
+    : ["studio", "microphone"].includes(emblem) ? "studio" : emblem === "shop" ? "retail"
+    : emblem === "pharmacy" ? "clinic" : emblem === "chalkboard" ? "classroom"
+    : ["game", "horse", "tarot"].includes(emblem) ? "arcade"
+    : project?.kind === "ai" || ["shield", "radar", "neural"].includes(emblem) ? "lab"
+    : hashString(id) % 3 === 0 ? "residence" : "office";
+  const [leftLabel, rightLabel, leftRoom, rightRoom] = programs[program];
+  const variation = hashString(id);
+  const accent = new THREE.Color(project?.accentHex ?? creation.blueprint?.palette?.accent ?? "#527d76");
+  accent.offsetHSL((variation % 11 - 5) * 0.012, 0.05, 0.08);
+  const wallColor = new THREE.Color(["#eadfcd", "#dce6e7", "#e8e3d2", "#dfe2ed", "#e9ddd6"][variation % 5]);
+  wallColor.lerp(accent, program === "cinema" ? 0.58 : program === "studio" ? 0.38 : 0.12);
+  const materials = {
+    floor: new THREE.MeshStandardMaterial({ color: ["#9d8474", "#b5a995", "#939fa3", "#a49e8b"][variation % 4] }),
+    wall: new THREE.MeshStandardMaterial({ color: wallColor }),
+    trim: new THREE.MeshStandardMaterial({ color: "#46505b" }),
+    door: new THREE.MeshStandardMaterial({ color: accent }),
+    accent: new THREE.MeshStandardMaterial({ color: accent }),
+    display: new THREE.MeshStandardMaterial({ color: "#7ec9db", emissive: "#397986", emissiveIntensity: 0.6 }),
+    wood: new THREE.MeshStandardMaterial({ color: ["#a06f4d", "#735843", "#bc9b71"][variation % 3] }),
+    linen: new THREE.MeshStandardMaterial({ color: "#f0e5ce" }),
+    leaves: new THREE.MeshStandardMaterial({ color: "#467952" }),
+    glass: new THREE.MeshStandardMaterial({ color: "#759ba8" }),
+  };
+  const block = (x, y, z, w, h, d, material, solid = false) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[material]);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    meshes.push(mesh);
+    const bounds = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 };
+    if (solid) boxObstacles.push(bounds);
+    return { mesh, bounds };
+  };
+  block(0, -0.12, 0, 10.6, 0.24, 10.6, "floor");
+  block(0, 3.17, 0, 10.6, 0.25, 10.6, "wall");
+  for (const x of [-5.2, 5.2]) block(x, 1.54, 0, 0.2, 3.1, 10.6, "wall");
+  for (const z of [-5.2, 5.2]) block(0, 1.54, z, 10.6, 3.1, 0.2, "wall");
+  block(0, 1.14, 5.07, 1.4, 2.28, 0.13, "trim");
+
+  const furnish = (x, type) => {
+    const item = (dx, y, z, w, h, d, material, solid = false) =>
+      block(x + dx, y, z, w, h, d, material, solid);
+    const desk = (z = -3.85, width = 2.5) => {
+      item(0, 0.44, z, width, 0.88, 0.77, "wood", true);
+      item(-0.48, 0.21, z + 1.05, 0.57, 0.42, 0.51, "accent", true);
+    };
+    const screen = (xOffset, z, width = 0.86) => item(xOffset, 1.23, z, width, 0.47, 0.12, "display");
+    switch (type) {
+      case "theater":
+      case "classroom":
+        item(0, 1.96, -5.02, 3.5, 1.55, 0.1, "display");
+        for (const row of [-2.15, -3.15]) {
+          for (const dx of [-1.69, -0.98, 0.75, 1.45]) {
+            item(dx, 0.26, row, 0.48, 0.52, 0.54, "accent", true);
+            item(dx, 0.59, row + 0.22, 0.48, 0.57, 0.14, "accent");
+          }
+        }
+        break;
+      case "lounge":
+        item(0, 0.34, -4.56, 3, 0.68, 0.74, "accent", true);
+        item(0, 0.72, -4.89, 3, 0.72, 0.2, "accent");
+        item(0, 0.22, -2.85, 1.38, 0.44, 0.72, "wood", true);
+        item(0.42, 0.49, -2.72, 0.26, 0.10, 0.31, "linen");
+        break;
+      case "kitchen":
+      case "clinic":
+        item(0, 0.46, -4.65, 3.9, 0.92, 0.8, "linen", true);
+        item(-1.65, 1.63, -4.68, 0.78, 2.5, 0.73, "trim", true);
+        item(0.86, 0.95, -4.56, 0.68, 0.08, 0.41, "display");
+        item(1.74, 1.9, -4.98, 0.48, 0.7, 0.18, "accent");
+        break;
+      case "gallery":
+      case "library":
+        for (const side of [-1, 1]) {
+          item(side * 1.33, 1.0, -4.76, 1.23, 2, 0.51, "wood", true);
+          for (const y of [0.56, 1.13, 1.69]) {
+            item(side * 1.33, y, -4.46, 0.91, 0.34, 0.15, y > 1 ? "linen" : "accent");
+          }
+        }
+        item(0, 0.35, -2.8, 1.3, 0.7, 0.75, "trim", true);
+        break;
+      case "meeting":
+        item(0, 0.42, -3.26, 2.48, 0.84, 1.1, "wood", true);
+        for (const dx of [-0.81, 0.81]) {
+          item(dx, 0.33, -2.25, 0.52, 0.66, 0.52, "accent", true);
+          item(dx, 0.33, -4.31, 0.52, 0.66, 0.52, "accent", true);
+        }
+        break;
+      case "arcade":
+      case "lab":
+        for (const dx of [-1.36, 0, 1.36]) {
+          item(dx, 0.69, -4.63, 0.96, 1.38, 0.79, "trim", true);
+          item(dx, 1.39, -4.23, 0.62, 0.74, 0.14, "display");
+          item(dx, 0.67, -4.14, 0.79, 0.18, 0.30, "accent");
+        }
+        break;
+      case "studio":
+        desk(-4.34, 3.05);
+        screen(-0.62, -4.35);
+        screen(0.62, -4.35);
+        for (const dx of [-1.82, 1.82]) item(dx, 1.62, -4.98, 0.49, 1.34, 0.22, "trim");
+        break;
+      case "reception":
+        desk(-3.85, 3.45);
+        item(0, 0.72, -3.37, 2.5, 0.13, 0.18, "accent");
+        screen(0.68, -3.94);
+        break;
+      default:
+        desk();
+        screen(variation % 2 ? -0.58 : 0.54, -3.92);
+        item(1.76, 0.63, -4.66, 0.54, 1.26, 0.58, "trim", true);
+    }
+    const side = variation % 2 ? -1 : 1;
+    item(side * 1.83, 0.19, -1.62, 0.51, 0.38, 0.51, "wood", true);
+    item(side * 1.83, 0.58, -1.62, 0.55, 0.52, 0.51, "leaves");
+  };
+
+  for (const [x, label, roomType] of [[-2.6, leftLabel, leftRoom], [2.6, rightLabel, rightRoom]]) {
+    const z = -0.8;
+    for (const offset of [-1.68, 1.68]) {
+      block(x + offset, 1.54, z, 1.84, 3.1, 0.2, "wall", true);
+    }
+    block(x, 2.67, z, 1.52, 0.84, 0.22, "trim");
+    const door = block(x, 1.11, z, 1.46, 2.22, 0.16, "door", true);
+    let open = false;
+    hotspots.push({
+      id: x < 0 ? "office-door" : "meeting-door",
+      kind: "interior_prop",
+      x, y: 1.15, z,
+      getLabel: () => open ? `${label} · Хаах` : `${label} · Орох`,
+      onTrigger() {
+        open = !open;
+        door.mesh.visible = !open;
+        door.bounds.inactive = open;
+      },
+    });
+    block(x, 0.025, -3.25, 3.5, 0.05, 3.1, "accent");
+    block(x, 2.45, -0.64, 0.86, 0.13, 0.07, "display");
+    block(x, 2.14, -5.06, 3.06, 1.24, 0.10, "glass");
+    furnish(x, roomType);
+  }
+  block(0, 1.54, -3.05, 0.18, 3.1, 4.35, "wall", true);
+  if (creation.id === "rainy-home-ger") {
+    hotspots.push({ id: "owner-console", kind: "owner_panel", ownerOnly: true,
+      label: "Удирдлагын самбар нээх", x: -2.6, y: 1.1, z: -3.45, onTrigger: onOpenOwnerPanel });
+  }
+  const lamp = new THREE.PointLight(program === "arcade" ? "#bbd9ff" : "#fff3da", 14, 15, 1.4);
+  lamp.position.set(0, 2.85, 1.3);
+  group.add(lamp, new THREE.AmbientLight("#dcecff", 1.25));
+  block(0, 0.018, 2.72, 4.8, 0.035, 2.2, "accent");
+  for (const x of [-3.6, 3.6]) {
+    block(x, 2.97, 2.3, 1.52, 0.08, 0.34, "display");
+    block(x, 2.97, -2.9, 1.52, 0.08, 0.34, "display");
+  }
+  return {
+    roomId: creation.id, theme: "city_room", group, boxObstacles, circleObstacles: [], hotspots,
+    sig: `${creation.id}:${creation.name || ""}:${Object.values(creation.blueprint?.palette || {}).join(",")}`,
+    step() {},
+    dispose() {
+      for (const mesh of meshes) mesh.geometry.dispose();
+      for (const material of Object.values(materials)) material.dispose();
+    },
+  };
+}
+
 function buildProceduralRoom(creation, opts = {}) {
+  if (creation?.architecture === "urban") return buildCityRoom(creation, opts);
   // All BORO ISLAND / Mongolian landmarks use authentic ger interior structure (хана, унь, багана, тооно)
   if (typeof creation?.id === "string" && creation.id.startsWith("rainy-")) {
     return buildMongolianGerRoom(creation, opts);
@@ -2090,7 +2280,7 @@ export function createInteriorAndTransitSystem({
       }
 
       for (const b of activeRoom.boxObstacles) {
-        if (b.secretRoomOnly && !secretPassable) continue;
+        if (b.inactive || (b.secretRoomOnly && !secretPassable)) continue;
         const cx = Math.max(b.minX, Math.min(b.maxX, x));
         const cz = Math.max(b.minZ, Math.min(b.maxZ, z));
         const dx = x - cx;
@@ -2540,7 +2730,7 @@ export function createInteriorAndTransitSystem({
           best = {
             kind: "exit_building",
             id: activeRoom.roomId,
-            label: "Exit",
+            label: "Гадагш гарах",
             keyHint: "E",
             execute: () => exitBuilding(),
           };
@@ -2557,7 +2747,7 @@ export function createInteriorAndTransitSystem({
         const dy = (hs.y ?? 1.0) - eyeLocalY;
         const dz = hs.z - lz;
         const d2 = Math.hypot(dx, dz);
-        if (d2 > 2.95) continue;
+        if (d2 > (hs.id.endsWith("-door") && activeRoom.theme === "city_room" ? 1.8 : 2.95)) continue;
         const dot2 = d2 > 1e-4 ? (dx * fwdX + dz * fwdZ) / d2 : 1;
         const d3 = Math.hypot(dx, dy, dz) || 1;
         const dot3 = (dx * look3X + dy * look3Y + dz * look3Z) / d3;
