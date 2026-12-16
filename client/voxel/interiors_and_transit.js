@@ -947,11 +947,23 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
   const boxObstacles = [];
   const hotspots = [];
   const meshes = [];
+  const id = creation.id;
+  const cinema = id === "rainy-proj-rainy-movie" || id === "rainy-proj-cinema3d";
+  const service = id === "rainy-proj-itsupport";
+  const civic = id === "rainy-home-ger";
+  const studio = /video|voice|borodub|art|design/.test(id);
+  const labels = cinema ? ["Кино танхим", "Үүдний танхим"] : service ? ["Засварын өрөө", "Үйлчлүүлэгчийн өрөө"]
+    : civic ? ["Ажлын өрөө", "Хурлын танхим"] : studio ? ["Бичлэгийн өрөө", "Студи"]
+    : hashString(id) % 2 ? ["Зочны өрөө", "Гал тогоо"] : ["Ажлын өрөө", "Уулзалтын өрөө"];
+  const accent = cinema ? "#a23e4c" : service ? "#299cab" : civic ? "#aa7b42" : studio ? "#8e629d" : "#537d65";
   const materials = {
-    floor: new THREE.MeshStandardMaterial({ color: "#a9a39a" }),
-    wall: new THREE.MeshStandardMaterial({ color: "#e2ddd1" }),
+    floor: new THREE.MeshStandardMaterial({ color: cinema ? "#553644" : civic ? "#c2aa88" : "#b0a99c" }),
+    wall: new THREE.MeshStandardMaterial({ color: cinema ? "#553647" : studio ? "#676777" : "#e2ddd1" }),
     trim: new THREE.MeshStandardMaterial({ color: "#46505b" }),
-    door: new THREE.MeshStandardMaterial({ color: "#526e85" }),
+    door: new THREE.MeshStandardMaterial({ color: accent }),
+    accent: new THREE.MeshStandardMaterial({ color: accent }),
+    display: new THREE.MeshStandardMaterial({ color: "#7ec9db", emissive: "#397986", emissiveIntensity: 0.6 }),
+    wood: new THREE.MeshStandardMaterial({ color: "#a06f4d" }),
     glass: new THREE.MeshStandardMaterial({ color: "#759ba8" }),
   };
   const block = (x, y, z, w, h, d, material, solid = false) => {
@@ -969,7 +981,7 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
   for (const z of [-5.2, 5.2]) block(0, 1.54, z, 10.6, 3.1, 0.2, "wall");
   block(0, 1.14, 5.07, 1.4, 2.28, 0.13, "trim");
 
-  for (const [x, label] of [[-2.6, "Ажлын өрөө"], [2.6, "Уулзалтын өрөө"]]) {
+  for (const [x, label] of [[-2.6, labels[0]], [2.6, labels[1]]]) {
     const z = -0.8;
     for (const offset of [-1.68, 1.68]) {
       block(x + offset, 1.54, z, 1.84, 3.1, 0.2, "wall", true);
@@ -988,8 +1000,27 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
         door.bounds.inactive = open;
       },
     });
-    block(x, 2, -5.06, 3.05, 1.36, 0.1, "glass");
-    block(x, 0.52, -3.8, 2.1, 1.04, 0.73, "trim", true);
+    block(x, 0.025, -3.25, 3.5, 0.05, 3.1, "accent");
+    block(x, 2.45, -0.64, 0.86, 0.13, 0.07, "display");
+    if (cinema && x < 0) {
+      block(x, 1.92, -5.04, 3.4, 1.5, 0.09, "display");
+      for (const row of [-2.1, -3.25]) {
+        for (const chairX of [-3.92, -3.23, -1.96, -1.27]) {
+          block(chairX, 0.26, row, 0.48, 0.52, 0.54, "accent", true);
+          block(chairX, 0.59, row + 0.22, 0.48, 0.57, 0.14, "accent");
+        }
+      }
+    } else {
+      block(x, 2, -5.06, 3.05, 1.36, 0.1, "glass");
+      const counter = service || cinema || x > 0;
+      block(x, 0.46, -3.78, counter ? 2.62 : 1.85, 0.92, 0.76, counter ? "trim" : "wood", true);
+      if (service || studio) {
+        block(x, 1.18, -3.93, 0.95, 0.5, 0.13, "display");
+      } else {
+        block(x - 0.92, 1, -3.93, 0.35, 0.23, 0.32, "accent");
+      }
+      block(x + 1.65, 0.33, -2.02, 0.58, 0.66, 0.58, "accent", true);
+    }
   }
   block(0, 1.54, -3.05, 0.18, 3.1, 4.35, "wall", true);
   if (creation.id === "rainy-home-ger") {

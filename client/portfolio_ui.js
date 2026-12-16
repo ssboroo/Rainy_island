@@ -1,4 +1,4 @@
-import { UB_PARKING, UB_STREETS } from "../src/ub_streets.ts";
+import { UB_FOUNTAINS, UB_PARKING, UB_RIVER, UB_STREETS } from "../src/ub_streets.ts";
 import { getCityProjectProfile, getSupportTelegramLink, IT_SUPPORT_OPTIONS } from "../src/city_project_profiles.ts";
 import {
   RAINY_CAMP_COORDS,
@@ -406,7 +406,7 @@ export function createPortfolioUIController({
             <div class="about-stat-label">${escapeHtml(t("statDistricts"))}</div>
           </div>
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">7</div>
+            <div class="about-stat-val tabular-nums">11</div>
             <div class="about-stat-label">${escapeHtml(t("statHorses"))}</div>
           </div>
           <div class="about-stat">
@@ -516,6 +516,8 @@ export function createPortfolioUIController({
         <div class="map-canvas-panel">
           <svg class="camp-map-svg" viewBox="0 0 380 380" aria-label="${escapeHtml(t("mapTitle"))}">
             <rect x="26" y="47" width="328" height="286" rx="12" fill="#e2e8db" stroke="#c2cdbe"/>
+            <rect x="${toSvg(-116)}" y="${toSvg(UB_RIVER.northBank)}" width="${Number(toSvg(116)) - Number(toSvg(-116))}" height="${Number(toSvg(UB_RIVER.southBank)) - Number(toSvg(UB_RIVER.northBank))}" fill="#528e9d" />
+            ${UB_FOUNTAINS.map(({ x, z }) => `<circle cx="${toSvg(x)}" cy="${toSvg(z)}" r="3.3" fill="#40a6bd" stroke="#f0ede2" stroke-width="1"/>`).join("")}
             ${UB_STREETS.map((road) => `<polyline points="${road.points.map(([x, z]) => `${toSvg(x)},${toSvg(z)}`).join(" ")}" fill="none" stroke="#8b9299" stroke-width="4"/>`).join("")}
             <g class="map-svg-pin" data-folio-action="fly-gate" role="button" tabindex="0" aria-label="${escapeHtml(t("mapGate"))}">
               <rect x="185" y="${Number(toSvg(18)) - 5}" width="10" height="10" rx="2" fill="#b18b4b"/>

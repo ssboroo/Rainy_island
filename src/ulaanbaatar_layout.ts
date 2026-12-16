@@ -116,10 +116,14 @@ function storefront(cinema: boolean): { ops: VoxelOp[]; roof: number } {
   if (cinema) {
     for (let x = -12; x <= 12; x += 3) ops.push(box(x, 9, 11, x + 1, 10, 12, "light"));
     ops.push(box(-8, 11, 7, 8, 14, 8, "trim"));
+    for (const x of [-9, -6, 5, 8]) {
+      ops.push(box(x, 10, 8, x + 1, 18, 9, "stone"));
+      ops.push(box(x, 11, 9, x + 1, 16, 10, "light"));
+    }
   } else {
     ops.push(box(-1, 10, 8, 1, 14, 9, "accent"), box(-3, 11, 8, 3, 13, 9, "accent"));
   }
-  return { ops, roof: height };
+  return { ops, roof: cinema ? 18 : height };
 }
 
 function urbanize(creation: WorldCreation, ops: VoxelOp[], roof: number, scaleClass: WorldCreation["scaleClass"], accent = palette.accent) {
@@ -151,6 +155,8 @@ const walkways: [number, number][][] = [
   [[38, -40], [38, -21], [38, -3], [38, 20], [38, 39]],
   [[-38, 39], [-38, 20], [-38, 3], [-38, -21], [-38, -40]],
   [[-62, -44], [-42, -44], [-21, -44], [2, -44], [22, -44]],
+  [[-83, 108], [-62, 108], [-38, 108], [-15, 108], [10, 108]],
+  [[10, 108], [32, 108], [50, 108], [72, 108], [93, 108]],
 ];
 
 const names = ["Ану", "Билгүүн", "Номин", "Тэмүүлэн", "Энхжин", "Мөнх-Оргил", "Саруул", "Тэнүүн"];
@@ -248,6 +254,10 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
     cityVehicle("ub-traffic-pickup", "Пикап", "#a65243", [[-94,42],[94,42],[94,92],[-94,92]], "pickup"),
     cityVehicle("ub-traffic-sedan", "Ногоон суудлын машин", "#479480", [[-74,1],[-16,1],[-16,68],[-74,68]], "sedan"),
     cityVehicle("ub-traffic-shuttle", "Хотын жижиг автобус", "#6d70a0", [[16,0],[55,0],[55,-66],[16,-66]], "van"),
+    cityVehicle("ub-traffic-citybus", "Нийтийн тээврийн автобус", "#3b8e64", [[-113,39],[-54,39],[-54,91],[-113,91]], "bus"),
+    cityVehicle("ub-traffic-cab-east", "Хотын такси", "#f8b729", [[56,42],[113,42],[113,66],[56,66]], "sedan"),
+    cityVehicle("ub-traffic-utility", "Үйлчилгээний пикап", "#344c7e", [[-74,-42],[-34,-42],[-34,-67],[-74,-67]], "pickup"),
+    cityVehicle("ub-traffic-silver", "Мөнгөлөг суудлын машин", "#b8c4cb", [[-113,-94],[-96,-94],[-96,42],[-113,42]], "sedan"),
   ];
   return {
     ...seed,
@@ -293,11 +303,20 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
     ],
     props: [
       ...seed.props.filter((prop) => prop.kind !== "pond"),
+      ...[-104, -87, -49, -31, -13, 11, 31, 46, 66, 84, 103].map((x) => ({
+        id: `ub-promenade-grove-${x}`, kind: "tree_cluster" as const, x, z: 105.3, radius: 1.8, yaw: x * 0.17,
+      })),
+      ...[-9, 9].flatMap((x) => [12, 22, 32].map((z) => ({
+        id: `ub-civic-flowers-${x}-${z}`, kind: "flower_patch" as const, x, z, radius: 1.8, yaw: 0,
+      }))),
+      ...[-75, -53, -25, 25, 53, 75].map((x) => ({
+        id: `ub-park-seat-${x}`, kind: "bench" as const, x, z: 108.7, yaw: Math.PI,
+      })),
       ...[-64, -38, 38, 64].flatMap((z) =>
         [-92, -52, -12, 18, 58, 98].map((x) => ({
           id: `ub-street-light-${x}-${z}`, kind: "lamp_post" as const, x, z, yaw: 0,
         }))),
     ],
-    lastWeaveNote: "BORO ISLAND · Улаанбаатар — хотын 6 бүс, 55 бүтээл, 64 явган зорчигч.",
+    lastWeaveNote: "BORO ISLAND · Улаанбаатар — хотын 6 бүс, 55 бүтээл, 80 явган зорчигч.",
   };
 }

@@ -340,7 +340,7 @@ export class WorldStore {
           // Keep community paths while replacing the bundled avenues with the city layout.
           const bundledIds = this.paths.map((path) => path.id);
           this.paths.push(...disk.paths.filter((path) =>
-            !path.id.startsWith("rainy-") && !path.id.startsWith("spur-") &&
+            !path.id.startsWith("rainy-") && !path.id.startsWith("spur-") && !path.id.startsWith("ub-grid-") && !path.id.startsWith("ub-walkway-") &&
             !bundledIds.some((id) => path.id === id || path.id.startsWith(`${id}-`))));
         } else if (Array.isArray(disk.paths) && disk.paths.length > 0) {
           this.paths = disk.paths;

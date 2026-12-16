@@ -1,4 +1,5 @@
-import { UB_CITY_LAYOUT, UB_PARKING } from "../../src/ub_streets.ts";
+import { createUlaanbaatarPublicSpace } from "./ub_public_space.js";
+import { UB_CITY_LAYOUT, UB_FOUNTAINS, UB_PARKING, UB_RIVER } from "../../src/ub_streets.ts";
 // GeminIsland — Endless Sunlit Voxel World Engine.
 // Features:
 //  - Multi-biome voxel turf ground shader (clover meadow, sandy shore, misty moss, volcanic basalt w/ glowing magma cracks, snow frost, stone plaza, autumn grove, desert mesa) — 0 extra draw calls, 0 Z-fighting
@@ -3411,6 +3412,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   citySignboard.group.matrixAutoUpdate = false;
   scene.add(citySignboard.group);
 
+  const publicSpace = createUlaanbaatarPublicSpace();
+  scene.add(publicSpace.group);
+
   const floatingSkyBanner = createFloatingSkyBanner();
   scene.add(floatingSkyBanner.group);
 
@@ -3596,9 +3600,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let ogSettledFrames = 0;
 
   const HOME_TX = 0;
-  const HOME_TZ = 5.5;
-  const HOME_AZ = 0.36;
-  const HOME_EL = 0.45;
+  const HOME_TZ = 22;
+  const HOME_AZ = 0.26;
+  const HOME_EL = 0.59;
   const MIN_EL = 0.135;
   const MAX_EL = 1.24;
   let ownerVerified = false;
@@ -3607,7 +3611,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   function getHomeZoom() {
     const w = canvas.clientWidth || window.innerWidth || 1280;
     const h = Math.max(1, canvas.clientHeight || window.innerHeight || 800);
-    return w / h < 0.78 ? 0.40 : 0.46;
+    return w / h < 0.78 ? 0.43 : 0.59;
   }
 
   function getBaseFpFov() {
@@ -4290,11 +4294,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       const samples = Math.min(200, Math.max(28, Math.round(len * 1.45)));
 
       if (p.kind === "road") {
-        const isPrimaryRoad = p.id === "path-main-loop" || Boolean(p.closed);
+        const isPeaceAvenue = p.id === "ub-grid-peace-avenue";
+        const isPrimaryRoad = isPeaceAvenue || p.id === "path-main-loop" || Boolean(p.closed);
         const asphaltY = isPrimaryRoad ? 0.091 : Math.max(0.084, 0.089 - Math.min(5, pIdx) * 0.001);
         const asphaltPoly = isPrimaryRoad ? -2.3 : -2.0;
-        pushRibbon(-1, buildRibbonSliceData(curve, samples, 2.52, 0.052, "#dfd7c5", true));
-        pushRibbon(asphaltPoly, buildRibbonSliceData(curve, samples, 2.1, asphaltY, "#4b505c", true));
+        pushRibbon(-1, buildRibbonSliceData(curve, samples, isPeaceAvenue ? 4.65 : 2.52, 0.052, "#dfd7c5", true));
+        pushRibbon(asphaltPoly, buildRibbonSliceData(curve, samples, isPeaceAvenue ? 3.9 : 2.1, asphaltY, "#4b505c", true));
 
         const dashCount = Math.floor(len / 3.4);
         for (let i = 0; i < dashCount; i++) {
@@ -4305,7 +4310,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             continue;
           }
           const pt = curve.getPointAt(u);
-          if (!isPrimaryRoad && nearOtherRoadCenter(pt.x, pt.z, p.id)) continue;
+          if ((!isPrimaryRoad || isPeaceAvenue) && nearOtherRoadCenter(pt.x, pt.z, p.id)) continue;
           const tan = curve.getTangentAt(u);
           dashTransforms.push(pt.x, 0.106, pt.z, Math.atan2(tan.x, tan.z));
         }
@@ -5050,6 +5055,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
     for (let pass = 0; pass < 2; pass++) {
       pushOut(CITY_SIGN_POS[0], CITY_SIGN_POS[1], 1.85);
+      for (const fountain of UB_FOUNTAINS) pushOut(fountain.x, fountain.z, fountain.radius + 0.38);
+      if (Math.abs(x - UB_RIVER.bridgeX) > UB_RIVER.bridgeHalfWidth - 0.65 &&
+        z > UB_RIVER.northBank - 0.35 && z < UB_RIVER.southBank + 0.35) {
+        z = z < (UB_RIVER.northBank + UB_RIVER.southBank) / 2
+          ? UB_RIVER.northBank - 0.35 : UB_RIVER.southBank + 0.35;
+      }
       for (const pr of currentWorld?.props || []) {
         if (pr.kind === "pond") {
           pushOut(pr.x, pr.z, (pr.radius || 6.6) + 0.25);
@@ -6792,6 +6803,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (!ogMode && !prefersReducedMotion) {
       floatingSkyBanner.step(t);
     }
+
+    if (!prefersReducedMotion) publicSpace.step(t);
 
     // 1. Step all world entities (vehicles, contraptions, landmarks) & villagers FIRST
     // so passenger riding poses, doorway beacons, and remote peers lock onto exact frame-t transforms!

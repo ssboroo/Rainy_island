@@ -3574,3 +3574,29 @@ body.is-tour-active .bottom-dock {
 
 
 
+
+#rw-settings-modal .rw-modal-shell {
+  width: min(100%, 620px);
+  background: #111d28;
+  border: 1px solid #405766;
+  border-radius: 20px;
+  color: #edf4f6;
+}
+#rw-settings-modal .rw-modal-header { align-items: center; border-color: #314554; }
+#rw-settings-modal .rw-modal-title { color: #f1f6f7; letter-spacing: 0; font-size: 1.36rem; }
+#rw-settings-modal .rw-tabs-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#rw-settings-modal .rw-tab-btn { min-height: 42px; color: #cfdee6; }
+#rw-settings-modal .rw-tab-btn.is-active { color: #0d2931; background: #86d2cd; }
+#rw-settings-modal .rw-settings-section {
+  border: 1px solid #354958;
+  background: #182835;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+#rw-settings-modal .rw-section-label { color: #b6e4e4; letter-spacing: 0; text-transform: none; }
+#rw-settings-modal .rw-opt-btn { min-height: 42px; }
+#rw-settings-modal :is(button, input):focus-visible { outline: 2px solid #8be0da; outline-offset: 3px; }
+.rw-control-keys { display: grid; gap: 8px; margin: 10px 0 14px; }
+.rw-control-keys > div { display: grid; grid-template-columns: 5.5rem 1fr; align-items: center; gap: 8px; }
+.rw-control-keys dt { font-family: monospace; color: #9ed9dc; }
+.rw-control-keys dd { margin: 0; }

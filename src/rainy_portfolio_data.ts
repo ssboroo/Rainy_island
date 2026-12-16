@@ -1616,7 +1616,7 @@ function buildOrderedEmpireProjects(): RainyProject[] {
   }
 
   return orderedRaw.map((item, index) => {
-    const pos = { ...getRainyStationPosition(index), ...UB_LOTS[index] };
+    const pos = { ...getRainyStationPosition(index), ...UB_LOTS[index === 2 ? 54 : index] };
     const meta = PROJECT_IMPERIAL_META[item.id] ?? {
       district: "kharkhorum" as RainyDistrictId,
       archStyle: "royal_ger" as RainyArchStyle,
@@ -1681,7 +1681,7 @@ export const RAINY_PROJECTS: RainyProject[] = [
     emblem: "cinema",
     index: existingProjects.length,
     ring: 0,
-    ...UB_LOTS[54],
+    ...UB_LOTS[2],
   },
 ];
 

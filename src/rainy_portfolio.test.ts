@@ -624,11 +624,11 @@ it("serves the Ulaanbaatar layout with walkable streets and every portfolio proj
   }
   assert.equal(creations.get("ub-city-bus")?.behavior.type, "vehicle_route");
   assert.deepEqual(city.paths.filter((item) => item.kind === "road"), UB_STREETS);
-  assert.equal(city.creations.filter((item) => item.behavior.type === "vehicle_route").length, 6);
+  assert.equal(city.creations.filter((item) => item.behavior.type === "vehicle_route").length, 10);
   assert.equal(creations.get(UB_CITY_LAYOUT)?.category, "vehicle");
   assert.ok(!city.creations.some((item) => item.id.startsWith("rainy-horse-")));
-  assert.equal(city.villagers.length, 64);
-  assert.equal(new Set(city.villagers.map((item) => item.id)).size, 64);
+  assert.equal(city.villagers.length, 80);
+  assert.equal(new Set(city.villagers.map((item) => item.id)).size, 80);
   for (const pedestrian of city.villagers) {
     assert.ok(pedestrian.stops.length >= 4);
     assert.ok(pedestrian.stops.every(([x, z]) => getIslandInlandMargin(x, z) > 10));
@@ -653,8 +653,8 @@ it("upgrades a saved heritage world and serves city avenues, custom builds and p
     assert.ok(city.creations.some((item) => item.id === custom.id));
     assert.equal(city.paths.filter((item) => item.id.startsWith("ub-grid-")).length, UB_STREETS.length);
     assert.ok(!city.paths.some((item) => item.id === "rainy-kharkhorum-avenue"));
-    assert.equal(city.paths.filter((item) => item.id.startsWith("ub-walkway-")).length, 8);
-    assert.equal(city.villagers.length, 65);
+    assert.equal(city.paths.filter((item) => item.id.startsWith("ub-walkway-")).length, 10);
+    assert.equal(city.villagers.length, 81);
     assert.ok(city.villagers.some((item) => item.id === communityVillager.id));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

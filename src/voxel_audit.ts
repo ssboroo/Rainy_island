@@ -833,7 +833,7 @@ const SEED_PATH_IDS = new Set([
   "path-bookshop-spur",
   "path-green-walk",
   ...UB_STREETS.map((path) => path.id),
-  ...Array.from({ length: 8 }, (_, index) => `ub-walkway-${index}`),
+  ...Array.from({ length: 10 }, (_, index) => `ub-walkway-${index}`),
 ]);
 
 const SEED_PROP_IDS = new Set([

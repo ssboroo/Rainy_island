@@ -638,6 +638,23 @@ function getStandardPropProtoMesh(prop) {
     }
     return m;
   }
+  if (prop.kind === "tree_cluster") {
+    const variant = Math.abs(Math.round(prop.x + prop.z * 3)) % 3;
+    const key = `city-tree:${variant}`;
+    let tree = propProtoCache.get(key);
+    if (!tree) {
+      const voxels = new Vox(140 + variant);
+      const colors = ["#668e46", "#4c7741", "#7a954c", "#9ca65c"];
+      voxels.box(-1, 0, -1, 2, 14 + variant, 2, "#785b3f");
+      voxels.box(-5, 8, -4, 5, 16, 4, colors[variant]);
+      voxels.box(-4, 13, -5, 4, 21 + variant, 5, colors[(variant + 1) % colors.length]);
+      voxels.box(-2, 19, -3, 3, 24 + variant, 3, colors[(variant + 2) % colors.length]);
+      voxels.box(3, 10, -2, 7, 15, 3, colors[(variant + 3) % colors.length]);
+      tree = buildVoxelMesh(voxels, { scale: 0.2 });
+      propProtoCache.set(key, tree);
+    }
+    return tree;
+  }
   const rawSeed = Math.abs(Math.round((prop.x || 1) * 13 + (prop.z || 1) * 29)) + 91;
   const variant = rawSeed % 8;
   const key = `flower:${variant}`;
