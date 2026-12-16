@@ -20,6 +20,7 @@ import {
   safePublicUrl,
 } from "./rainy_portfolio_data";
 import { buildHeritageSeedWorld, buildRainySeedWorld } from "./rainy_world_seed";
+import { getCityProjectProfile, getSupportTelegramLink, IT_SUPPORT_OPTIONS } from "./city_project_profiles";
 import { WorldStore } from "./world_store";
 import { isAllowedAppletOrigin } from "./security";
 import { getIslandInlandMargin } from "./town_planner";
@@ -40,9 +41,9 @@ import {
 } from "./mongolian_games_logic";
 import { PortfolioAdminStore } from "./portfolio_admin";
 
-describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural diversity", () => {
-  it("contains all 54 RAINY products with complete MN/EN short descriptions, districts, and unique IDs", () => {
-    assert.equal(RAINY_PROJECTS.length, 54);
+describe("RAINY KHANATE 55-product catalog, 6 imperial districts & architectural diversity", () => {
+  it("contains all 55 RAINY products with complete MN/EN short descriptions, districts, and unique IDs", () => {
+    assert.equal(RAINY_PROJECTS.length, 55);
     assert.equal(RAINY_DISTRICTS.length, 6);
 
     const ids = new Set<string>();
@@ -95,7 +96,7 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
       assert.ok(count >= 4, `District ${d.id} has too few products (${count})`);
       sum += count;
     }
-    assert.equal(sum, 54);
+    assert.equal(sum, 55);
 
     // Architectural diversity: all 14 distinct authentic Mongolian architectural types (>= 12 required)
     assert.ok(
@@ -120,11 +121,11 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
     assert.equal(getProjectById("mongolz")?.archStyle, "royal_ger");
   });
 
-  it("arranges all 54 project landmarks into an organic, varied-radius imperial skyline (10 / 18 / 26) with zero overlap", () => {
+  it("arranges all 55 project landmarks into an organic, varied-radius imperial skyline (11 / 18 / 26) with zero overlap", () => {
     const r0 = RAINY_PROJECTS.filter((p) => p.ring === 0);
     const r1 = RAINY_PROJECTS.filter((p) => p.ring === 1);
     const r2 = RAINY_PROJECTS.filter((p) => p.ring === 2);
-    assert.equal(r0.length, 10);
+    assert.equal(r0.length, 11);
     assert.equal(r1.length, 18);
     assert.equal(r2.length, 26);
 
@@ -143,7 +144,7 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
     assert.equal(tierCounts.get("landmark"), 6);
     assert.equal(tierCounts.get("monumental"), 8);
     assert.equal(tierCounts.get("large"), 14);
-    assert.equal(tierCounts.get("medium"), 16);
+    assert.equal(tierCounts.get("medium"), 17);
     assert.equal(tierCounts.get("small"), 10);
 
     for (let i = 0; i < RAINY_PROJECTS.length; i++) {
@@ -164,19 +165,19 @@ describe("RAINY KHANATE 54-product catalog, 6 imperial districts & architectural
   });
 
   it("filters products by all 6 Imperial Districts, kinds, and live bilingual search", () => {
-    assert.equal(filterProjectsByDistrict("all").length, 54);
+    assert.equal(filterProjectsByDistrict("all").length, 55);
     const districtSum = RAINY_DISTRICTS.reduce(
       (acc, d) => acc + filterProjectsByDistrict(d.id).length,
       0,
     );
-    assert.equal(districtSum, 54);
+    assert.equal(districtSum, 55);
 
     // Kind filtering stays backward compatible
     const web = filterProjectsByKind("web");
     const ai = filterProjectsByKind("ai");
     const software = filterProjectsByKind("software");
     const game = filterProjectsByKind("game");
-    assert.equal(web.length + ai.length + software.length + game.length, 54);
+    assert.equal(web.length + ai.length + software.length + game.length, 55);
 
     // Search matching Mongolian, English, and tech stack
     const horseMatches = filterProjectsByDistrict("all", "морин");
@@ -341,7 +342,7 @@ describe("RAINY KHANATE Mongolian Digital Empire voxel world seed", () => {
       RAINY_LANDMARK_IDS.mailbox,
       ...RAINY_PROJECTS.map((p) => p.creationId),
     ];
-    assert.equal(expectedBuildingIds.length, 62);
+    assert.equal(expectedBuildingIds.length, 63);
 
     const renderedV2Assets = new Set<string>();
     const signatureSet = new Set<string>();
@@ -651,5 +652,18 @@ it("upgrades a saved heritage world and serves city avenues, custom builds and p
     assert.ok(city.villagers.some((item) => item.id === communityVillager.id));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("links the movie venue to its source and opens Telegram with the selected IT service", () => {
+  const movie = getProjectById("rainy-movie");
+  assert.equal(movie?.creationId, "rainy-proj-rainy-movie");
+  assert.equal(getCityProjectProfile(movie.id)?.source, "https://github.com/ssboroo/Rainy-movie");
+  assert.ok(filterProjectsByDistrict("all", "кино төв").some((project) => project.id === movie.id));
+  for (const service of IT_SUPPORT_OPTIONS) {
+    const destination = new URL(getSupportTelegramLink(service.mn));
+    assert.equal(destination.origin, "https://t.me");
+    assert.equal(destination.pathname, "/boroobro");
+    assert.ok(destination.searchParams.get("text")?.includes(service.mn));
   }
 });

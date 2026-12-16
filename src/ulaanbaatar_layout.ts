@@ -1,3 +1,4 @@
+import { getCityProjectProfile } from "./city_project_profiles";
 import { RAINY_LANDMARK_IDS, RAINY_PROJECTS } from "./rainy_portfolio_data";
 import type { VoxelOp, WorldCreation, WorldStateSnapshot, WorldVillager } from "./types";
 import { normalizeAndGroundBlueprint } from "./voxel_dsl";
@@ -10,6 +11,7 @@ const palette = {
   clear: "#72adc2",
   dark: "#263e51",
   light: "#e1b674",
+  accent: "#2689bc",
 };
 
 function box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number,
@@ -78,7 +80,28 @@ function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: numb
   return { ops, roof: roof + 1 };
 }
 
-function urbanize(creation: WorldCreation, ops: VoxelOp[], roof: number, scaleClass: WorldCreation["scaleClass"]) {
+function storefront(cinema: boolean): { ops: VoxelOp[]; roof: number } {
+  const width = cinema ? 14 : 10;
+  const height = cinema ? 16 : 12;
+  const ops = [
+    box(-width - 1, 0, -8, width + 1, 2, 10, "concrete"),
+    box(-width, 2, -7, width, height, 7, cinema ? "dark" : "trim"),
+    box(-width, height - 2, 7, width, height, 8, "accent"),
+    box(-width - 1, 9, 7, width + 1, 10, 11, "accent"),
+    box(-3, 2, 7, 3, 8, 8, "clear"),
+    box(-width + 1, 2, 7, -4, 8, 8, "glass"),
+    box(4, 2, 7, width - 1, 8, 8, "glass"),
+  ];
+  if (cinema) {
+    for (let x = -12; x <= 12; x += 3) ops.push(box(x, 9, 11, x + 1, 10, 12, "light"));
+    ops.push(box(-8, 11, 7, 8, 14, 8, "trim"));
+  } else {
+    ops.push(box(-1, 10, 8, 1, 14, 9, "accent"), box(-3, 11, 8, 3, 13, 9, "accent"));
+  }
+  return { ops, roof: height };
+}
+
+function urbanize(creation: WorldCreation, ops: VoxelOp[], roof: number, scaleClass: WorldCreation["scaleClass"], accent = palette.accent) {
   return {
     ...creation,
     architecture: "urban" as const,
@@ -88,7 +111,7 @@ function urbanize(creation: WorldCreation, ops: VoxelOp[], roof: number, scaleCl
       description: creation.description,
       category: creation.category,
       scaleClass,
-      palette: { ...creation.blueprint.palette, ...palette },
+      palette: { ...creation.blueprint.palette, ...palette, accent },
       ops,
       parts: roof ? creation.blueprint.parts?.map((part) => ({
         ...part,
@@ -216,14 +239,19 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
       }
       const entry = projects.get(creation.id);
       if (!entry) return creation;
-      const { ops, roof } = cityBuilding(entry.index, entry.project.ring);
-      return urbanize(creation, ops, roof, entry.project.ring === 0 ? "colossal" : "large");
+      const { project, index } = entry;
+      const profile = getCityProjectProfile(project.id);
+      const isCinema = project.id === "rainy-movie" || project.id === "cinema3d";
+      const isStorefront = isCinema || project.id === "itsupport";
+      const { ops, roof } = isStorefront ? storefront(isCinema) : cityBuilding(index, project.ring);
+      if (profile && !isStorefront) ops.push(box(-8, 4, 9, 8, 5, 10, "accent"));
+      return urbanize(creation, ops, roof, project.ring === 0 ? "colossal" : "large", profile?.accent);
     }), cityBus(avenues[0].points)],
     paths: [
       ...avenues,
       ...walkways.map((points, index) => ({ id: `ub-walkway-${index}`, kind: "cobblestone" as const, points })),
     ],
     villagers: buildPedestrians(),
-    lastWeaveNote: "BORO ISLAND · Улаанбаатар — хотын 6 бүс, 54 бүтээл, 64 явган зорчигч.",
+    lastWeaveNote: "BORO ISLAND · Улаанбаатар — хотын 6 бүс, 55 бүтээл, 64 явган зорчигч.",
   };
 }

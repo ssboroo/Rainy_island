@@ -1,5 +1,5 @@
+import { getCityProjectProfile, getSupportTelegramLink, IT_SUPPORT_OPTIONS } from "../src/city_project_profiles.ts";
 import {
-  RAINY_ARCH_LABELS,
   RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
   RAINY_HERITAGE_NOTES,
@@ -215,7 +215,7 @@ export function createPortfolioUIController({
       .map((p) => {
         const idxStr = String(p.index + 1).padStart(2, "0");
         const district = getDistrictById(p.district);
-        const archLabel = RAINY_ARCH_LABELS[p.archStyle]?.[locale] || p.stationName[locale];
+        const archLabel = getCityProjectProfile(p.id)?.building[locale] ?? p.stationName[locale];
         const pubUrl = safePublicUrl(p.website);
         return `
           <article class="work-card" data-project-card="${escapeHtml(p.id)}">
@@ -305,7 +305,9 @@ export function createPortfolioUIController({
     const nextProj = allProjects[(listIdx + 1) % allProjects.length];
     const pubUrl = safePublicUrl(project.website);
     const district = getDistrictById(project.district);
-    const archLabel = RAINY_ARCH_LABELS[project.archStyle]?.[locale] || "";
+    const profile = getCityProjectProfile(project.id);
+    const archLabel = profile?.building[locale] ?? (locale === "mn" ? "Хотын барилга" : "City building");
+    const isSupport = project.id === "itsupport";
     const stationNum = String(listIdx + 1).padStart(2, "0");
 
     const featuresHtml = project.features[locale]
@@ -346,7 +348,19 @@ export function createPortfolioUIController({
           <span aria-hidden="true">·</span>
           <span>${escapeHtml(project.status[locale])}</span>
         </div>
-        <p class="project-lead">${escapeHtml(project.summary[locale])}</p>
+        <p class="project-lead">${escapeHtml(profile?.detail[locale] ?? project.summary[locale])}</p>
+        ${isSupport ? `
+          <div class="project-section">
+            <h3 class="project-section-label">${locale === "mn" ? "Telegram-аар тусламж захиалах" : "Request IT support on Telegram"}</h3>
+            <div class="project-cta-row">
+              ${IT_SUPPORT_OPTIONS.map((service) => `
+                <a class="folio-btn folio-btn-primary" href="${escapeHtml(getSupportTelegramLink(service.mn))}"
+                    target="_blank" rel="noopener noreferrer">${escapeHtml(service[locale])} ↗</a>
+              `).join("")}
+            </div>
+            <p>${locale === "mn" ? "Үйлчилгээгээ сонгоод Telegram-д асуудлаа товч бичиж илгээнэ." : "Choose a service, add a brief description, and send your message in Telegram."}</p>
+          </div>
+        ` : ""}
 
         <div class="project-section">
           <h3 class="project-section-label">${escapeHtml(t("featuresLabel"))}</h3>
@@ -354,6 +368,7 @@ export function createPortfolioUIController({
         </div>
 
         <div class="project-cta-row">
+          ${profile ? `<a class="folio-btn folio-btn-ghost" href="${escapeHtml(profile.source)}" target="_blank" rel="noopener noreferrer">${locale === "mn" ? "GitHub дээр үзэх" : "View on GitHub"} ↗</a>` : ""}
           ${
             pubUrl
               ? `<a class="folio-btn folio-btn-accent" href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openSite"))} ↗</a>`
@@ -474,7 +489,7 @@ export function createPortfolioUIController({
     return getAllPortfolioProjects()
       .filter((p) => p.district === districtId)
       .map((p) => {
-        const archLabel = RAINY_ARCH_LABELS[p.archStyle]?.[locale] || p.stationName[locale];
+        const archLabel = getCityProjectProfile(p.id)?.building[locale] ?? p.stationName[locale];
         return `
           <button type="button" class="map-station-row" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}">
             <span class="map-station-dot" style="background: ${escapeHtml(p.accentHex)}"></span>
@@ -739,6 +754,10 @@ export function createPortfolioUIController({
       onRecenter?.();
       return;
     }
+    if (view === "support") {
+      openView("project", { projectId: "itsupport" });
+      return;
+    }
     if (view === "tour" || view === "games" || view === "character" || view === "settings" || view === "contact") {
       closeDialog();
       onNavAction?.(view);
@@ -778,7 +797,7 @@ export function createPortfolioUIController({
     const proj = getProjectByCreationId(creation.id);
     if (proj) {
       const dist = getDistrictById(proj.district);
-      const arch = RAINY_ARCH_LABELS[proj.archStyle]?.[locale] || proj.stationName[locale];
+      const arch = getCityProjectProfile(proj.id)?.building[locale] ?? proj.stationName[locale];
       return {
         name: proj.title,
         status: `${dist.shortName[locale]} · ${arch} · ${t("clickToOpen")}`,

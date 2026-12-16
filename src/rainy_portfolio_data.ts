@@ -1,3 +1,5 @@
+import { getCityProjectProfile } from "./city_project_profiles";
+
 export type Locale = "mn" | "en";
 
 export type ProjectKind = "web" | "ai" | "software" | "game";
@@ -1090,7 +1092,7 @@ const RAW_PROJECTS: RawProjectDef[] = [
     id: "itsupport",
     repoName: "itsupport",
     title: "IT Тусламж by RAINY",
-    stationMn: "Техникийн тусламж",
+    stationMn: "IT үйлчилгээний төв",
     stationEn: "IT Care Station",
     kind: "web",
     tech: "TypeScript / Service",
@@ -1648,7 +1650,41 @@ function buildOrderedEmpireProjects(): RainyProject[] {
   });
 }
 
-export const RAINY_PROJECTS: RainyProject[] = buildOrderedEmpireProjects();
+const existingProjects = buildOrderedEmpireProjects();
+
+export const RAINY_PROJECTS: RainyProject[] = [
+  ...existingProjects,
+  {
+    id: "rainy-movie",
+    repoName: "Rainy-movie",
+    creationId: "rainy-proj-rainy-movie",
+    title: "KINOMON · Rainy Movie",
+    stationName: { mn: "Кино төв", en: "Cinema" },
+    district: "artisans_guild",
+    archStyle: "creative_palace",
+    v2AssetType: "courtyard_complex",
+    sizeTier: "medium",
+    kind: "web",
+    tech: "Next.js / TypeScript / PostgreSQL / Prisma",
+    summary: {
+      mn: "Киноны мэдээллийг Монгол хэлээр үзэх, хайх, редакторын хяналтаар нийтлэх каталог.",
+      en: "A Mongolian-language movie catalog with search and editorial publishing.",
+    },
+    features: {
+      mn: ["TMDB постер, киноны мэдээлэл", "Монгол тайлбар ба хайлт", "Редакторын хяналттай нийтлэл"],
+      en: ["TMDB posters and metadata", "Mongolian descriptions and search", "Editorial publishing workflow"],
+    },
+    status: { mn: "Кино каталог", en: "Movie catalog" },
+    colorHex: "#e7b177",
+    accentHex: "#b35d2b",
+    emblem: "cinema",
+    index: existingProjects.length,
+    ring: 0,
+    x: 20,
+    z: -34,
+    yaw: -0.25,
+  },
+];
 
 export function getDistrictById(id: RainyDistrictId): RainyDistrictDef {
   return RAINY_DISTRICTS.find((d) => d.id === id) ?? RAINY_DISTRICTS[0];
@@ -1664,6 +1700,7 @@ export function filterProjectsByDistrict(
     if (!q) return true;
     const distDef = getDistrictById(p.district);
     const archLabel = RAINY_ARCH_LABELS[p.archStyle];
+    const cityProfile = getCityProjectProfile(p.id);
     const haystack = [
       p.title,
       p.repoName,
@@ -1674,6 +1711,8 @@ export function filterProjectsByDistrict(
       p.summary.en,
       distDef.name.mn,
       distDef.name.en,
+      cityProfile?.building.mn ?? "",
+      cityProfile?.building.en ?? "",
       archLabel.mn,
       archLabel.en,
     ]
@@ -1839,6 +1878,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     motto: "Миний бүтээлүүд. Миний ертөнц.",
     navWorld: "Ертөнц",
     navWorks: "Бүтээлүүд",
+    navSupport: "IT тусламж",
     navMap: "Газрын зураг",
     navTour: "Аялал",
     navCharacter: "Миний дүр",
@@ -1945,6 +1985,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     motto: "My creations. My world.",
     navWorld: "World",
     navWorks: "Creations",
+    navSupport: "IT Support",
     navMap: "Map",
     navTour: "Tours",
     navCharacter: "Avatar",
