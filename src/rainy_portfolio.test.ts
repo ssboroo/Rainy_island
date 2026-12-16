@@ -655,10 +655,10 @@ it("upgrades a saved heritage world and serves city avenues, custom builds and p
   }
 });
 
-it("links the movie venue to its source and opens Telegram with the selected IT service", () => {
+it("labels the movie venue and opens Telegram with the selected IT service", () => {
   const movie = getProjectById("rainy-movie");
   assert.equal(movie?.creationId, "rainy-proj-rainy-movie");
-  assert.equal(getCityProjectProfile(movie.id)?.source, "https://github.com/ssboroo/Rainy-movie");
+  assert.equal(getCityProjectProfile(movie.id)?.building.mn, "Кино төв");
   assert.ok(filterProjectsByDistrict("all", "кино төв").some((project) => project.id === movie.id));
   for (const service of IT_SUPPORT_OPTIONS) {
     const destination = new URL(getSupportTelegramLink(service.mn));

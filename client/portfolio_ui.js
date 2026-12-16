@@ -237,8 +237,7 @@ export function createPortfolioUIController({
                 <h3 class="work-card-title">${escapeHtml(p.title)}</h3>
               </div>
             </div>
-            <p class="work-card-summary">${escapeHtml(p.summary[locale])}</p>
-            <div class="work-card-status">${escapeHtml(p.tech)} · ${escapeHtml(p.status[locale])}</div>
+            <p class="work-card-summary">${escapeHtml(getCityProjectProfile(p.id)?.detail[locale] ?? p.summary[locale])}</p>
             <div class="work-card-actions">
               <button type="button" class="folio-btn folio-btn-primary" data-folio-action="open-project" data-project-id="${escapeHtml(p.id)}">
                 ${escapeHtml(t("details"))}
@@ -310,17 +309,6 @@ export function createPortfolioUIController({
     const isSupport = project.id === "itsupport";
     const stationNum = String(listIdx + 1).padStart(2, "0");
 
-    const featuresHtml = project.features[locale]
-      .map(
-        (feat, i) => `
-          <li class="project-feature-item">
-            <span class="project-feature-num tabular-nums">0${i + 1}.</span>
-            <span>${escapeHtml(feat)}</span>
-          </li>
-        `,
-      )
-      .join("");
-
     return `
       <div class="project-hero-banner" style="--proj-accent: ${escapeHtml(project.accentHex)}; --proj-tint: ${escapeHtml(project.colorHex)}">
         <div class="project-hero-left">
@@ -341,13 +329,6 @@ export function createPortfolioUIController({
         </button>
       </div>
       <div class="folio-body">
-        <div class="project-meta-row">
-          <span>${escapeHtml(project.stationName[locale])}</span>
-          <span aria-hidden="true">·</span>
-          <span>${escapeHtml(project.tech)}</span>
-          <span aria-hidden="true">·</span>
-          <span>${escapeHtml(project.status[locale])}</span>
-        </div>
         <p class="project-lead">${escapeHtml(profile?.detail[locale] ?? project.summary[locale])}</p>
         ${isSupport ? `
           <div class="project-section">
@@ -362,13 +343,7 @@ export function createPortfolioUIController({
           </div>
         ` : ""}
 
-        <div class="project-section">
-          <h3 class="project-section-label">${escapeHtml(t("featuresLabel"))}</h3>
-          <ol class="project-feature-list">${featuresHtml}</ol>
-        </div>
-
         <div class="project-cta-row">
-          ${profile ? `<a class="folio-btn folio-btn-ghost" href="${escapeHtml(profile.source)}" target="_blank" rel="noopener noreferrer">${locale === "mn" ? "GitHub дээр үзэх" : "View on GitHub"} ↗</a>` : ""}
           ${
             pubUrl
               ? `<a class="folio-btn folio-btn-accent" href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openSite"))} ↗</a>`
