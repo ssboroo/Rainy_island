@@ -80,9 +80,9 @@ const portfolioDialog = document.getElementById("portfolio-dialog");
 const portfolioNav = document.getElementById("portfolio-nav");
 const loadingIndicatorEl = document.getElementById("rw-loading-indicator");
 const contactOverlayEl = document.getElementById("rw-contact-overlay");
-const contactOverlayBodyEl = document.getElementById("rw-contact-overlay-body");
-const contactOverlayTitleEl = document.getElementById("rw-contact-overlay-title");
-const contactOverlayCloseBtn = document.getElementById("rw-contact-overlay-close");
+const contactOverlayBodyEl = document.getElementById("rw-contact-body");
+const contactOverlayTitleEl = document.getElementById("rw-contact-title");
+const contactOverlayCloseBtn = document.getElementById("rw-contact-close");
 
 let loadingHidden = false;
 function hideLoadingIndicator() {
@@ -164,18 +164,24 @@ function renderContactOverlay() {
   `;
 }
 
+let contactTrigger = null;
+
 function openContactOverlay() {
   if (!contactOverlayEl) return;
   hoverCard.hidden = true;
   resetWalkJoystick();
   engine?.releaseWalkPointerLock?.();
   renderContactOverlay();
+  contactTrigger = document.activeElement;
   contactOverlayEl.hidden = false;
+  contactOverlayCloseBtn?.focus({ preventScroll: true });
 }
 
 function closeContactOverlay() {
   if (!contactOverlayEl || contactOverlayEl.hidden) return;
   contactOverlayEl.hidden = true;
+  contactTrigger?.focus?.({ preventScroll: true });
+  contactTrigger = null;
 }
 
 contactOverlayCloseBtn?.addEventListener("click", () => closeContactOverlay());
@@ -1024,7 +1030,7 @@ if (walkJoystick) {
 }
 
 function syncDockUI() {
-  if (isOgCapture) return;
+  if (isOgCapture || !engine) return;
 
   pickSpotPill.hidden = true;
   bottomBuilder.hidden = true;
@@ -1432,6 +1438,7 @@ promptInput.addEventListener("keydown", (e) => {
 });
 
 async function refreshLiveFeeds() {
+  if (!engine) return;
   try {
     const res = await fetch("/api/feeds");
     if (!res.ok) return;

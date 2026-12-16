@@ -3729,7 +3729,7 @@ body.is-photo-mode .city-hud, body[data-og-capture="1"] .city-hud { display: non
   }
   .rw-modal-body, .folio-body { min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
   .rw-contact-overlay { top: max(8px, env(safe-area-inset-top)); }
-  .rw-contact-overlay-shell { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .rw-contact-card-shell { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .contact-grid, .rw-contact-overlay-list, .rw-admin-form, .rw-admin-form-grid { grid-template-columns: minmax(0, 1fr); }
   .contact-card-value { overflow-wrap: anywhere; }
   .rw-modal-close, .folio-btn, .rw-admin-form input, .rw-admin-form-grid input { min-height: 44px; }
