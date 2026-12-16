@@ -14,6 +14,8 @@ const palette = {
   light: "#e1b674",
   accent: "#2689bc",
   brick: "#ad785c",
+  facade: "#ccc4b4",
+  facadeShade: "#9a8a79",
 };
 
 function box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number,
@@ -61,12 +63,12 @@ function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: numb
     return { ops, roof: 55 };
   }
 
-  const floors = tower ? 6 + index % 5 : 2 + index % 4;
+  const floors = tower ? 6 + index % 5 : 2 + (index * 3 + Math.floor(index / 4)) % 5;
   const roof = 5 + floors * 4;
-  const variant = index % 4;
-  const wall = tower ? "glass" : index % 2 ? "stone" : "trim";
-  const profile = variant === 0 ? 7 : variant === 2 ? 9 : 11;
-  const warmWall = variant === 0 || variant === 3 ? "brick" : "stone";
+  const variant = index % 8;
+  const wall = tower ? "glass" : "facade";
+  const profile = [7, 11, 9, 10, 8, 11, 8, 10][variant];
+  const warmWall = variant % 3 === 0 ? "brick" : "facadeShade";
   const ops = [
     podium,
     box(-11, 2, -8, 11, tower ? 9 : roof, 8, wall),
@@ -86,6 +88,18 @@ function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: numb
     for (const x of [-10, -4, 3, 9]) {
       ops.push(box(x, 4, 8, x + 1, 6, 9, warmWall));
     }
+  }
+  if (variant === 4) {
+    for (const x of [-10, -5, 4, 9]) ops.push(box(x, 8, 8, x + 1, roof + 1, 9, "accent"));
+  } else if (variant === 5) {
+    ops.push(box(-10, roof, -7, 10, roof + 2, 7, "trim"));
+    ops.push(box(-8, roof + 2, -6, 8, roof + 3, 6, "glass"));
+  } else if (variant === 6) {
+    ops.push(box(-13, 7, -4, -9, roof - 1, 5, "accent"));
+    ops.push(box(9, 7, -4, 13, roof - 1, 5, "facadeShade"));
+  } else if (variant === 7) {
+    ops.push(box(-9, roof, -6, 0, roof + 5, 5, "trim"));
+    ops.push(box(-7, roof + 4, -5, -2, roof + 6, 4, "accent"));
   }
   if (tower) {
     if (variant === 0) {
@@ -110,7 +124,7 @@ function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: numb
       ops.push(box(profile, y, -5, profile + 1, y + 2, 5, "clear"));
     }
   }
-  return { ops, roof: roof + (tower && variant === 1 ? 6 : tower ? 3 : 1) };
+  return { ops, roof: roof + (variant === 7 || (tower && variant === 1) ? 6 : tower || variant === 5 ? 3 : 1) };
 }
 
 function storefront(cinema: boolean): { ops: VoxelOp[]; roof: number } {
@@ -138,7 +152,18 @@ function storefront(cinema: boolean): { ops: VoxelOp[]; roof: number } {
   return { ops, roof: cinema ? 18 : height };
 }
 
-function urbanize(creation: WorldCreation, ops: VoxelOp[], roof: number, scaleClass: WorldCreation["scaleClass"], accent = palette.accent) {
+function mixFacadeColor(a: string, b: string, fraction: number): string {
+  const first = Number.parseInt(a.slice(1), 16);
+  const second = Number.parseInt(b.slice(1), 16);
+  const channels = [16, 8, 0].map((shift) => {
+    const primary = (first >> shift) & 255;
+    const secondary = (second >> shift) & 255;
+    return Math.round(primary * (1 - fraction) + secondary * fraction).toString(16).padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
+function urbanize(creation: WorldCreation, ops: VoxelOp[], roof: number, scaleClass: WorldCreation["scaleClass"], accent = palette.accent, facade = palette.facade) {
   return {
     ...creation,
     architecture: "urban" as const,
@@ -148,7 +173,12 @@ function urbanize(creation: WorldCreation, ops: VoxelOp[], roof: number, scaleCl
       description: creation.description,
       category: creation.category,
       scaleClass,
-      palette: { ...creation.blueprint.palette, ...palette, accent },
+      palette: {
+        ...creation.blueprint.palette, ...palette, accent, facade,
+        facadeShade: mixFacadeColor(facade, accent, 0.48),
+        glass: mixFacadeColor(palette.glass, accent, 0.22),
+        trim: mixFacadeColor(palette.trim, facade, 0.28),
+      },
       ops,
       parts: roof ? creation.blueprint.parts?.map((part) => ({
         ...part,
@@ -302,7 +332,10 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
       const isStorefront = isCinema || project.id === "itsupport";
       const { ops, roof } = isStorefront ? storefront(isCinema) : cityBuilding(index, project.ring);
       if (profile && !isStorefront) ops.push(box(-8, 4, 9, 8, 5, 10, "accent"));
-      return urbanize(creation, ops, roof, "colossal", profile?.accent);
+      const accent = profile?.accent ?? project.accentHex;
+      const tints = ["#dbd3c1", "#b4c4c5", "#d1ae92", "#c7c8b2", "#d3c2bd", "#b6bdce"];
+      const facade = mixFacadeColor(tints[(index * 5 + Math.floor(index / 7)) % tints.length], project.colorHex, 0.21 + (index % 9) * 0.024);
+      return urbanize(creation, ops, roof, "colossal", accent, facade);
     }), ...traffic],
     paths: [
       ...UB_STREETS,

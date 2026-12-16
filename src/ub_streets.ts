@@ -19,7 +19,7 @@ export const UB_STREETS: WorldPath[] = [
 ];
 
 export const UB_PARKING = { x: 19, z: 19 };
-export const UB_CITY_LAYOUT = "ub-courtyard-parking-sedan";
+export const UB_CITY_LAYOUT = "ub-studio-parking-sedan";
 
 export const UB_RIVER = { southBank: 129, northBank: 112, bridgeX: 55, bridgeHalfWidth: 3.7 };
 export const UB_FOUNTAINS = [

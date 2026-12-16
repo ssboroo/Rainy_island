@@ -128,7 +128,7 @@ export function createPortfolioUIController({
 
   function syncChromeLabels() {
     if (navRootEl) {
-      navRootEl.querySelectorAll("[data-i18n]").forEach((el) => {
+      document.querySelectorAll("#portfolio-nav [data-i18n], #drive-hud [data-i18n]").forEach((el) => {
         const key = el.getAttribute("data-i18n");
         if (key) el.textContent = t(key);
       });

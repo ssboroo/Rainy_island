@@ -3398,6 +3398,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       for (const z of [-7, 7]) body.cylinderAxis("x", 2.5, z, x - 1, x + 1, 2.5, "#242a32");
     }
     group.add(buildVoxelMesh(body, { scale: 0.18 }));
+    const light = new THREE.SpotLight("#fce8b9", 520, 22, 0.52, 0.45, 1.6);
+    light.position.set(0, 0.84, 1.75);
+    light.target.position.set(0, -0.18, 9);
+    light.visible = false;
+    group.add(light, light.target);
+    group.userData.headlights = light;
     group.visible = false;
     scene.add(group);
     return group;
@@ -3405,6 +3411,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let horseRiding = false;
   let driveYaw = 0;
   let driveSpeed = 0;
+  let lastDriveReadout = "";
   let horseThirdPerson = true;
 
   const citySignboard = createContributorSignboard(maxAniso);
@@ -5823,6 +5830,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       }
     }
     if (!fp.active) return;
+    if (horseRiding) setHorseRiding(false);
     fp.active = false;
     fp.vx = 0;
     fp.vz = 0;
@@ -7197,7 +7205,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       } else {
         if (horseRiding) {
           const targetSpeed = inFwd * (inFwd < 0 ? 5 : sprint ? 19.5 : 13);
-          driveSpeed += (targetSpeed - driveSpeed) * (1 - Math.exp(-dt * (inFwd ? 2.6 : 4.5)));
+          const braking = isKeyDown("Space", " ");
+          driveSpeed += ((braking ? 0 : targetSpeed) - driveSpeed) *
+            (1 - Math.exp(-dt * (braking ? 12 : inFwd ? 2.6 : 4.5)));
           driveYaw -= inRight * Math.sign(driveSpeed) * Math.min(1, Math.abs(driveSpeed) / 2.2) * dt * 1.75;
           fp.yaw = fp.goalYaw = driveYaw;
           fp.jumpY = fp.jumpVy = 0;
@@ -7260,6 +7270,15 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
         const horizSpeed = Math.hypot(fp.x - prevX, fp.z - prevZ) / Math.max(0.001, dt);
         fp.horizSpeed = horizSpeed;
+        if (horseRiding) {
+          const speed = Math.round(horizSpeed * 3.6);
+          const gear = speed === 0 ? "N" : driveSpeed < 0 ? "R" : "D";
+          const readout = `${gear}:${speed}`;
+          if (readout !== lastDriveReadout) {
+            lastDriveReadout = readout;
+            callbacks.onDrivingTelemetry?.({ gear, speed });
+          }
+        }
         fp.sprinting = sprint && horizSpeed > (horseRiding ? 12.0 : 6.4);
 
         const bobBlend = prefersReducedMotion || fp.jumpY > 0.02 ? 0 : Math.min(1, horizSpeed / 4.8);
@@ -7276,7 +7295,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           fp.walkSurfaceY += (targetSurfaceY - fp.walkSurfaceY) * (1 - Math.exp(-dt * 22));
         }
         const groundY = fp.walkSurfaceY;
-        const riderLift = horseRiding ? -0.25 : 0;
+        const riderLift = horseRiding ? -0.42 : 0;
         fp.feetY = groundY + fp.jumpY;
         fp.y = groundY + FP_EYE_HEIGHT + riderLift + settleLift + fp.jumpY + bobY;
 
@@ -7741,6 +7760,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
     if (wasDriving !== horseRiding) {
       driveSpeed = fp.vx = fp.vz = 0;
+      lastDriveReadout = "";
+      callbacks.onDrivingTelemetry?.({ gear: "N", speed: 0 });
       driveYaw = fp.yaw;
       const parked = creationEntities.get(UB_CITY_LAYOUT);
       if (parked) parked.group.visible = !horseRiding;
@@ -7852,6 +7873,20 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     isFirstPerson: () => fp.active,
     setHorseRiding,
     isHorseRiding: () => horseRiding,
+    toggleDrivingLights() {
+      const lights = playerCar.userData.headlights;
+      lights.visible = !lights.visible;
+      return lights.visible;
+    },
+    toggleDrivingCamera() {
+      horseThirdPerson = !horseThirdPerson;
+      return !horseThirdPerson;
+    },
+    soundDrivingHorn() {
+      if (!horseRiding) return;
+      soundscape.ensureStarted?.();
+      soundscape.playSfx("car_horn");
+    },
     setHorseThirdPerson: (v) => {
       horseThirdPerson = Boolean(v);
     },

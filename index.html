@@ -64,7 +64,7 @@
         <span data-i18n="brand">BORO ISLAND</span>
       </button>
 
-      <nav class="portfolio-nav-links" aria-label="Primary">
+      <nav class="portfolio-nav-links" aria-label="Үндсэн цэс">
         <button type="button" class="portfolio-nav-link" data-nav-view="works" data-i18n="navWorks">Бүтээлүүд</button>
         <button type="button" class="portfolio-nav-link" data-nav-view="support" data-i18n="navSupport">IT тусламж</button>
         <button type="button" class="portfolio-nav-link" data-nav-view="map" data-i18n="navMap">Газрын зураг</button>
@@ -78,6 +78,19 @@
         <button type="button" class="portfolio-lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
       </div>
     </header>
+
+    <aside id="drive-hud" class="drive-hud" aria-label="Жолоодлогын самбар" hidden>
+      <div class="drive-readout">
+        <span id="drive-gear" class="drive-gear" aria-label="Араа">N</span>
+        <span id="drive-speed" class="drive-speed">0</span>
+        <span data-i18n="driveUnit">км/ц</span>
+      </div>
+      <div class="drive-actions">
+        <button type="button" id="drive-lights" aria-pressed="false" data-i18n="driveLights">Гэрэл</button>
+        <button type="button" id="drive-horn" data-i18n="driveHorn">Дуут дохио</button>
+        <button type="button" id="drive-camera" aria-pressed="false" data-i18n="driveCamera">Камер</button>
+      </div>
+    </aside>
 
     <!-- Top-Right Camera, Horse Ride, Photo & Sound Controls -->
     <div id="cam-controls" class="cam-controls" role="toolbar" aria-label="Camera and exploration controls">
@@ -129,8 +142,8 @@
           aria-pressed="false"
           title="Машин жолоодох"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="m4 10 2-5h12l2 5M3 10h18v8H3zM6 18v2m12-2v2M6 14h2m8 0h2"/>
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="m4.5 10 1.8-4.3A1.2 1.2 0 0 1 7.4 5h9.2a1.2 1.2 0 0 1 1.1.7l1.8 4.3M4.5 10h15l1 2v5h-17v-5zM6 17v2m12-2v2M6.5 13.7h2m7 0h2"/>
           </svg>
           <span id="cam-horse-label">Машин</span>
         </button>

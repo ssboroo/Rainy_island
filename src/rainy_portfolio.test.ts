@@ -624,6 +624,8 @@ it("serves the Ulaanbaatar layout with walkable streets and every portfolio proj
   }
   assert.equal(creations.get("ub-city-bus")?.behavior.type, "vehicle_route");
   assert.deepEqual(city.paths.filter((item) => item.kind === "road"), UB_STREETS);
+  const buildingPalettes = RAINY_PROJECTS.map((project) => creations.get(project.creationId)?.blueprint.palette);
+  assert.ok(new Set(buildingPalettes.map((palette) => palette?.facade)).size >= 50);
   assert.equal(city.creations.filter((item) => item.behavior.type === "vehicle_route").length, 10);
   assert.equal(creations.get(UB_CITY_LAYOUT)?.category, "vehicle");
   assert.ok(!city.creations.some((item) => item.id.startsWith("rainy-horse-")));
@@ -687,5 +689,18 @@ it("opens both apartment doors and clears their collision bounds", () => {
     assert.equal(room.boxObstacles.filter((obstacle) => obstacle.inactive).length, 2);
   } finally {
     room.dispose();
+  }
+});
+
+it("furnishes the repair center and movie theater with different room programs", () => {
+  const repair = buildCityRoom({ id: "rainy-proj-itsupport", name: "IT", blueprint: {} });
+  const movie = buildCityRoom({ id: "rainy-proj-rainy-movie", name: "KINOMON", blueprint: {} });
+  try {
+    assert.match(repair.hotspots[0].getLabel?.() ?? "", /Засварын өрөө/);
+    assert.match(movie.hotspots[0].getLabel?.() ?? "", /Кино танхим/);
+    assert.notEqual(repair.boxObstacles.length, movie.boxObstacles.length);
+  } finally {
+    repair.dispose();
+    movie.dispose();
   }
 });

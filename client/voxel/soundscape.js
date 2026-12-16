@@ -176,6 +176,19 @@ export function createMongolianSoundscape() {
   function playSfx(kind = "chime") {
     if (muted || !ensureContext() || !ctx || !masterGain) return;
     const now = ctx.currentTime;
+    if (kind === "car_horn") {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = "triangle";
+      oscillator.frequency.value = 335;
+      gain.gain.setValueAtTime(0.085, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+      oscillator.connect(gain);
+      gain.connect(masterGain);
+      oscillator.start(now);
+      oscillator.stop(now + 0.25);
+      return;
+    }
     if (kind === "hoof") {
       const osc = ctx.createOscillator();
       osc.type = "sine";

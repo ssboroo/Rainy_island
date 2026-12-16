@@ -56,6 +56,11 @@ const camPanBtn = document.getElementById("cam-pan-btn");
 const camOrbitBtn = document.getElementById("cam-orbit-btn");
 const camWalkBtn = document.getElementById("cam-walk-btn");
 const camHorseBtn = document.getElementById("cam-horse-btn");
+const driveHud = document.getElementById("drive-hud");
+const driveSpeedLabel = document.getElementById("drive-speed");
+const driveGearLabel = document.getElementById("drive-gear");
+const driveLights = document.getElementById("drive-lights");
+const driveCamera = document.getElementById("drive-camera");
 const camPhotoBtn = document.getElementById("cam-photo-btn");
 const camAudioBtn = document.getElementById("cam-audio-btn");
 const camAudioIconOn = document.getElementById("cam-audio-icon-on");
@@ -370,6 +375,7 @@ function syncWalkJoystickVisibility() {
 function syncCameraModeUI(mode) {
   currentCamMode = mode;
   const isHorse = Boolean(engine?.isHorseRiding?.());
+  if (driveHud) driveHud.hidden = !isHorse || isOgCapture;
   const isPan = mode === "pan" && !isHorse;
   const isOrbit = mode === "orbit" && !isHorse;
   const isWalk = mode === "walk" && !isHorse;
@@ -539,6 +545,10 @@ try {
           const fullState = engine?.getCameraState?.();
           worldHudV3.updateCameraTelemetry(fullState || camState);
         }
+      },
+      onDrivingTelemetry({ speed, gear }) {
+        if (driveSpeedLabel) driveSpeedLabel.textContent = String(speed);
+        if (driveGearLabel) driveGearLabel.textContent = gear;
       },
       onInteractionPromptChange(promptInfo) {
         activeInteractionPrompt = promptInfo || null;
@@ -822,6 +832,19 @@ camWalkBtn?.addEventListener("click", () => {
   engine?.setDragMode?.("walk");
   syncCameraModeUI("walk");
   camWalkBtn.blur();
+});
+
+driveLights?.addEventListener("click", () => {
+  driveLights.setAttribute("aria-pressed", String(engine?.toggleDrivingLights?.() ?? false));
+  driveLights.blur();
+});
+driveCamera?.addEventListener("click", () => {
+  driveCamera.setAttribute("aria-pressed", String(engine?.toggleDrivingCamera?.() ?? false));
+  driveCamera.blur();
+});
+document.getElementById("drive-horn")?.addEventListener("click", (event) => {
+  engine?.soundDrivingHorn?.();
+  event.currentTarget.blur();
 });
 
 camHorseBtn?.addEventListener("click", () => {
