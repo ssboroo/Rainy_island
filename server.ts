@@ -6,7 +6,7 @@ import url from "node:url";
 import { createServer as createViteServer } from "vite";
 import { checkIslandContentPolicy } from "./src/content_policy";
 import { type AppEnv, resolveRuntimeEnv } from "./src/env_types";
-import { resolveWorldLiveFeeds } from "./src/live_feeds";
+import { getUlaanbaatarWeather, resolveWorldLiveFeeds } from "./src/live_feeds";
 import { chooseMoveWithGeminiFlashLite, validateMinigameRequest } from "./src/minigame_ai";
 import { MultiplayerHub } from "./src/multiplayer_hub";
 import {
@@ -78,6 +78,17 @@ function allowTrafficIncidentReport(ipHash: string): boolean {
   }
   if (cur.count >= 24) return false;
   cur.count++;
+  return true;
+}
+
+const ownerAuthAttempts = new Map<string, { count: number; until: number }>();
+function allowOwnerLogin(ipHash: string): boolean {
+  const now = Date.now();
+  for (const [key, bucket] of ownerAuthAttempts) if (bucket.until <= now) ownerAuthAttempts.delete(key);
+  const bucket = ownerAuthAttempts.get(ipHash);
+  if (bucket) return ++bucket.count <= 8;
+  if (ownerAuthAttempts.size >= 1024) return false;
+  ownerAuthAttempts.set(ipHash, { count: 1, until: now + 60_000 });
   return true;
 }
 
@@ -280,6 +291,12 @@ export async function startServer(customPort?: number) {
           200,
           id.setCookieHeader ? { "Set-Cookie": id.setCookieHeader } : undefined,
         );
+      }
+
+      if (url.pathname === "/api/city-weather") {
+        if (request.method !== "GET") return jsonResponse(request, { ok: false }, 405);
+        const weather = await getUlaanbaatarWeather();
+        return jsonResponse(request, weather ?? { ok: false }, weather ? 200 : 503, { "cache-control": "public, max-age=60" });
       }
 
       if (url.pathname === "/api/feeds") {
@@ -505,7 +522,7 @@ export async function startServer(customPort?: number) {
         if (request.method !== "GET") {
           return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
         }
-        return jsonResponse(request, { ok: true, ...adminStore.getAuthStatus() }, 200);
+        return jsonResponse(request, { ok: true, ...adminStore.getAuthStatus(), allowClaim: process.env.NODE_ENV !== "production" }, 200);
       }
 
       if (url.pathname === "/api/admin/me") {
@@ -522,6 +539,7 @@ export async function startServer(customPort?: number) {
         }
         const csrfErr = verifyMutationSecurity(request);
         if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        if (process.env.NODE_ENV === "production") return jsonResponse(request, { ok: false, error: "Owner setup is managed by the server." }, 403);
         const parsed = await readBoundedJsonBody(request, 4_096);
         if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
         const res = adminStore.claimAdminPasscode(String(parsed.data.passcode ?? ""));
@@ -534,6 +552,8 @@ export async function startServer(customPort?: number) {
         }
         const csrfErr = verifyMutationSecurity(request);
         if (csrfErr) return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+        const { ipHash } = await resolveVisitorIdentity(request, env, remoteAddress);
+        if (!allowOwnerLogin(ipHash)) return jsonResponse(request, { ok: false, error: "Try again in one minute." }, 429);
         const parsed = await readBoundedJsonBody(request, 4_096);
         if (!parsed.ok) return jsonResponse(request, { ok: false, error: parsed.error }, parsed.status);
         const res = adminStore.login(String(parsed.data.passcode ?? ""));

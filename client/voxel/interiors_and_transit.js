@@ -948,6 +948,7 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
   const boxObstacles = [];
   const hotspots = [];
   const meshes = [];
+  const movable = new Set();
   const id = creation.id;
   const project = getProjectByCreationId(id);
   const civic = id === "rainy-home-ger";
@@ -989,6 +990,11 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     linen: new THREE.MeshStandardMaterial({ color: "#f0e5ce" }),
     leaves: new THREE.MeshStandardMaterial({ color: "#467952" }),
     glass: new THREE.MeshStandardMaterial({ color: "#759ba8" }),
+    brass: new THREE.MeshStandardMaterial({ color: "#bd9255", metalness: 0.28, roughness: 0.55 }),
+    terracotta: new THREE.MeshStandardMaterial({ color: "#b86148" }),
+    navy: new THREE.MeshStandardMaterial({ color: "#374967" }),
+    cream: new THREE.MeshStandardMaterial({ color: "#faf0d8" }),
+    lamp: new THREE.MeshStandardMaterial({ color: "#ffe5af", emissive: "#f0b665", emissiveIntensity: 0.38 }),
   };
   const block = (x, y, z, w, h, d, material, solid = false) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[material]);
@@ -1002,9 +1008,41 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
   block(0, -0.12, 0, 10.6, 0.24, 10.6, "floor");
   block(0, 3.17, 0, 10.6, 0.25, 10.6, "wall");
   for (const x of [-5.2, 5.2]) block(x, 1.54, 0, 0.2, 3.1, 10.6, "wall");
-  for (const z of [-5.2, 5.2]) block(0, 1.54, z, 10.6, 3.1, 0.2, "wall");
+  block(0, 1.54, 5.2, 10.6, 3.1, 0.2, "wall");
+  if (civic) {
+    for (const x of [-3.2, 3.2]) block(x, 1.54, -5.2, 4.1, 3.1, 0.2, "wall", true);
+    block(0, 2.7, -5.2, 2.3, 0.78, 0.2, "trim");
+  } else block(0, 1.54, -5.2, 10.6, 3.1, 0.2, "wall");
   block(0, 1.14, 5.07, 1.4, 2.28, 0.13, "trim");
 
+  const bookColors = ["terracotta", "navy", "linen", "leaves", "brass"];
+  function shelf(x, z, w = 1.55, height = 1.65) {
+    block(x, 0.08, z, w, 0.16, 0.42, "wood", true);
+    block(x, height / 2, z - 0.17, w, height, 0.13, "wood");
+    for (const dx of [-w / 2, w / 2]) block(x + dx, height / 2, z, 0.09, height, 0.42, "wood");
+    for (const y of [0.28, 0.70, 1.12, height]) {
+      block(x, y, z, w, 0.08, 0.42, "wood");
+      if (y === height) continue;
+      for (let j = 0; j < 6; j += 1) {
+        const h = 0.19 + ((variation + j * 7) % 13) * 0.012;
+        block(x + (j - 2.5) * w * 0.13, y + 0.05 + h / 2, z + 0.04, w * 0.10, h, 0.22, bookColors[(j + Math.round(y * 10)) % 5]);
+      }
+    }
+  }
+  function plant(x, z) {
+    block(x, 0.20, z, 0.48, 0.40, 0.48, "terracotta", true);
+    block(x, 0.43, z, 0.52, 0.09, 0.52, "wood");
+    block(x, 0.69, z, 0.11, 0.51, 0.11, "wood");
+    for (const [dx, dy, dz] of [[0, 1.03, 0], [-0.17, 0.89, 0.04], [0.18, 0.81, -0.09]]) {
+      block(x + dx, dy, z + dz, 0.34, 0.34, 0.32, "leaves");
+    }
+  }
+  function picture(x, y, z, tint) {
+    block(x, y, z, 1.11, 0.77, 0.09, "brass");
+    block(x, y, z + 0.055, 0.98, 0.66, 0.035, "cream");
+    block(x - 0.21, y - 0.075, z + 0.08, 0.38, 0.40, 0.025, tint);
+    block(x + 0.225, y + 0.08, z + 0.08, 0.32, 0.32, 0.025, "navy");
+  }
   const furnish = (x, type) => {
     const item = (dx, y, z, w, h, d, material, solid = false) =>
       block(x + dx, y, z, w, h, d, material, solid);
@@ -1028,6 +1066,9 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
         item(0, 0.34, -4.56, 3, 0.68, 0.74, "accent", true);
         item(0, 0.72, -4.89, 3, 0.72, 0.2, "accent");
         item(0, 0.22, -2.85, 1.38, 0.44, 0.72, "wood", true);
+        for (const side of [-1, 1]) item(side * 1.25, 0.50, -4.41, .47, .39, .36, "linen");
+        item(-0.20, .48, -2.83, .47, .08, .32, "navy");
+        item(.40, .54, -2.83, .18, .18, .18, "cream");
         item(0.42, 0.49, -2.72, 0.26, 0.10, 0.31, "linen");
         break;
       case "kitchen":
@@ -1079,8 +1120,12 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
         item(1.76, 0.63, -4.66, 0.54, 1.26, 0.58, "trim", true);
     }
     const side = variation % 2 ? -1 : 1;
-    item(side * 1.83, 0.19, -1.62, 0.51, 0.38, 0.51, "wood", true);
-    item(side * 1.83, 0.58, -1.62, 0.55, 0.52, 0.51, "leaves");
+    plant(x + side * 1.88, -1.65);
+    if (type !== "theater" && type !== "classroom" && type !== "arcade" && type !== "lab") {
+      picture(x + side * 1.25, 1.9, -4.98, "terracotta");
+      item(-side * 1.96, 0.75, -2.10, 0.07, 1.48, 0.07, "brass");
+      item(-side * 1.96, 1.46, -2.10, 0.38, 0.31, 0.38, "lamp");
+    }
   };
 
   for (const [x, label, roomType] of [[-2.6, leftLabel, leftRoom], [2.6, rightLabel, rightRoom]]) {
@@ -1090,6 +1135,7 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     }
     block(x, 2.67, z, 1.52, 0.84, 0.22, "trim");
     const door = block(x, 1.11, z, 1.46, 2.22, 0.16, "door", true);
+    movable.add(door.mesh);
     let open = false;
     hotspots.push({
       id: x < 0 ? "office-door" : "meeting-door",
@@ -1107,10 +1153,49 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     block(x, 2.14, -5.06, 3.06, 1.24, 0.10, "glass");
     furnish(x, roomType);
   }
-  block(0, 1.54, -3.05, 0.18, 3.1, 4.35, "wall", true);
-  if (creation.id === "rainy-home-ger") {
-    hotspots.push({ id: "owner-console", kind: "owner_panel", ownerOnly: true,
-      label: "Удирдлагын самбар нээх", x: -2.6, y: 1.1, z: -3.45, onTrigger: onOpenOwnerPanel });
+  block(0, 1.54, civic ? -2.20 : -3.05, 0.18, 3.1, civic ? 2.8 : 4.35, "wall", true);
+  for (const x of [-4.48, 4.48]) {
+    plant(x, 4.46);
+    picture(x * 0.86, 1.77, 4.96, x < 0 ? "terracotta" : "leaves");
+  }
+  shelf(-3.7, 1.82);
+  const bench = block(3.65, 0.28, 3.59, 1.54, 0.56, 0.58, "wood", true);
+  block(bench.mesh.position.x, 0.60, 3.59, 1.40, 0.105, 0.49, "linen");
+  let secretOpen = false;
+  if (civic) {
+    block(0, -0.12, -6.92, 6.3, 0.24, 3.56, "floor");
+    block(0, 3.17, -6.92, 6.3, 0.25, 3.56, "wall");
+    for (const x of [-3.12, 3.12]) block(x, 1.54, -6.92, 0.22, 3.1, 3.56, "wall", true);
+    block(0, 1.54, -8.67, 6.3, 3.1, 0.2, "wall", true);
+    const door = block(0, 1.10, -5.18, 2.29, 2.2, 0.30, "wood", true);
+    movable.add(door.mesh);
+    const doorBooks = new THREE.Group();
+    group.add(doorBooks);
+    for (const y of [0.40, 0.85, 1.29, 1.74]) {
+      doorBooks.add(block(0, y, -4.98, 2.19, 0.075, 0.18, "wood").mesh);
+      for (let i = 0; i < 9; i++) {
+        const h = 0.23 + (i % 3) * 0.045;
+        doorBooks.add(block((i - 4) * 0.21, y + h / 2 + 0.04, -4.94, 0.16, h, 0.12, bookColors[(i + Math.round(y * 10)) % 5]).mesh);
+      }
+    }
+    hotspots.push(
+      { id: "bookshelf-auth", kind: "interior_prop", label: "Номын тавиур · Эзэмшигчээр нэвтрэх",
+        x: -0.75, y: 1.25, z: -4.88, visitorOnly: true, onTrigger: () => onOpenOwnerPanel?.("auth") },
+      { id: "bookshelf-door", kind: "secret_door", ownerOnly: true, x: 0, y: 1.15, z: -4.93,
+        getLabel: () => secretOpen ? "Нууц өрөө · Хаах" : "Нууц өрөө · Орох",
+        onTrigger() { secretOpen = !secretOpen; door.mesh.visible = !secretOpen; doorBooks.visible = !secretOpen; door.bounds.inactive = secretOpen; } },
+      { id: "owner-console", kind: "owner_panel", ownerOnly: true, requireSecretOpen: true, keeperRoomOnly: true,
+        label: "Хотын удирдлагын самбар", x: 0, y: 1.2, z: -7.38, onTrigger: onOpenOwnerPanel }
+    );
+    block(0, 0.41, -7.90, 2.4, 0.82, 0.66, "wood", true);
+    for (const x of [-0.61, 0, 0.61]) block(x, 1.12, -8.0, 0.5, 0.42, 0.10, "display");
+    block(0, 0.02, -6.82, 3.78, 0.035, 2.2, "navy");
+    block(0, 2.97, -6.85, 2.8, 0.10, 0.3, "lamp");
+    plant(-2.49, -8.02);
+    plant(2.49, -8.02);
+    const light = new THREE.PointLight("#ffe0ac", 12, 10, 1.45);
+    light.position.set(0, 2.72, -6.94);
+    group.add(light);
   }
   const lamp = new THREE.PointLight(program === "arcade" ? "#bbd9ff" : "#fff3da", 14, 15, 1.4);
   lamp.position.set(0, 2.85, 1.3);
@@ -1120,12 +1205,38 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     block(x, 2.97, 2.3, 1.52, 0.08, 0.34, "display");
     block(x, 2.97, -2.9, 1.52, 0.08, 0.34, "display");
   }
+  const staticByMaterial = new Map();
+  for (const mesh of meshes) {
+    if (mesh.parent !== group || movable.has(mesh)) continue;
+    const batch = staticByMaterial.get(mesh.material) ?? [];
+    batch.push(mesh);
+    staticByMaterial.set(mesh.material, batch);
+  }
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const transform = new THREE.Object3D();
+  for (const [material, blocks] of staticByMaterial) {
+    const batch = new THREE.InstancedMesh(box, material, blocks.length);
+    blocks.forEach((mesh, index) => {
+      const { width, height, depth } = mesh.geometry.parameters;
+      transform.position.copy(mesh.position);
+      transform.scale.set(width, height, depth);
+      transform.updateMatrix();
+      batch.setMatrixAt(index, transform.matrix);
+      group.remove(mesh);
+      mesh.geometry.dispose();
+    });
+    batch.computeBoundingSphere();
+    group.add(batch);
+  }
   return {
     roomId: creation.id, theme: "city_room", group, boxObstacles, circleObstacles: [], hotspots,
+    hasSecretRoom: civic,
+    get secretDoorOpen() { return secretOpen; },
     sig: `${creation.id}:${creation.name || ""}:${Object.values(creation.blueprint?.palette || {}).join(",")}`,
     step() {},
     dispose() {
-      for (const mesh of meshes) mesh.geometry.dispose();
+      box.dispose();
+      for (const mesh of meshes) if (mesh.parent) mesh.geometry.dispose();
       for (const material of Object.values(materials)) material.dispose();
     },
   };
@@ -2741,6 +2852,8 @@ export function createInteriorAndTransitSystem({
       const ownerAllowed = checkIsOwner();
       for (const hs of activeRoom.hotspots) {
         if (hs.ownerOnly && !ownerAllowed) continue;
+        if (hs.visitorOnly && ownerAllowed) continue;
+        if (hs.keeperRoomOnly && lz > -5.55) continue;
         if (hs.requireSecretOpen && !activeRoom.secretDoorOpen) continue;
 
         const dx = hs.x - lx;

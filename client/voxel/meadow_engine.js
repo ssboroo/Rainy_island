@@ -3230,10 +3230,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       /Mali-G[357]|Adreno \(TM\) [2-6]|PowerVR|Intel\(R\) (HD|UHD) Graphics [456]/i.test(gpuName));
   const maxAniso = renderer.capabilities.getMaxAnisotropy?.() || 4;
 
-  let activeMaxDpr = isSoftwareGpu ? 1 : isLowTierGpu ? 1.5 : w0 > 2560 && !ogMode ? 1.65 : 2;
+  let activeMaxDpr = isSoftwareGpu ? 1 : isLowTierGpu ? 1.2 : w0 > 2560 && !ogMode ? 1.65 : 2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activeMaxDpr));
   renderer.setSize(w0, h0, false);
-  renderer.shadowMap.enabled = !isSoftwareGpu;
+  renderer.shadowMap.enabled = !isSoftwareGpu && !isTouchDevice;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -5159,7 +5159,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     getWorld: () => currentWorld,
     resolveExteriorWalkPosition: resolveWalkPosition,
     isOwner: () => ownerVerified,
-    onOpenOwnerPanel: () => callbacks.onOpenOwnerPanel?.(),
+    onOpenOwnerPanel: (mode) => callbacks.onOpenOwnerPanel?.(mode),
   });
 
   function setLocalAppearance(nextAppearance) {
@@ -6769,6 +6769,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
   }
 
+  let isWideOverview = false;
   function animate(now) {
     if (!ogMode && document.visibilityState === "hidden") {
       lastNow = now;
@@ -6812,7 +6813,15 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       floatingSkyBanner.step(t);
     }
 
-    if (!prefersReducedMotion) publicSpace.step(t);
+    const overview = !ogMode && !fp.active && (cam.el > 0.96 || cam.zoom < 0.62);
+    if (overview !== isWideOverview) {
+      isWideOverview = overview;
+      renderer.shadowMap.enabled = !overview && !isSoftwareGpu && !isTouchDevice;
+      const dpr = Math.min(window.devicePixelRatio || 1, activeMaxDpr, overview ? 1 : Infinity);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(innerWidth, innerHeight, false);
+    }
+    if (!overview && !prefersReducedMotion) publicSpace.step(t);
 
     // 1. Step all world entities (vehicles, contraptions, landmarks) & villagers FIRST
     // so passenger riding poses, doorway beacons, and remote peers lock onto exact frame-t transforms!
@@ -7711,7 +7720,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       }
     }
 
-    if (usePostProcessing && composer) composer.render();
+    if (!isWideOverview && usePostProcessing && composer) composer.render();
     else renderer.render(scene, fp.active || introSweep.usingFpCam ? fpCamera : camera);
 
     if (!firstFrameNotified) {
@@ -7806,7 +7815,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const prevDpr = renderer.getPixelRatio();
 
     // Render crisp live frame immediately before drawing onto export canvas
-    if (usePostProcessing && composer) composer.render();
+    if (!isWideOverview && usePostProcessing && composer) composer.render();
     else renderer.render(scene, activeCam);
 
     const out = document.createElement("canvas");

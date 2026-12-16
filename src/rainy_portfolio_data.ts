@@ -258,6 +258,8 @@ export const RAINY_PROFILE = {
   telegram: "https://t.me/boroobro",
   telegramHandle: "@boroobro",
   email: "business@rainy.studio",
+  phone: "90220101",
+  phoneHref: "+97690220101",
 } as const;
 
 export const RAINY_LANDMARK_IDS = {

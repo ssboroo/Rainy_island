@@ -534,7 +534,8 @@ export function createWorldHudV3({
   // Bearer token kept strictly in JS memory only (never stored in localStorage/sessionStorage!)
   let ownerBearerToken = null;
   let ownerVerified = false;
-  let ownerStatus = { configuredViaEnv: false, claimed: false };
+  let ownerStatus = { configuredViaEnv: false, claimed: false, allowClaim: false };
+  let ownerAuthOnly = false;
   let ownerFeedback = "";
   let activeOwnerTab = "projects";
   let worldConfigState = {
@@ -556,6 +557,7 @@ export function createWorldHudV3({
         ownerStatus = {
           configuredViaEnv: Boolean(data.configuredViaEnv),
           claimed: Boolean(data.claimed),
+          allowClaim: Boolean(data.allowClaim),
         };
       }
     } catch {
@@ -649,7 +651,11 @@ export function createWorldHudV3({
     const isMn = loc === "mn";
 
     if (!ownerVerified || !ownerBearerToken) {
-      const needsClaim = !ownerStatus.claimed;
+      const needsClaim = !ownerStatus.claimed && ownerStatus.allowClaim;
+      if (!ownerStatus.claimed && !ownerStatus.allowClaim) {
+        ownerBody.innerHTML = `<p class="rw-admin-note">${isMn ? "Эзэмшигчийн эрхийг сервер дээр тохируулна." : "Owner access is configured on the server."}</p>`;
+        return;
+      }
       ownerBody.innerHTML = `
         <div class="rw-settings-section">
           <div class="rw-section-label">${needsClaim ? (isMn ? "Эзэмшигчийн нууц үг анх удаа тохируулах" : "First-Run Owner Passcode Setup") : isMn ? "Эзэмшигчийн баталгаажуулалт" : "Owner Authentication"}</div>
@@ -691,6 +697,11 @@ export function createWorldHudV3({
               ownerFeedback = isMn
                 ? "Эзэмшигчийн эрх баталгаажлаа. Төв өргөөний номын тавиурын нууц хаалга идэвхжлээ."
                 : "Owner verified. The secret bookshelf door inside BORO ISLAND · Central Hall is now unlocked.";
+              if (ownerAuthOnly) {
+                ownerModal.hidden = true;
+                onNotify?.(ownerFeedback);
+                return;
+              }
               await syncWorldConfigFromServer();
               renderOwnerTabs();
               renderOwnerBody();
@@ -1066,11 +1077,16 @@ export function createWorldHudV3({
     });
   }
 
-  async function openOwnerPanel(tab = "projects") {
+  async function openOwnerPanel(tab = "projects", authOnly = false) {
+    ownerAuthOnly = authOnly;
     if (!ownerModal) return;
     await fetchAdminStatus();
     if (ownerBearerToken) {
       await verifyOwnerSessionWithServer();
+    }
+    if (ownerVerified && ownerAuthOnly) {
+      onNotify?.(getLocale() === "mn" ? "Эзэмшигчийн эрх идэвхтэй." : "Owner access is active.");
+      return;
     }
     if (ownerVerified) {
       activeOwnerTab = tab;
@@ -1082,7 +1098,7 @@ export function createWorldHudV3({
   }
 
   async function openOwnerAuth() {
-    await openOwnerPanel("projects");
+    await openOwnerPanel("projects", true);
   }
 
   ownerTabsEl?.addEventListener("click", (e) => {

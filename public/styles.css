@@ -3659,3 +3659,78 @@ body.is-tour-active .bottom-dock {
   .portfolio-nav-links .portfolio-nav-link { padding-inline: 0.48rem; }
   .drive-hud { bottom: auto; top: 112px; inset-inline-end: 8px; }
 }
+
+.city-hud {
+  position: fixed;
+  top: calc(max(16px, env(safe-area-inset-top)) + 62px);
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 10;
+  min-width: 155px;
+  padding: 10px 13px;
+  border: 1px solid #d8c49d55;
+  border-radius: 14px;
+  background: #111d28ed;
+  color: #fff6e8;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.city-hud-place { color: #e7c78c; font-size: .64rem; font-weight: 800; letter-spacing: .08em; }
+.city-hud-reading { display: flex; align-items: baseline; gap: 9px; margin-top: 2px; }
+#city-clock { font-size: 1.22rem; font-weight: 800; }
+#city-date, .city-hud-weather { font-size: .71rem; color: #e7e0d6; }
+body.is-photo-mode .city-hud, body[data-og-capture="1"] .city-hud { display: none; }
+
+@media (max-width: 760px) {
+  .portfolio-nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    top: max(6px, env(safe-area-inset-top));
+    gap: 4px 8px;
+    padding: 5px 7px 7px;
+    border-radius: 14px;
+  }
+  .portfolio-nav-links {
+    order: 3;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+    padding: 0;
+    overflow: visible;
+  }
+  .portfolio-nav-links .portfolio-nav-link {
+    min-width: 0;
+    min-height: 35px;
+    padding: 4px 2px;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.15;
+    font-size: clamp(.68rem, 3vw, .82rem);
+  }
+  .portfolio-nav-links .portfolio-nav-link::before { display: none; }
+  .cam-controls {
+    top: calc(max(6px, env(safe-area-inset-top)) + 124px);
+    max-width: calc(100vw - 20px);
+    flex-wrap: wrap;
+  }
+  .city-hud {
+    top: calc(max(6px, env(safe-area-inset-top)) + 183px);
+    right: 10px;
+    min-width: auto;
+    padding: 6px 8px;
+  }
+  #city-clock { font-size: .98rem; }
+  #city-date, .city-hud-weather { font-size: .64rem; }
+  .rw-modal-backdrop { padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .rw-modal-shell {
+    width: 100%;
+    max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+    border-radius: 16px;
+  }
+  .rw-modal-body, .folio-body { min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .rw-contact-overlay { top: max(8px, env(safe-area-inset-top)); }
+  .rw-contact-overlay-shell { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .contact-grid, .rw-contact-overlay-list, .rw-admin-form, .rw-admin-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .contact-card-value { overflow-wrap: anywhere; }
+  .rw-modal-close, .folio-btn, .rw-admin-form input, .rw-admin-form-grid input { min-height: 44px; }
+}

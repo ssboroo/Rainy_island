@@ -43,16 +43,6 @@ export function createUlaanbaatarPublicSpace() {
     for (let z = 109; z <= 131; z += 2) stone.push([x, 0.52, z, 0.48, 0.77, 0.43, "#e3ded2"]);
   }
 
-  const hillColors = ["#4b713e", "#638649", "#6e8f50"];
-  for (let x = -136; x <= 132; x += 8) {
-    for (let row = 0; row < 6; row += 1) {
-      const z = 147 + row * 8;
-      const peak = 8 + 14 * Math.max(0, Math.sin((x - 12) / 37)) + 7 * Math.cos((x + 60) / 49) ** 2;
-      const height = Math.round((row + 1) * peak / 6);
-      stone.push([x, height / 2 - 0.3, z, 8.02, height, 8.02, hillColors[(row + Math.abs(x / 8)) % 3]]);
-    }
-  }
-
   UB_LOTS.forEach(({ x, z }, index) => {
     const turf = ["#779957", "#81a463", "#6f9557"][index % 3];
     stone.push([x, 0.021, z, 16.1, 0.04, 20, turf]);
@@ -77,6 +67,70 @@ export function createUlaanbaatarPublicSpace() {
         const z = parkZ + zSide * 4.15;
         stone.push([x, 0.117, z, 12.4, 0.09, 5.9, "#aec0a0"]);
         stone.push([x, 0.17, z, 11.9, 0.07, 5.42, "#759e59"]);
+      }
+    }
+  }
+
+  const flowers = ["#d76991", "#f2c95c", "#efefe0", "#aa8ac8", "#ed8251"];
+  for (const center of [-66, 67]) {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 15; i += 1) {
+        const x = center - 13.5 + i * 1.88;
+        const z = 103 + side * 5.25 + (i % 2) * 0.45;
+        stone.push([x, .27, z, .13, .35, .13, "#527e42"]);
+        stone.push([x, .47, z, .42, .24, .42, flowers[(i + (side > 0 ? 2 : 0)) % flowers.length]]);
+      }
+      for (const x of [center - 12, center + 12]) {
+        const z = 103 + side * 6.4;
+        stone.push([x, .9, z, .32, 1.8, .32, "#755639"], [x, 2.3, z, 2.1, 1.45, 2, "#3d7049"], [x-.28, 3.28, z, 1.58, 1.04, 1.5, "#649752"]);
+      }
+      stone.push([center, .36, 103 + side * 2.9, 2.8, .24, .65, "#a2734b"],
+        [center, .66, 103 + side * 3.15, 2.8, .51, .15, "#754e35"]);
+    }
+    stone.push([center, .21, 103, 3.35, .42, 3.35, "#c2b49d"],
+      [center, .68, 103, 1.91, .58, 1.65, "#e0d5c3"]);
+    if (center < 0) {
+      stone.push([center, 1.32, 103, 1.47, .63, .60, "#735745"],
+        [center+.48, 1.69, 103, .38, .63, .40, "#8e6a4c"],
+        [center+.70, 2.04, 103, .51, .29, .33, "#8e6a4c"],
+        [center, 1.92, 103, .41, .72, .41, "#a48259"],
+        [center, 2.41, 103, .27, .30, .29, "#b89669"]);
+      for (const side of [-1, 1]) for (const leg of [-1, 1])
+        stone.push([center + side * .44, 1.09, 103 + leg * .20, .17, .43, .16, "#735745"]);
+    } else {
+      stone.push([center, 1.38, 103, .55, .84, .55, "#657c77"],
+        [center, 1.99, 103, .38, .38, .38, "#819893"],
+        [center + .43, 1.77, 103, .41, .22, .24, "#657c77"]);
+    }
+  }
+  const kioskSigns = [];
+  for (const [x, z, fascia, label] of [[-84.5, 104, "#a55237", "КОФЕ"], [85.5, 104, "#477b73", "ДЭЛГҮҮР"]]) {
+    stone.push([x, .10, z, 4.6, .20, 3.8, "#d0c8b6"],
+      [x, 1.26, z - 1.72, 4.19, 2.46, .22, "#ad825b"],
+      [x, 2.48, z, 4.55, .24, 3.81, fascia],
+      [x, 2.13, z + 1.62, 4.55, .38, .30, fascia],
+      [x, .48, z + .66, 3.52, .96, .66, "#8d6447"],
+      [x, .98, z + .66, 3.62, .14, .73, "#e2c7a0"]);
+    for (const side of [-1, 1]) stone.push([x + side * 2.06, 1.16, z + 1.5, .17, 2.30, .20, "#a67b57"]);
+    for (let i = 0; i < 6; i++) {
+      stone.push([x + i * .46 - 1.15, 1.15 + (i % 2) * .07, z + .63, .27, .27, .22, flowers[i % flowers.length]]);
+    }
+    if (typeof document !== "undefined") {
+      const sign = document.createElement("canvas");
+      sign.width = 256; sign.height = 48;
+      const context = sign.getContext("2d");
+      if (context) {
+        context.fillStyle = fascia;
+        context.fillRect(0, 0, sign.width, sign.height);
+        context.fillStyle = "#fff9eb";
+        context.font = "bold 29px sans-serif";
+        context.textAlign = "center"; context.textBaseline = "middle";
+        context.fillText(label, 128, 25);
+        const texture = new THREE.CanvasTexture(sign);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .33), new THREE.MeshBasicMaterial({ map: texture }));
+        face.position.set(x, 2.14, z + 1.78);
+        kioskSigns.push(face);
       }
     }
   }
@@ -106,6 +160,6 @@ export function createUlaanbaatarPublicSpace() {
     }
   }
   const sprays = buildBatch(jets, { water: true });
-  group.add(buildBatch(stone), buildBatch(water, { water: true }), sprays);
+  group.add(buildBatch(stone), buildBatch(water, { water: true }), sprays, ...kioskSigns);
   return { group, step: (time) => { sprays.scale.y = 0.94 + 0.11 * Math.sin(time * 4.1); } };
 }

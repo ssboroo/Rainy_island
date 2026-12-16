@@ -20,7 +20,6 @@ if (isOgCapture) {
 
 const worldCanvas = document.getElementById("world-canvas");
 
-const addBtn = document.getElementById("add-btn");
 const pickSpotPill = document.getElementById("pick-spot-pill");
 const cancelPickBtn = document.getElementById("cancel-pick-btn");
 
@@ -149,6 +148,13 @@ function renderContactOverlay() {
     `);
   }
 
+  verifiedCards.push(`
+    <div class="contact-card">
+      <div class="contact-card-label">${loc === "en" ? "Phone" : "Утас"}</div>
+      <div class="contact-card-value">${escapeOverlayHtml(RAINY_PROFILE.phone)}</div>
+      <div class="contact-card-actions"><a class="folio-btn folio-btn-accent" href="tel:${escapeOverlayHtml(RAINY_PROFILE.phoneHref)}">${loc === "en" ? "Call" : "Залгах"}</a></div>
+    </div>
+  `);
   contactOverlayBodyEl.innerHTML = `
     <p class="rw-contact-overlay-intro">${escapeOverlayHtml(dict.contactIntro || "")}</p>
     <div class="rw-contact-overlay-list">
@@ -592,11 +598,12 @@ try {
       onFirstFrameRendered() {
         hideLoadingIndicator();
       },
-      onOpenOwnerPanel() {
+      onOpenOwnerPanel(mode) {
         hoverCard.hidden = true;
         resetWalkJoystick();
         engine?.releaseWalkPointerLock?.();
-        worldHudV3?.openOwnerPanel?.();
+        if (mode === "auth") worldHudV3?.openOwnerAuth?.();
+        else worldHudV3?.openOwnerPanel?.();
       },
     },
     { ogMode: isOgCapture },
@@ -1018,7 +1025,6 @@ if (walkJoystick) {
 function syncDockUI() {
   if (isOgCapture) return;
 
-  addBtn.hidden = true;
   pickSpotPill.hidden = true;
   bottomBuilder.hidden = true;
   buildingPill.hidden = true;
@@ -1070,7 +1076,6 @@ function syncDockUI() {
       break;
     }
     default:
-      addBtn.hidden = false;
       engine.setSpotPickerState({ mode: "hidden" });
       break;
   }
@@ -1147,22 +1152,6 @@ function startTrackingJob(jobInfo) {
 // Dynamically resize the 3D staked plot on the island as the visitor describes tiny vs colossal subjects!
 promptInput.addEventListener("input", () => {
   engine.setPreviewPrompt(promptInput.value);
-});
-
-// 1. Click "+ Add" -> pick where on the island it will go
-addBtn.addEventListener("click", () => {
-  if (engine.isFirstPerson()) {
-    engine.setDragMode("pan");
-  }
-  if (myCreationId) {
-    uiState = "placed";
-    syncDockUI();
-    return;
-  }
-  hoverCard.hidden = true;
-  engine.setPreviewPrompt(promptInput.value);
-  uiState = "picking";
-  syncDockUI();
 });
 
 cancelPickBtn.addEventListener("click", () => {
@@ -1621,3 +1610,38 @@ async function initWorld() {
 }
 
 initWorld();
+
+const cityClock = document.getElementById("city-clock");
+const cityDate = document.getElementById("city-date");
+const cityWeather = document.getElementById("city-weather");
+const ubTimeZone = "Asia/Ulaanbaatar";
+const timeFormat = new Intl.DateTimeFormat("en-GB", {timeZone: ubTimeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: ubTimeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+function updateCityClock() {
+  const now = new Date();
+  if (cityClock) {
+    cityClock.textContent = timeFormat.format(now);
+    cityClock.dateTime = now.toISOString();
+  }
+  if (cityDate) cityDate.textContent = dateFormat.format(now);
+}
+async function updateCityWeather() {
+  if (!cityWeather || document.hidden) return;
+  try {
+    const res = await fetch("/api/city-weather", { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error("Weather unavailable");
+    const { temperature, code } = await res.json();
+    if (!Number.isFinite(temperature)) throw new Error("Weather unavailable");
+    const condition = code >= 95 ? "Аянга" : (code >= 71 && code <= 77) || (code >= 85 && code <= 86) ? "Цастай"
+      : code >= 51 ? "Бороотой" : code >= 45 ? "Манантай" : code >= 2 ? "Үүлтэй" : "Цэлмэг";
+    cityWeather.textContent = `${Math.round(temperature)}°C · ${condition}`;
+  } catch {
+    cityWeather.textContent = "Цаг агаар түр алга";
+  }
+}
+if (!isOgCapture) {
+  updateCityClock();
+  void updateCityWeather();
+  setInterval(updateCityClock, 1000);
+  setInterval(updateCityWeather, 300_000);
+}

@@ -230,7 +230,7 @@ export class PortfolioAdminStore {
 
   login(passcode: string): { ok: boolean; token?: string; error?: string } {
     const clean = typeof passcode === "string" ? passcode.trim() : "";
-    if (!clean) return { ok: false, error: "Passcode is required." };
+    if (!clean || clean.length > 128) return { ok: false, error: "Invalid passcode." };
 
     if (this.envPasscode && this.envPasscode.length >= 8) {
       if (!timingSafeTextEqual(clean, this.envPasscode)) {

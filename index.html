@@ -79,6 +79,12 @@
       </div>
     </header>
 
+    <aside id="city-hud" class="city-hud" aria-label="Улаанбаатарын цаг, цаг агаар">
+      <div class="city-hud-place">УЛААНБААТАР</div>
+      <div class="city-hud-reading"><time id="city-clock">--:--</time><span id="city-date"></span></div>
+      <div id="city-weather" class="city-hud-weather">Цаг агаар ачаалж байна</div>
+    </aside>
+
     <aside id="drive-hud" class="drive-hud" aria-label="Жолоодлогын самбар" hidden>
       <div class="drive-readout">
         <span id="drive-gear" class="drive-gear" aria-label="Араа">N</span>
@@ -333,10 +339,6 @@
 
     <!-- Bottom-Anchored Explore & Build Dock -->
     <div class="bottom-dock">
-      <button type="button" id="add-btn" class="dock-pill dock-pill-add">
-        + Нэмэх
-      </button>
-
       <div id="pick-spot-pill" class="dock-pill dock-pill-pick" hidden>
         <span id="pick-spot-label">Байрлуулах газраа дарна уу</span>
         <button type="button" id="cancel-pick-btn" class="icon-close-btn" aria-label="Cancel spot selection">

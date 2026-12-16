@@ -152,7 +152,6 @@ export function createPortfolioUIController({
       "cam-photo-label": "navPhoto",
       "recenter-label": "recenter",
       "avatar-label": "character",
-      "add-btn": "addCreation",
       "pick-spot-label": "pickSpot",
     };
     for (const [id, key] of Object.entries(labelMap)) {
@@ -571,6 +570,11 @@ export function createPortfolioUIController({
                 ${escapeHtml(t("openTelegram"))} ↗
               </a>
             </div>
+          </div>
+          <div class="contact-card">
+            <div class="contact-card-label">${locale === "en" ? "Phone" : "Утас"}</div>
+            <div class="contact-card-value">${escapeHtml(RAINY_PROFILE.phone)}</div>
+            <div class="contact-card-actions"><a class="folio-btn folio-btn-accent" href="tel:${escapeHtml(RAINY_PROFILE.phoneHref)}">${locale === "en" ? "Call" : "Залгах"}</a></div>
           </div>
         </div>
       </div>
