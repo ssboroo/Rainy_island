@@ -13,6 +13,7 @@ const palette = {
   dark: "#263e51",
   light: "#e1b674",
   accent: "#2689bc",
+  brick: "#ad785c",
 };
 
 function box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number,
@@ -65,6 +66,7 @@ function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: numb
   const variant = index % 4;
   const wall = tower ? "glass" : index % 2 ? "stone" : "trim";
   const profile = variant === 0 ? 7 : variant === 2 ? 9 : 11;
+  const warmWall = variant === 0 || variant === 3 ? "brick" : "stone";
   const ops = [
     podium,
     box(-11, 2, -8, 11, tower ? 9 : roof, 8, wall),
@@ -75,6 +77,16 @@ function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: numb
     box(4, 5, 8, 11, 7, 9, "glass"),
     box(-12, 8, 7, 12, 9, 10, "accent"),
   ];
+  if (!tower) {
+    ops.push(box(-17, 0, -10, 17, 1, 11, "stone"));
+    const wingX = variant % 2 === 0 ? -16 : 12;
+    ops.push(box(wingX, 1, -10, wingX + 4, 11, 10, warmWall));
+    ops.push(box(wingX - 1, 11, -11, wingX + 5, 12, 11, "trim"));
+    ops.push(box(-10, 2, 7, 10, 5, 9, "glass"));
+    for (const x of [-10, -4, 3, 9]) {
+      ops.push(box(x, 4, 8, x + 1, 6, 9, warmWall));
+    }
+  }
   if (tower) {
     if (variant === 0) {
       ops.push(box(-8, 8, -6, -6, roof + 3, 6, "clear"), box(6, 12, -6, 8, roof + 3, 6, "trim"));
@@ -290,7 +302,7 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
       const isStorefront = isCinema || project.id === "itsupport";
       const { ops, roof } = isStorefront ? storefront(isCinema) : cityBuilding(index, project.ring);
       if (profile && !isStorefront) ops.push(box(-8, 4, 9, 8, 5, 10, "accent"));
-      return urbanize(creation, ops, roof, project.ring === 0 ? "colossal" : "large", profile?.accent);
+      return urbanize(creation, ops, roof, "colossal", profile?.accent);
     }), ...traffic],
     paths: [
       ...UB_STREETS,

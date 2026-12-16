@@ -3,7 +3,7 @@ import type { WorldPath } from "./types";
 const blockX = [-105, -85, -65, -45, -25, 25, 45, 65, 85, 105];
 const blockZ = [-80, -54, -28, 28, 54, 80];
 
-export const UB_LOTS = blockZ.flatMap((z) => blockX.map((x) => ({ x, z, yaw: z < 0 ? 0 : Math.PI })))
+export const UB_LOTS = blockZ.flatMap((z) => blockX.map((x) => ({ x, z, yaw: 0 })))
   .sort((a, b) => Math.abs(a.x) + Math.abs(a.z) - Math.abs(b.x) - Math.abs(b.z));
 
 export const UB_STREETS: WorldPath[] = [
@@ -19,7 +19,7 @@ export const UB_STREETS: WorldPath[] = [
 ];
 
 export const UB_PARKING = { x: 19, z: 19 };
-export const UB_CITY_LAYOUT = "ub-valley-parking-sedan";
+export const UB_CITY_LAYOUT = "ub-courtyard-parking-sedan";
 
 export const UB_RIVER = { southBank: 129, northBank: 112, bridgeX: 55, bridgeHalfWidth: 3.7 };
 export const UB_FOUNTAINS = [

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { UB_FOUNTAINS, UB_RIVER } from "../../src/ub_streets.ts";
+import { UB_FOUNTAINS, UB_LOTS, UB_RIVER } from "../../src/ub_streets.ts";
 
 function buildBatch(items, { water = false } = {}) {
   const geometry = new THREE.BoxGeometry();
@@ -52,6 +52,21 @@ export function createUlaanbaatarPublicSpace() {
       stone.push([x, height / 2 - 0.3, z, 8.02, height, 8.02, hillColors[(row + Math.abs(x / 8)) % 3]]);
     }
   }
+
+  UB_LOTS.forEach(({ x, z }, index) => {
+    const turf = ["#779957", "#81a463", "#6f9557"][index % 3];
+    stone.push([x, 0.021, z, 16.1, 0.04, 20, turf]);
+    stone.push([x, 0.044, z + 7.55, 14.4, 0.060, 1.25, "#c4c1ae"]);
+    stone.push([x, 0.043, z + 9.25, 1.9, 0.056, 2.25, "#d2cdbb"]);
+    for (const side of [-1, 1]) {
+      const tx = x + side * 6.5;
+      const tz = z + (index % 2 === 0 ? 6.6 : -7.3);
+      stone.push([tx, 0.16, tz, 1.7, 0.27, 1.7, "#a7ab92"]);
+      stone.push([tx, 0.8, tz, 0.33, 1.42, 0.33, "#745938"]);
+      stone.push([tx, 1.95, tz, 2, 1.5, 1.74, index % 7 ? "#568347" : "#c9849f"]);
+      stone.push([tx - 0.25, 2.9, tz, 1.35, 0.9, 1.18, index % 7 ? "#75954e" : "#dfa7ba"]);
+    }
+  });
 
   for (const center of [-66, 67]) {
     const parkZ = 103;
