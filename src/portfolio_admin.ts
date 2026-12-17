@@ -151,7 +151,10 @@ export class PortfolioAdminStore {
   private state: AdminPersistedState;
   private sessions = new Map<string, number>();
 
-  constructor(options: { filePath?: string; envPasscode?: string } = {}) {
+  private readonly persisted?: { load: () => string | undefined; save: (value: string) => void };
+
+  constructor(options: { filePath?: string; envPasscode?: string; persisted?: PortfolioAdminStore["persisted"] } = {}) {
+    this.persisted = options.persisted;
     this.filePath = options.filePath || "/tmp/rainy-world-portfolio-admin-v1.json";
     this.envPasscode = options.envPasscode?.trim() || undefined;
     this.state = this.loadFromDisk();
@@ -159,8 +162,11 @@ export class PortfolioAdminStore {
 
   private loadFromDisk(): AdminPersistedState {
     try {
-      if (fs.existsSync(this.filePath)) {
-        const parsed = JSON.parse(fs.readFileSync(this.filePath, "utf8"));
+      const saved = this.persisted
+        ? this.persisted.load()
+        : fs.existsSync(this.filePath) ? fs.readFileSync(this.filePath, "utf8") : undefined;
+      if (saved) {
+        const parsed = JSON.parse(saved);
         const rawWs = parsed.worldSettings && typeof parsed.worldSettings === "object" ? parsed.worldSettings : {};
         return {
           adminHash: typeof parsed.adminHash === "string" ? parsed.adminHash : null,
@@ -196,6 +202,10 @@ export class PortfolioAdminStore {
 
   private saveToDisk(): void {
     try {
+      if (this.persisted) {
+        this.persisted.save(JSON.stringify(this.state));
+        return;
+      }
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
       fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2), "utf8");
     } catch {

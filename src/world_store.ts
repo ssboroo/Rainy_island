@@ -288,11 +288,18 @@ export class WorldStore {
   private observerWeaveTimer: ReturnType<typeof setTimeout> | null = null;
   private lastObserverWeaveAt = 0;
 
+  private readonly persisted?: { load: () => string | undefined; save: (value: string) => Promise<void> };
+  private readonly retainTask?: (task: Promise<unknown>) => void;
+
   constructor(opts: {
     getEnv: () => AppEnv;
     onBroadcast: (payload: unknown) => void;
     persistPath?: string;
+    persisted?: WorldStore["persisted"];
+    retainTask?: WorldStore["retainTask"];
   }) {
+    this.persisted = opts.persisted;
+    this.retainTask = opts.retainTask;
     this.envGetter = opts.getEnv;
     this.onBroadcast = opts.onBroadcast;
     this.persistPath =
@@ -324,8 +331,11 @@ export class WorldStore {
     let migratedCityLayout = false;
     // Overlay persisted state if present on disk
     try {
-      if (fs.existsSync(this.persistPath)) {
-        const disk = JSON.parse(fs.readFileSync(this.persistPath, "utf8")) as Partial<PersistedWorldFile>;
+      const saved = this.persisted
+        ? this.persisted.load()
+        : fs.existsSync(this.persistPath) ? fs.readFileSync(this.persistPath, "utf8") : undefined;
+      if (saved) {
+        const disk = JSON.parse(saved) as Partial<PersistedWorldFile>;
         migratedCityLayout = !disk.creations?.some((creation) => creation?.id === UB_CITY_LAYOUT);
         if (Array.isArray(disk.creations) && disk.creations.length > 0) {
           const byId = new Map(this.creations.map((c) => [c.id, c]));
@@ -399,6 +409,11 @@ export class WorldStore {
   }
 
   private schedulePersist(): void {
+    if (this.persisted) {
+      const saved = this.flushPersist();
+      this.retainTask?.(saved);
+      return;
+    }
     if (this.saveTimer !== null) return;
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
@@ -431,6 +446,10 @@ export class WorldStore {
         creatorBuilds: this.creatorBuilds,
         telemetry: this.telemetry,
       };
+      if (this.persisted) {
+        await this.persisted.save(JSON.stringify(payload));
+        return;
+      }
       const dir = path.dirname(this.persistPath);
       await fsPromises.mkdir(dir, { recursive: true });
       const tmp = `${this.persistPath}.${process.pid}.tmp`;
@@ -1259,6 +1278,7 @@ export class WorldStore {
         void this.pumpBuildQueue();
       });
       this.activeJobPromises.set(next.jobId, p);
+      this.retainTask?.(p);
     }
 
     if (promoted) {

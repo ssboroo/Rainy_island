@@ -24,18 +24,18 @@ function sanitizeSecretApiKey(raw?: string | null): string {
   return trimmed;
 }
 
-export function resolveRuntimeEnv(): AppEnv {
-  const resolvedApiKey = sanitizeSecretApiKey(process.env.GEMINI_API_KEY);
+export function resolveRuntimeEnv(source: AppEnv = process.env): AppEnv {
+  const resolvedApiKey = sanitizeSecretApiKey(source.GEMINI_API_KEY);
 
   return {
     GEMINI_API_KEY: resolvedApiKey || undefined,
-    CREATOR_HMAC_SECRET: process.env.CREATOR_HMAC_SECRET?.trim() || undefined,
-    RAINY_ADMIN_PASSCODE: process.env.RAINY_ADMIN_PASSCODE?.trim() || undefined,
-    HYDROGEN_MODEL: process.env.HYDROGEN_MODEL?.trim() || "gemini-4-hydrogen",
-    HYDROGEN_MODELS: process.env.HYDROGEN_MODELS?.trim() || undefined,
-    NEON_MODEL: process.env.NEON_MODEL?.trim() || "gemini-4-neon",
-    FALLBACK_MODEL: process.env.FALLBACK_MODEL?.trim() || "gemini-3.8-flash",
-    MINIGAME_MODEL: process.env.MINIGAME_MODEL?.trim() || undefined,
-    WORLD_STATE_PATH: process.env.WORLD_STATE_PATH?.trim() || undefined,
+    CREATOR_HMAC_SECRET: source.CREATOR_HMAC_SECRET?.trim() || undefined,
+    RAINY_ADMIN_PASSCODE: source.RAINY_ADMIN_PASSCODE?.trim() || undefined,
+    HYDROGEN_MODEL: source.HYDROGEN_MODEL?.trim() || "gemini-4-hydrogen",
+    HYDROGEN_MODELS: source.HYDROGEN_MODELS?.trim() || undefined,
+    NEON_MODEL: source.NEON_MODEL?.trim() || "gemini-4-neon",
+    FALLBACK_MODEL: source.FALLBACK_MODEL?.trim() || "gemini-3.8-flash",
+    MINIGAME_MODEL: source.MINIGAME_MODEL?.trim() || undefined,
+    WORLD_STATE_PATH: source.WORLD_STATE_PATH?.trim() || undefined,
   };
 }
