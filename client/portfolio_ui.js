@@ -699,6 +699,23 @@ export function createPortfolioUIController({
     activeView = null;
   });
 
+  const menuToggle = navRootEl?.querySelector("#portfolio-menu-toggle");
+  function setMobileMenu(open) {
+    menuToggle?.setAttribute("aria-expanded", String(open));
+    navRootEl?.classList.toggle("is-menu-open", open);
+  }
+  menuToggle?.addEventListener("click", () => setMobileMenu(menuToggle.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("pointerdown", (event) => {
+    if (!navRootEl?.contains(event.target)) setMobileMenu(false);
+  });
+  navRootEl?.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || menuToggle?.getAttribute("aria-expanded") !== "true") return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMobileMenu(false);
+    menuToggle.focus();
+  });
+
   // Top nav bindings
   navRootEl?.addEventListener("click", (e) => {
     const langBtn = e.target.closest?.("[data-lang-btn]");
@@ -708,6 +725,7 @@ export function createPortfolioUIController({
     }
     const navBtn = e.target.closest?.("[data-nav-view]");
     if (!navBtn) return;
+    setMobileMenu(false);
     const view = navBtn.getAttribute("data-nav-view");
     if (view === "home") {
       onRecenter?.();

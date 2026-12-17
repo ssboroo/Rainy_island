@@ -64,7 +64,7 @@
         <span data-i18n="brand">BORO ISLAND</span>
       </button>
 
-      <nav class="portfolio-nav-links" aria-label="Үндсэн цэс">
+      <nav id="portfolio-nav-links" class="portfolio-nav-links" aria-label="Үндсэн цэс">
         <button type="button" class="portfolio-nav-link" data-nav-view="works" data-i18n="navWorks">Бүтээлүүд</button>
         <button type="button" class="portfolio-nav-link" data-nav-view="support" data-i18n="navSupport">IT тусламж</button>
         <button type="button" class="portfolio-nav-link" data-nav-view="map" data-i18n="navMap">Газрын зураг</button>
@@ -77,6 +77,12 @@
         <button type="button" class="portfolio-lang-btn is-active" data-lang-btn="mn" aria-pressed="true">MN</button>
         <button type="button" class="portfolio-lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
       </div>
+      <button type="button" id="portfolio-menu-toggle" class="portfolio-menu-toggle"
+        aria-expanded="false" aria-controls="portfolio-nav-links" aria-label="Цэс">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
     </header>
 
     <aside id="city-hud" class="city-hud" aria-label="Улаанбаатарын цаг, цаг агаар">
