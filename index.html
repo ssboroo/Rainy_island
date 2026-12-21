@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>BORO ISLAND · Улаанбаатар</title>
+    <title>Улаанбаатар · BORO</title>
     <meta
       name="description"
-      content="BORO ISLAND — Улаанбаатараас сэдэвлэсэн 3D воксел хот. Төв талбай, шилэн цамхаг, хотын автобус, 80 явган зорчигч, 55 бүтээл."
+      content="Улаанбаатараас сэдэвлэсэн 3D воксел хот. Төв талбай, шилэн цамхаг, хотын автобус, бүтээлүүд."
     />
     <meta name="theme-color" content="#111d32" />
 
@@ -18,26 +18,26 @@
 
     <!-- Open Graph / Social -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="BORO ISLAND" />
+    <meta property="og:site_name" content="УЛААНБААТАР" />
     <meta property="og:locale" content="mn_MN" />
-    <meta property="og:title" content="BORO ISLAND · Улаанбаатар" />
+    <meta property="og:title" content="Улаанбаатар · BORO" />
     <meta
       property="og:description"
-      content="BORO ISLAND — Улаанбаатарын төрх, хотын хөдөлгөөн, 55 бүтээлийг нэгтгэсэн 3D воксел портфолио."
+      content="Улаанбаатарын төрх, хотын хөдөлгөөн, бүтээлүүдийг нэгтгэсэн 3D воксел портфолио."
     />
 
     <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BORO ISLAND · Улаанбаатар" />
+    <meta name="twitter:title" content="Улаанбаатар · BORO" />
     <meta
       name="twitter:description"
-      content="BORO ISLAND — Улаанбаатарын төрх, хотын хөдөлгөөн, 55 бүтээлийг нэгтгэсэн 3D воксел портфолио."
+      content="Улаанбаатарын төрх, хотын хөдөлгөөн, 55 бүтээлийг нэгтгэсэн 3D воксел портфолио."
     />
 
     <!-- Apple Web App -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="BORO ISLAND" />
+    <meta name="apple-mobile-web-app-title" content="УЛААНБААТАР" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -47,21 +47,61 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/styles.css" />
+  <style>
+      /* Улаанбаатар · оройн хот */
+      #portfolio-nav, #city-hud, #rw-minimap-wrap, .drive-hud, .rw-modal-shell {
+        background: linear-gradient(120deg,#162e43fa,#0a1727f5);
+        border: 1px solid #b3e4ff38;
+        box-shadow: 0 8px 24px #04152638, inset 0 1px #ffffff0d;
+        color: #f3f8ff;
+      }
+      #portfolio-nav .portfolio-brand {display:flex;align-items:center;gap:7px;color:#f7fbff;letter-spacing:.035em}
+      #portfolio-nav .portfolio-brand::before {
+        content:"";width:24px;height:22px;flex:none;
+        background:linear-gradient(#ffe19a,#ffac61);
+        clip-path:polygon(0 100%,0 58%,19% 58%,19% 35%,32% 35%,32% 14%,39% 14%,39% 0,45% 0,45% 14%,52% 14%,52% 82%,59% 82%,59% 43%,79% 20%,79% 64%,100% 64%,100% 100%);
+      }
+      #portfolio-nav-links button {color:#e4edf7;border-radius:9px;transition:background-color .16s}
+      #portfolio-nav-links button::before {display:none}
+      #portfolio-nav-links button:hover {background-color:#ffffff19}
+      #portfolio-nav-links [data-nav-view="support"], #portfolio-nav .portfolio-lang-btn.is-active {
+        color:#112438;background:#ffce87;font-weight:750;
+      }
+      #portfolio-nav button:focus-visible, #cam-controls button:focus-visible {outline:2px solid #91e4ff;outline-offset:2px}
+      #city-hud {border-radius:16px;overflow:hidden}
+      #city-hud .city-hud-place {color:#ffce87;letter-spacing:.14em}
+      #city-clock {color:white}
+      #city-weather {color:#bce8ff}
+      @media(min-width:761px){
+        #city-hud {padding:14px 17px 24px}
+        #city-hud::after {content:"";position:absolute;inset:auto 0 0;height:23px;background:#77c8f53d;
+          clip-path:polygon(0 58%,12% 39%,22% 60%,30% 46%,42% 70%,55% 48%,67% 56%,80% 20%,89% 37%,100% 15%,100% 100%,0 100%)}
+      }
+      @media(max-width:760px){
+        #portfolio-nav .portfolio-brand {font-size:clamp(10px,3.1vw,13px);padding-inline:0}
+        #portfolio-nav.is-menu-open #portfolio-nav-links {background:#0e2033;padding:8px;gap:6px}
+        #portfolio-nav-links button {background:#ffffff0b;padding-inline:12px}
+        #portfolio-nav-links [data-nav-view="support"] {order:-1}
+        #portfolio-nav-links [data-nav-view="map"] {order:-1}
+        body:has(.drive-hud:not([hidden])) #city-hud {display:none}
+      }
+      @media(prefers-reduced-motion:reduce){#portfolio-nav-links button{transition:none}}
+    </style>
   </head>
   <body>
     <!-- Endless Animated Sunlit Steppe Voxel Canvas -->
-    <canvas id="world-canvas" aria-label="BORO ISLAND interactive 3D Mongolian voxel world"></canvas>
+    <canvas id="world-canvas" aria-label="УЛААНБААТАР interactive 3D Mongolian voxel world"></canvas>
 
     <!-- Lightweight Scene Loading Indicator (auto-hides immediately when 3D scene is ready) -->
     <div id="rw-loading-indicator" class="rw-loading-indicator" role="status" aria-live="polite">
       <span class="rw-loading-spinner" aria-hidden="true"></span>
-      <span>BORO ISLAND</span>
+      <span>УЛААНБААТАР</span>
     </div>
 
-    <!-- Top-Left BORO ISLAND Primary 5-Item Navigation -->
-    <header id="portfolio-nav" class="portfolio-nav" aria-label="BORO ISLAND navigation">
-      <button type="button" class="portfolio-brand" data-nav-view="home" title="BORO ISLAND · Улаанбаатар">
-        <span data-i18n="brand">BORO ISLAND</span>
+    <!-- Top-Left УЛААНБААТАР Primary 5-Item Navigation -->
+    <header id="portfolio-nav" class="portfolio-nav" aria-label="УЛААНБААТАР navigation">
+      <button type="button" class="portfolio-brand" data-nav-view="home" title="Улаанбаатар · BORO">
+        <span data-i18n="brand">УЛААНБААТАР</span>
       </button>
 
       <nav id="portfolio-nav-links" class="portfolio-nav-links" aria-label="Үндсэн цэс">
@@ -228,7 +268,7 @@
         title="Click anywhere on mini-map to travel"
       ></canvas>
       <div class="rw-minimap-footer">
-        <span id="rw-minimap-district" class="rw-minimap-district">BORO ISLAND</span>
+        <span id="rw-minimap-district" class="rw-minimap-district">УЛААНБААТАР</span>
         <button type="button" id="rw-minimap-expand" class="rw-minimap-expand" title="Бүрэн газрын зураг / Full map">
           ↗
         </button>
@@ -330,7 +370,7 @@
         </label>
         <label class="rw-photo-check">
           <input type="checkbox" id="rw-photo-watermark" checked />
-          <span>BORO ISLAND</span>
+          <span>УЛААНБААТАР</span>
         </label>
       </div>
       <div class="rw-photo-actions">
@@ -417,7 +457,7 @@
     </div>
 
     <!-- Optional Cinematic Replay Overlay (never auto-opens on load) -->
-    <div id="rainy-cinematic-overlay" class="rw-cinematic-overlay" role="dialog" aria-label="BORO ISLAND tour preview" hidden>
+    <div id="rainy-cinematic-overlay" class="rw-cinematic-overlay" role="dialog" aria-label="УЛААНБААТАР tour preview" hidden>
       <div class="rw-cinematic-letterbox rw-letterbox-top"></div>
       <div class="rw-cinematic-letterbox rw-letterbox-bottom"></div>
 
@@ -426,14 +466,14 @@
       </button>
 
       <div id="cinematic-studio-stage" class="rw-cinematic-studio">
-        <div class="rw-cinematic-kicker">BORO ISLAND</div>
-        <div class="rw-cinematic-subkicker">BORO ISLAND · ТӨВ ӨРГӨӨ</div>
+        <div class="rw-cinematic-kicker">УЛААНБААТАР</div>
+        <div class="rw-cinematic-subkicker">УЛААНБААТАР · ТӨВ ТАЛБАЙ</div>
       </div>
 
       <div id="cinematic-title-card" class="rw-cinematic-title-card" hidden>
         <div class="rw-cinematic-emblem">✦</div>
-        <h1 class="rw-cinematic-h1">BORO ISLAND</h1>
-        <p class="rw-cinematic-h2">ТӨВ ӨРГӨӨ</p>
+        <h1 class="rw-cinematic-h1">УЛААНБААТАР</h1>
+        <p class="rw-cinematic-h2">ТӨВ ТАЛБАЙ</p>
         <p class="rw-cinematic-tagline">Миний бүтээлүүд. Миний ертөнц. · My creations. My world.</p>
         <div class="rw-cinematic-cta-row">
           <button type="button" id="cinematic-explore-btn" class="rw-btn-gold rw-btn-lg">
@@ -461,7 +501,7 @@
       <div class="rw-contact-card-shell">
         <header class="rw-contact-head">
           <div>
-            <h2 id="rw-contact-title" class="rw-contact-title">BORO ISLAND · Холбоо барих</h2>
+            <h2 id="rw-contact-title" class="rw-contact-title">УЛААНБААТАР · Холбоо барих</h2>
             <p id="rw-contact-sub" class="rw-contact-sub">Баталгаатай холбогдох сувгууд</p>
           </div>
           <button type="button" id="rw-contact-close" class="rw-modal-close" aria-label="Close">&times;</button>
@@ -491,7 +531,7 @@
         <header class="rw-modal-header">
           <div>
             <h2 class="rw-modal-title">ХӨТӨЧТЭЙ АЯЛАЛ · GUIDED TOURS</h2>
-            <p class="rw-modal-sub">BORO ISLAND ба 6 бүсээр синхрон камертай аялал</p>
+            <p class="rw-modal-sub">Хотын зургаан бүсээр аялах</p>
           </div>
           <button type="button" id="rw-tour-close" class="rw-modal-close" aria-label="Close">&times;</button>
         </header>
@@ -513,8 +553,8 @@
       </div>
     </div>
 
-    <!-- Secret Owner Control Room Modal (accessible ONLY behind BORO ISLAND · Улаанбаатар bookshelf for verified owner) -->
-    <div id="rw-owner-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="BORO ISLAND · Нууц удирдлагын өрөө" hidden>
+    <!-- Secret Owner Control Room Modal (accessible ONLY behind Улаанбаатар · BORO bookshelf for verified owner) -->
+    <div id="rw-owner-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="УЛААНБААТАР · Нууц удирдлагын өрөө" hidden>
       <div class="rw-modal-shell rw-modal-wide">
         <header class="rw-modal-header">
           <div>
@@ -529,16 +569,16 @@
     </div>
 
     <!-- Lightweight WebGL Fallback Portfolio View (shown only if WebGL is unavailable) -->
-    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="BORO ISLAND Portfolio">
+    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="УЛААНБААТАР Portfolio">
       <div class="rw-fallback-inner">
-        <h1>BORO ISLAND · Улаанбаатар</h1>
+        <h1>Улаанбаатар · BORO</h1>
         <p>Миний бүтээлүүд. Миний ертөнц. (Таны төхөөрөмж 3D WebGL дэмжээгүй тул бүтээлүүдийн цэгцтэй жагсаалтыг харуулж байна.)</p>
         <div id="rw-webgl-fallback-grid" class="rw-fallback-grid"></div>
       </div>
     </section>
 
     <dialog id="avatar-dialog" class="avatar-dialog" closedby="any" aria-label="Character customizer"></dialog>
-    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="BORO ISLAND Portfolio"></dialog>
+    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="УЛААНБААТАР Portfolio"></dialog>
 
     <script type="module" src="/client/app.js"></script>
   </body>
