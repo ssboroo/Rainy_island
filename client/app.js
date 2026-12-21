@@ -469,12 +469,12 @@ function showWebglFallback() {
     const projects = getAllPortfolioProjects();
     grid.innerHTML = projects
       .map((p) => {
-        const href = safePublicUrl(p.website);
+        
         return `
           <article class="rw-fallback-card">
-            <h3>${p.title}</h3>
-            <p>${p.summary?.mn || ""}</p>
-            <div class="rw-fallback-meta">${p.tech}${href ? ` · <a href="${href}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}</div>
+            <h3>${escapeOverlayHtml(p.title)}</h3>
+            <p>${escapeOverlayHtml(p.summary?.mn || "")}</p>
+            <div class="rw-fallback-meta">Ашигласан технологи · ${escapeOverlayHtml(p.tech || "—")}</div>
           </article>
         `;
       })
