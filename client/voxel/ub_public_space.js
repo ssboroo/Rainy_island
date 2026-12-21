@@ -159,7 +159,92 @@ export function createUlaanbaatarPublicSpace() {
       }
     }
   }
+  // North portico and stepped colonnade of the Government Palace.
+  const add = (...cell) => stone.push(cell);
+  const cream = "#e8dfc9", bronze = "#93653a";
+  add(0,3,-30,19,6,6,cream);
+  for (let k=0;k<5;k++) add(0,.13+k*.25,-26-k*.4,17-k,.25,4,"#c5bba9");
+  for(let k=-8;k<=8;k++) {
+    add(k,3.65,-26.94,.66,3.9,.16,"#394657");
+    add(k,3.66,-25.5,.33,5,.34,cream);
+    add(k,6.05,-25.5,.55,.32,.55,bronze);
+  }
+  add(0,6.41,-29,20,.52,8.5,cream);
+  add(0,6.88,-29,8,.46,8.6,bronze);
+  add(0,8.2,-29,.1,3,.1,cream);
+  ["#ca353b","#2870b5","#ca353b"].forEach((c,i)=>add(.32+i*.62,9.12,-29,.62,.95,.09,c));
+  // Blue Sky's tapering sail and Shangri-La's paired wings.
+  const lit = [];
+  for(let f=0;f<24;f++) {
+    const t=f/24, w=6.8*Math.sqrt(1-t), x=-9.5+w/2+1.6*t*t;
+    add(x,.55+f,54,w,1,5,"#387fa8");
+    add(x,1+f,54,w+.08,.11,5.1,"#b9e8f2");
+    add(x-w/2,.55+f,54,.26,1,5.15,"#c5e2eb");
+    if(f%3!==0) for(const side of [-1,1]) lit.push([x,.6+f,54+side*2.52,w*.73,.35,.08,"#aadaff"]);
+  }
+  for(const side of [-1,1]) for(let f=0;f<(side<0?14:18);f++) {
+    const x=6.3+side*1.94;
+    add(x,f+.5,54,3.85,1,6,"#cdb293");
+    for(const face of [-1,1]) for(let j=-1;j<=1;j++){
+      const cell=[x+j*1.12,f+.57,54+face*3.03,.86,.68,.1,"#395366"];
+      if((j+f*3+side)%5===0){cell[6]="#ffcd82";lit.push(cell)}
+      else stone.push(cell);
+    }
+    if(f===0) add(x,1,54,4,2,7,bronze);
+  }
+  // Bogd Khan skyline and Zaisan memorial beyond the Tuul.
+  for(let i=-28;i<=28;i++) {
+    const h=14+Math.round(6*Math.cos(i*.39)+3*Math.sin(i*.87));
+    add(i*6,h/2-2,166,6.05,h+4,19,"#465f5e");
+    add(i*6,h*.29-2,153,6.05,h*.58+4,9,"#54765d");
+    if(h>18) add(i*6,h+.32,166,6,.64,18,"#e2ece5");
+  }
+  for(let k=0;k<8;k++) add(37,k+.5,140,20-k*1.75,1,16-k*1.25,"#75865d");
+  for(let i=0;i<26;i++){
+    const angle=i*.21;
+    const x=37+3.2*Math.cos(angle),z=140+3.2*Math.sin(angle);
+    add(x,10,z,.8,1.5,.8,i%4?cream:bronze);
+    if(i%5===0)add(x,8.8,z,.4,1.7,.4,cream);
+  }
+  add(34,11,138,.65,7,.65,cream);
+  const windows=buildBatch(lit);
+  windows.material.emissive.set("#ffc786");
+  group.add(windows);
+  // East-west signals on Peace Avenue.
+  const red=[],green=[];
+  for(const x of [-55,-15,15,55]) for(const side of [-1,1]){
+    const px=x+side*3.6,pz=41-side*3.1;
+    add(px,1.55,pz,.13,3.1,.13,"#394453");
+    add(px,2.8,pz,.4,1,.4,"#18212b");
+    red.push([px,3.04,pz,.45,.24,.45,"#ff362d"]);
+    green.push([px,2.58,pz,.45,.24,.45,"#34ed99"]);
+  }
+  const stop=buildBatch(red),go=buildBatch(green);
+  stop.material.emissive.set("#ff2211");go.material.emissive.set("#16c782");
+  group.add(stop,go);
+  function vehicle(bus){
+    const length=bus?5.2:2.65;
+    const cells=[[0,.67,0,length,.69,1.29,bus?"#158c74":"#ffc636"],
+      [0,1.26,0,length-.64,bus?.88:.53,1.18,"#283f52"],
+      [0,bus?1.76:1.56,0,length-.58,.12,1.25,bus?"#dbe8df":"#ffe39d"]];
+    if(!bus) cells.push([0,1.71,0,.45,.2,.52,"#fff9c0"]);
+    for(const sign of [-1,1]) {
+      for(const end of [-1,1]) cells.push([end*length*.32,.34,sign*.61,.52,.52,.22,"#242934"]);
+      if(bus) for(let i=-2;i<=2;i++)cells.push([i*.78,1.31,sign*.6,.07,.8,.08,"#d3e4df"]);
+    }
+    const mesh=buildBatch(cells);group.add(mesh);return mesh;
+  }
+  const bus=vehicle(true),taxi=vehicle(false);
   const sprays = buildBatch(jets, { water: true });
   group.add(buildBatch(stone), buildBatch(water, { water: true }), sprays, ...kioskSigns);
-  return { group, step: (time) => { sprays.scale.y = 0.94 + 0.11 * Math.sin(time * 4.1); } };
+  return { group, step: (time, environment = {}) => {
+    const night=environment.timeOfDay==="moonlit_night";
+    windows.material.emissiveIntensity=night?1.3:environment.timeOfDay==="sunset"?.55:.03;
+    const phase=time%16;
+    stop.visible=phase>=12;go.visible=!stop.visible;
+    const travel=Math.floor(time/16)*40+Math.min(phase,12)*40/12;
+    bus.position.set((travel+94)%240-120,0,42.18);
+    taxi.position.set(120-(travel+94)%240,0,39.82);
+    sprays.visible=environment.season!=="winter";
+    sprays.scale.y = 0.94 + 0.11 * Math.sin(time * 4.1); } };
 }
