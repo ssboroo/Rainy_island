@@ -1,4 +1,4 @@
-// BORO ISLAND — Guided Multimedia Tours & Optional Cinematic Flyover
+// Улаанбаатар — Guided Multimedia Tours & Optional Cinematic Flyover
 import {
   RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
@@ -17,7 +17,7 @@ const INTRO_SCENES = [
     id: "studio",
     duration: 2.1,
     env: { timeOfDay: "moonlit_night", weather: "clear" },
-    caption: { mn: "BORO ISLAND · ТАНИЛЦУУЛЖ БАЙНА", en: "BORO ISLAND · PRESENTS" },
+    caption: { mn: "Улаанбаатар · ТАНИЛЦУУЛЖ БАЙНА", en: "Улаанбаатар · PRESENTS" },
     pose: { tx: 0, tz: 8, az: 0.78, el: 0.52, zoom: 0.62 },
   },
   {
@@ -38,14 +38,14 @@ const INTRO_SCENES = [
     id: "kharkhorum_reveal",
     duration: 2.5,
     env: { timeOfDay: "golden_hour", weather: "clear" },
-    caption: { mn: "BORO ISLAND · Сүхбаатарын талбай ба хотын захиргаа", en: "Revealing BORO ISLAND · Sükhbaatar Square and City Hall" },
+    caption: { mn: "Улаанбаатар · Сүхбаатарын талбай ба хотын захиргаа", en: "Revealing Улаанбаатар · Sükhbaatar Square and City Hall" },
     pose: { tx: -6, tz: 4, az: 0.68, el: 0.56, zoom: 0.78 },
   },
   {
     id: "imperial_gate",
     duration: 2.5,
     env: { timeOfDay: "midday", weather: "clear" },
-    caption: { mn: "BORO ISLAND · Улаанбаатарт тавтай морил", en: "Welcome to BORO ISLAND · Ulaanbaatar" },
+    caption: { mn: "Улаанбаатар · Улаанбаатарт тавтай морил", en: "Welcome to Улаанбаатар · Ulaanbaatar" },
     pose: { tx: 0, tz: 18, az: 0.785, el: 0.62, zoom: 0.46 },
   },
 ];
@@ -56,7 +56,7 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
 
   if (tourId === "custom" && customTourStopsOverride.length > 0) {
     return customTourStopsOverride.map((s) => ({
-      title: s.title || "BORO ISLAND",
+      title: s.title || "Улаанбаатар",
       subtitle: s.subtitle || (isMn ? "Эзэмшигчийн аяллын цэг" : "Custom Tour Stop"),
       text: s.note || s.text || "",
       x: Number(s.x) || 0,
@@ -72,8 +72,8 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
   if (tourId === "intro_60s") {
     if (customTourStopsOverride.length > 0) {
       return customTourStopsOverride.map((s) => ({
-        title: s.title || "BORO ISLAND",
-        subtitle: s.subtitle || (isMn ? "BORO ISLAND · Аяллын цэг" : "BORO ISLAND · Tour Stop"),
+        title: s.title || "Улаанбаатар",
+        subtitle: s.subtitle || (isMn ? "Улаанбаатар · Аяллын цэг" : "Улаанбаатар · Tour Stop"),
         text: s.note || s.text || "",
         x: Number(s.x) || 0,
         z: Number(s.z) || 0,
@@ -86,13 +86,13 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
     }
     return [
       {
-        title: isMn ? "BORO ISLAND · Төв өргөө" : "BORO ISLAND · Central Hall",
-        subtitle: isMn ? "BORO ISLAND-ийн зүрхэн хэсэг" : "Heart of BORO ISLAND",
+        title: isMn ? "Сүхбаатарын талбай" : "Sükhbaatar Square",
+        subtitle: isMn ? "Төрийн ордон" : "Government Palace",
         text: isMn
           ? "Сүхбаатарын талбайгаас сэдэвлэсэн хотын төв."
           : "A city center inspired by Sükhbaatar Square.",
-        x: RAINY_CAMP_COORDS.homeGer.x,
-        z: RAINY_CAMP_COORDS.homeGer.z,
+        x: 0,
+        z: -24,
         zoom: 0.84,
         az: 0.72,
         el: 0.58,
@@ -161,8 +161,8 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         text: isMn
           ? "Машин жолоодож хотын гудамжаар аялаарай."
           : "Drive a car through city streets.",
-        x: 19,
-        z: 19,
+        x: 0,
+        z: 41,
         zoom: 0.85,
         az: 0.65,
         el: 0.52,
@@ -170,7 +170,19 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         timeOfDay: "sunset",
       },
       {
-        title: isMn ? "BORO ISLAND · Чөлөөт аялал" : "BORO ISLAND · Explore Freely",
+        title: isMn ? "Blue Sky ба Шангри-Ла" : "Blue Sky and Shangri-La",
+        subtitle: isMn ? "Энхтайваны өргөн чөлөө" : "Peace Avenue",
+        text: isMn ? "Шөнийн хотын гэрэл." : "The city after dark.",
+        x: 0, z: 54, zoom: .55, az: 2.82, el: .62, duration: 7, timeOfDay: "moonlit_night",
+      },
+      {
+        title: isMn ? "Туул гол ба Зайсан" : "Tuul River and Zaisan",
+        subtitle: isMn ? "Богд хан уул" : "Bogd Khan Mountain",
+        text: isMn ? "Туулын гүүрнээс Зайсангийн дурсгалын цогцолборыг хараарай." : "Look toward Zaisan from the bridge.",
+        x: 40, z: 129, zoom: .55, az: 3.07, el: .47, duration: 7, timeOfDay: "morning",
+      },
+      {
+        title: isMn ? "Улаанбаатар · Чөлөөт аялал" : "Улаанбаатар · Explore Freely",
         subtitle: isMn ? "Миний бүтээлүүд. Миний ертөнц." : "My creations. My world.",
         text: isMn
           ? "Барилга сонгож төсөлтэй танилцах, өрөөгөөр алхах эсвэл машинаар хотыг тойрох боломжтой."
