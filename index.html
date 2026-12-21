@@ -87,6 +87,7 @@
       }
       @media(prefers-reduced-motion:reduce){#portfolio-nav-links button{transition:none}}
       #portfolio-nav .portfolio-brand span {text-transform:none;white-space:nowrap}
+      #walk-esc-hint {top:auto;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
     </style>
   </head>
   <body>
@@ -570,7 +571,7 @@
     </div>
 
     <!-- Lightweight WebGL Fallback Portfolio View (shown only if WebGL is unavailable) -->
-    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="Boro Portfolio Portfolio">
+    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="Boro Portfolio">
       <div class="rw-fallback-inner">
         <h1>Boro Portfolio</h1>
         <p>Миний бүтээлүүд. Миний ертөнц. (Таны төхөөрөмж 3D WebGL дэмжээгүй тул бүтээлүүдийн цэгцтэй жагсаалтыг харуулж байна.)</p>
@@ -579,7 +580,7 @@
     </section>
 
     <dialog id="avatar-dialog" class="avatar-dialog" closedby="any" aria-label="Character customizer"></dialog>
-    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="Boro Portfolio Portfolio"></dialog>
+    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="Boro Portfolio"></dialog>
 
     <script type="module" src="/client/app.js"></script>
   </body>
