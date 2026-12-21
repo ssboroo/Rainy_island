@@ -965,36 +965,61 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     residence: ["Зочны өрөө", "Гал тогоо", "lounge", "kitchen"],
     office: ["Ажлын өрөө", "Уулзалтын өрөө", "workbench", "meeting"],
   };
-  const emblem = project?.emblem;
-  const program =
-    civic ? "civic" : id === "rainy-proj-itsupport" ? "service" : emblem === "cinema" ? "cinema"
-    : ["studio", "microphone"].includes(emblem) ? "studio" : emblem === "shop" ? "retail"
-    : emblem === "pharmacy" ? "clinic" : emblem === "chalkboard" ? "classroom"
-    : ["game", "horse", "tarot"].includes(emblem) ? "arcade"
-    : project?.kind === "ai" || ["shield", "radar", "neural"].includes(emblem) ? "lab"
-    : hashString(id) % 3 === 0 ? "residence" : "office";
+  const key = project?.id || id.replace(/^rainy-proj-/, "");
+  const groups = {
+    cinema: "rainy-movie cinema3d reelshort",
+    studio: "voice video borodub rainyvid oneliveub studio",
+    lab: "llm kuber borosec cipher1 earth-signal carbon-esg chatbot boro-ocr apex-cluster teamsai",
+    arcade: "morinuraldaan ubdelivery suuder mongolz rainyking rainymine",
+    retail: "beauty socialtool rainy-market suhsug",
+    clinic: "pharmacy",
+    classroom: "teacher openwatch pdf rainyaioffice",
+    service: "itsupport ithelpdesk pc-health downloader rainyqr",
+    residence: "proptech backhere taro bindrune",
+    gallery: "rainy-island rainy-portfolio jisheesite toirog mobile",
+  };
+  programs.gallery = ["Үзэсгэлэн", "Загварын студи", "gallery", "studio"];
+  const program = civic ? "civic" : Object.keys(groups).find(k => groups[k].split(" ").includes(key)) ||
+    (project?.kind === "ai" ? "lab" : project?.kind === "game" ? "arcade" : "office");
   const [leftLabel, rightLabel, leftRoom, rightRoom] = programs[program];
   const variation = hashString(id);
-  const accent = new THREE.Color(project?.accentHex ?? creation.blueprint?.palette?.accent ?? "#527d76");
-  accent.offsetHSL((variation % 11 - 5) * 0.012, 0.05, 0.08);
-  const wallColor = new THREE.Color(["#eadfcd", "#dce6e7", "#e8e3d2", "#dfe2ed", "#e9ddd6"][variation % 5]);
-  wallColor.lerp(accent, program === "cinema" ? 0.58 : program === "studio" ? 0.38 : 0.12);
+  // Wall, floor, timber, upholstery, second fabric, metal, practical lighting.
+  const swatches = {
+    cinema: "33202e 241e2a 663747 af2748 410f28 eab66c ffb45c",
+    studio: "302e43 493942 985f45 e06e46 262439 dca877 ffbd87",
+    lab: "20394a 182932 416278 20bcb4 102434 98c7cb 8df7fc",
+    arcade: "302454 181c38 513778 ed5096 282052 8ebcf9 a392ff",
+    retail: "f2dfd2 c49c84 925643 c35564 693c48 ca9752 ffd5ae",
+    clinic: "e5f2ec a6c7bd b18b66 27968a 215960 c0dad4 efffff",
+    classroom: "ead9b8 a17b58 704532 397760 203f39 c99451 ffe6a3",
+    service: "bfccd1 56646a 885635 f58335 253648 aab8bf d3faff",
+    residence: "eadccd b58364 754533 9b563b 4b634d d2ab71 ffd599",
+    office: "d5dee5 8d837e 795543 38648e 203249 d5ab72 ffe4bf",
+    civic: "e2d2ae 815138 683f31 963538 24394d e6b459 ffd080",
+    gallery: "f3ede3 ccbda9 92674b 2e65b5 232934 b69162 fff4dd",
+  };
+  const [wallColor, floorTint, timber, signature, ink, metal, glow] =
+    swatches[program].split(" ").map(hex => new THREE.Color("#" + hex));
+  const accent = signature.clone().lerp(new THREE.Color(project?.accentHex || "#c39b70"), .22);
+  accent.offsetHSL(((variation % 23) - 11) * .009, .04, 0);
+  timber.offsetHSL(0, 0, ((variation >>> 7) % 7 - 3) * .023);
+  wallColor.lerp(accent, .025 + ((variation >>> 12) % 8) * .01);
   const materials = {
-    floor: new THREE.MeshStandardMaterial({ color: ["#9d8474", "#b5a995", "#939fa3", "#a49e8b"][variation % 4] }),
+    floor: new THREE.MeshStandardMaterial({ color: floorTint }),
     wall: new THREE.MeshStandardMaterial({ color: wallColor }),
-    trim: new THREE.MeshStandardMaterial({ color: "#46505b" }),
+    trim: new THREE.MeshStandardMaterial({ color: ink.clone().lerp(timber,.32) }),
     door: new THREE.MeshStandardMaterial({ color: accent }),
     accent: new THREE.MeshStandardMaterial({ color: accent }),
     display: new THREE.MeshStandardMaterial({ color: "#7ec9db", emissive: "#397986", emissiveIntensity: 0.6 }),
-    wood: new THREE.MeshStandardMaterial({ color: ["#a06f4d", "#735843", "#bc9b71"][variation % 3] }),
+    wood: new THREE.MeshStandardMaterial({ color: timber }),
     linen: new THREE.MeshStandardMaterial({ color: "#f0e5ce" }),
     leaves: new THREE.MeshStandardMaterial({ color: "#467952" }),
     glass: new THREE.MeshStandardMaterial({ color: "#759ba8" }),
-    brass: new THREE.MeshStandardMaterial({ color: "#bd9255", metalness: 0.28, roughness: 0.55 }),
+    brass: new THREE.MeshStandardMaterial({ color: metal, metalness: 0.28, roughness: 0.55 }),
     terracotta: new THREE.MeshStandardMaterial({ color: "#b86148" }),
-    navy: new THREE.MeshStandardMaterial({ color: "#374967" }),
+    navy: new THREE.MeshStandardMaterial({ color: ink }),
     cream: new THREE.MeshStandardMaterial({ color: "#faf0d8" }),
-    lamp: new THREE.MeshStandardMaterial({ color: "#ffe5af", emissive: "#f0b665", emissiveIntensity: 0.38 }),
+    lamp: new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 0.38 }),
   };
   const block = (x, y, z, w, h, d, material, solid = false) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[material]);
@@ -1128,15 +1153,15 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     }
   };
 
-  // Each lobby has a project-specific exhibit beside the left door.
+  // Each lobby has a project-specific exhibit between the doors.
   if (project) {
-    block(-1.22, 1.55, -0.65, 1.12, 0.91, 0.08, "trim");
+    block(0, 1.55, -0.65, 1.12, 0.91, 0.08, "trim");
     for (let i = 0; i < 9; i++) {
       const height = 0.14 + ((variation >>> (i * 3)) & 7) * 0.077;
-      block(-1.66 + i * 0.11, 1.19 + height / 2, -0.59, 0.085, height, 0.05, i % 3 ? "display" : "accent");
+      block(-.44 + i * 0.11, 1.19 + height / 2, -0.59, 0.085, height, 0.05, i % 3 ? "display" : "accent");
     }
     hotspots.push({
-      id: "portfolio-exhibit", kind: "interior_prop", x: -1.22, y: 1.45, z: -0.5,
+      id: "portfolio-exhibit", kind: "interior_prop", x: 0, y: 1.45, z: -0.5,
       label: project.title + " · " + (project.tech || "Танилцуулга"),
       onTrigger: () => window.__rainyPortfolioUI?.openView("project", { projectId: project.id }),
     });
@@ -1171,9 +1196,152 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     plant(x, 4.46);
     picture(x * 0.86, 1.77, 4.96, x < 0 ? "terracotta" : "leaves");
   }
-  shelf(-3.7, 1.82);
-  const bench = block(3.65, 0.28, 3.59, 1.54, 0.56, 0.58, "wood", true);
-  block(bench.mesh.position.x, 0.60, 3.59, 1.40, 0.105, 0.49, "linen");
+  // Leave a clear central aisle and both door approaches.
+  const sideSign = variation & 1 ? 1 : -1;
+  const bay = 3.69 * sideSign;
+  const seat = -bay + ((variation >>> 8) % 17 - 8) * .012;
+  const z0 = 1.38 + (variation % 61) * .011;
+  const motif = (variation >>> 4) % 4;
+  const unit = (dx,y,dz,w,h,d,m,solid=false) => block(bay+dx,y,z0+dz,w,h,d,m,solid);
+  const colors = ["accent","brass","linen","navy","terracotta","leaves"];
+  const pick = i => colors[(i + variation) % colors.length];
+  // Inlaid runner, edge piping and geometric weave.
+  block(0,.012,2.4,3.24,.024,3.88,"navy");
+  for(const dir of [-1,1]) {
+    block(dir*1.50,.029,2.4,.046,.012,3.7,"brass");
+    block(0,.029,2.4+dir*1.83,3.04,.012,.045,"brass");
+    for(let i=-4;i<=4;i++){
+      const n=Math.abs(i);
+      block(dir*(.35+n*.18),.03,2.4+i*.23,.32,.012,.18,n%2?"accent":"brass");
+    }
+    block(dir*5.04,.12,2.12,.09,.24,5.88,"wood");
+    block(dir*5.01,2.84,2.12,.14,.09,5.88,"lamp");
+    for(let i=0;i<9;i++) block(dir*5.01,1.47,.18+i*.23,.1,2.65,.105,i===motif?"brass":"wood");
+    block(dir*4.98,1.6,3.5,.11,1.79,1.98,"navy");
+    for(let i=0;i<11;i++){
+      const h=.23+((variation >>> (i*2))&7)*.15;
+      block(dir*4.9,.91+h/2,2.71+i*.157,.08,h,.114,pick(i));
+    }
+  }
+  // Modular seating and side table.
+  const sofa = (x,z,w,cloth) => {
+    block(x,.24,z,w,.36,.84,"wood",true);
+    block(x,.68,z-.36,w,.82,.2,cloth);
+    for(const d of [-1,1]){
+      block(x+d*w*.24,.47,z+.05,w*.45,.2,.64,cloth);
+      block(x+d*(w/2-.07),.58,z,.15,.45,.81,cloth);
+      block(x+d*w*.25,.78,z-.15,.32,.36,.15,d>0?"linen":"accent");
+    }
+  };
+  if(program==="cinema" || program==="arcade"){
+    for(const d of [-1,1])sofa(seat+d*.58,1.42,1.04,"accent");
+  } else if(program==="classroom" || program==="civic") {
+    shelf(seat,1.13,2.05,2.12);
+    sofa(seat,3.14,1.7,"navy");
+  } else {
+    sofa(seat,1.31,1.85+motif*.11,motif%2?"navy":"accent");
+    block(seat,.24,2.78,1.12,.44,.56,"wood",true);
+    block(seat,.49,2.78,1.31,.09,.69,"cream");
+    for(let i=0;i<=motif;i++) block(seat-.22,.57+.066*i,2.8,.43,.064,.33,pick(i));
+    block(seat+.33,.65,2.8,.18,.23,.18,"brass");
+  }
+  for(const x of [seat,bay]){
+    const span=program==="studio"?5:3;
+    for(let i=0;i<span;i++){
+      const drop=.18+.095*((i+motif)%3);
+      const dx=(i-(span-1)/2)*.42;
+      block(x+dx,3.04-drop/2,2.16,.028,drop,.028,"trim");
+      block(x+dx,3.02-drop,2.16,.28,.14,.28,"brass");
+      block(x+dx,2.91-drop,2.16,.22,.1,.22,"lamp");
+    }
+  }
+  if(program==="arcade"){
+    for(const dx of [-.57,.57]){
+      unit(dx,.86,0,.96,1.72,.75,"navy",true);
+      unit(dx,1.32,.39,.77,.55,.05,"display");
+      unit(dx,1.78,0,1,.2,.85,"accent");
+      unit(dx,.92,.42,.95,.12,.42,"brass");
+      for(let j=0;j<4;j++)unit(dx-.26+.18*j,1,.54,.09,.08,.08,pick(j));
+    }
+  } else if(program==="retail" || program==="gallery" || program==="clinic"){
+    for(let i=-1;i<=1;i++){
+      const h=.58+((i+motif+1)%3)*.22;
+      unit(i*.77,h/2,0,.65,h,.67,i?"cream":"wood",true);
+      unit(i*.77,h+.04,0,.68,.08,.69,"brass");
+      const count=program==="gallery"?5:3;
+      for(let j=0;j<count;j++){
+        if(program==="gallery") unit(i*.77+Math.sin(j+i)*.13,h+.17+j*.18,0,.29,.18,.28,pick(i+j+1));
+        else {
+          const a=.2+.09*((i+j+4)%3);
+          unit(i*.77+(j-1)*.18,h+.08+a/2,0,.14,a,.15,pick(j));
+          unit(i*.77+(j-1)*.18,h+.12+a,0,.09,.075,.09,"brass");
+        }
+      }
+    }
+  } else if(program==="residence"){
+    unit(0,.87,0,2.1,1.74,.64,"wood",true);
+    unit(0,.73,.34,1.65,1.09,.08,"navy");
+    for(let j=-3;j<=3;j++)unit(j*.19,.49,.39,.16,.28+.11*((j+4)%3),.08,j%2?"lamp":"terracotta");
+    unit(0,1.78,0,2.25,.12,.72,"cream");
+  } else {
+    unit(0,.48,0,2.16,.95,.77,"wood",true);
+    unit(0,.98,0,2.29,.11,.92,"cream");
+    for(let i=-5;i<=5;i++)unit(i*.18,.47,.4,.091,.79,.056,i%3?"trim":"brass");
+    if(program==="studio"){
+      for(const dir of [-1,1]){
+        unit(dir*.87,1.45,-.12,.43,.82,.44,"navy");
+        for(const y of [1.29,1.65])unit(dir*.87,y,.11,.25,.24,.045,"brass");
+      }
+      for(let i=-4;i<=4;i++){
+        unit(i*.13,1.06,0,.08,.04,.64,"trim");
+        unit(i*.13,1.11,.17*Math.sin(i+motif),.1,.07,.12,pick(i+4));
+      }
+    } else if(program==="cinema"){
+      for(const dx of [-1,1])unit(dx,1.69,0,.09,1.34,.09,"brass");
+      unit(0,2.35,0,2.24,.34,.71,"accent");
+      for(let i=-5;i<=5;i++)unit(i*.19,2.35,.37,.085,.09,.04,"lamp");
+      for(let i=-2;i<=2;i++) {
+        unit(i*.32,1.2,0,.23,.34,.23,"accent");
+        unit(i*.32,1.39,0,.26,.09,.25,"cream");
+      }
+    } else if(program==="service"){
+      unit(0,1.7,-.33,2.14,1.31,.11,"navy");
+      for(let i=-4;i<=4;i++){
+        unit(i*.21,1.73,-.24,.06,.5+.09*(i%3),.08,"brass");
+        unit(i*.21,1.51,-.21,.11,.24,.11,i%2?"accent":"linen");
+      }
+    } else if(program==="lab"){
+      for(const dx of [-.72,0,.72]){
+        unit(dx,1.64,0,.61,1.21,.55,"trim");
+        for(let j=0;j<7;j++){
+          unit(dx,1.15+j*.16,.29,.54,.11,.04,"navy");
+          unit(dx+.17,1.15+j*.16,.32,.12,.05,.03,j%3?"display":"lamp");
+        }
+      }
+    } else {
+      unit(0,1.21,0,.16,.36,.13,"trim");
+      unit(0,1.54,0,1.35,.72,.13,"navy");
+      unit(0,1.54,.08,1.27,.65,.04,"display");
+      unit(0,1.06,.31,.77,.04,.19,"trim");
+    }
+  }
+  // A project title above the lobby display, readable from the entrance.
+  let plaque;
+  if(typeof document!=="undefined"){
+    const canvas=document.createElement("canvas");
+    canvas.width=1024;canvas.height=192;
+    const ctx=canvas.getContext("2d");
+    if(ctx){
+      ctx.fillStyle="#"+ink.getHexString();ctx.fillRect(0,0,1024,192);
+      ctx.textAlign="center";ctx.fillStyle="#fff7e6";ctx.font="bold 68px sans-serif";
+      ctx.fillText(project?.title || "Boro Portfolio",512,91,970);
+      ctx.fillStyle="#"+glow.getHexString();ctx.font="34px sans-serif";
+      ctx.fillText(project?.tech || "Улаанбаатар",512,155,960);
+      const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+      plaque=new THREE.Mesh(new THREE.PlaneGeometry(3.29,.617),new THREE.MeshBasicMaterial({map}));
+      plaque.position.set(0,2.49,-.65);group.add(plaque);
+    }
+  }
   let secretOpen = false;
   if (civic) {
     block(0, -0.12, -6.92, 6.3, 0.24, 3.56, "floor");
@@ -1210,15 +1378,18 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     light.position.set(0, 2.72, -6.94);
     group.add(light);
   }
-  const lamp = new THREE.PointLight(program === "arcade" ? "#bbd9ff" : "#fff3da", 14, 15, 1.4);
+  const lamp = new THREE.PointLight(glow, 12, 15, 1.4);
   lamp.position.set(0, 2.85, 1.3);
   group.add(lamp, new THREE.AmbientLight("#dcecff", 1.25));
-  block(0, 0.018, 2.72, 4.8, 0.035, 2.2, "accent");
-  for (const x of [-3.6, 3.6]) {
-    block(x, 2.97, 2.3, 1.52, 0.08, 0.34, "display");
-    block(x, 2.97, -2.9, 1.52, 0.08, 0.34, "display");
+  for(const x of [-2.6,2.6]){
+    block(x,2.97,-2.9,1.84,.08,.4,"lamp");
+    for(const dir of [-1,1]){
+      block(x+dir*.79,1.12,-.67,.083,2.24,.09,"brass");
+      block(x+dir*1.62,1.53,-.68,.91,2.83,.1,"wood");
+      block(x+dir*1.62,2.68,-.61,.82,.06,.06,"lamp");
+    }
   }
-  const staticByMaterial = new Map();
+    const staticByMaterial = new Map();
   for (const mesh of meshes) {
     if (mesh.parent !== group || movable.has(mesh)) continue;
     const batch = staticByMaterial.get(mesh.material) ?? [];
@@ -1248,6 +1419,8 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     sig: `${creation.id}:${creation.name || ""}:${Object.values(creation.blueprint?.palette || {}).join(",")}`,
     step() {},
     dispose() {
+      if(plaque){plaque.material.map.dispose();plaque.material.dispose();plaque.geometry.dispose();}
+      for(const child of group.children) if(child.isInstancedMesh) child.dispose();
       box.dispose();
       for (const mesh of meshes) if (mesh.parent) mesh.geometry.dispose();
       for (const material of Object.values(materials)) material.dispose();
