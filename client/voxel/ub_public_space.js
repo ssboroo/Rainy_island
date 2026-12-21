@@ -212,7 +212,7 @@ export function createUlaanbaatarPublicSpace() {
   group.add(windows);
   // East-west signals on Peace Avenue.
   const red=[],green=[];
-  for(const x of [-55,-15,15,55]) for(const side of [-1,1]){
+  for(const x of [-95,-55,-15,15,55,95]) for(const side of [-1,1]){
     const px=x+side*3.6,pz=41-side*3.1;
     add(px,1.55,pz,.13,3.1,.13,"#394453");
     add(px,2.8,pz,.4,1,.4,"#18212b");
@@ -225,7 +225,7 @@ export function createUlaanbaatarPublicSpace() {
   function vehicle(bus){
     const length=bus?5.2:2.65;
     const cells=[[0,.67,0,length,.69,1.29,bus?"#158c74":"#ffc636"],
-      [0,1.26,0,length-.64,bus?.88:.53,1.18,"#283f52"],
+      [0,1.26,0,length-.64,bus ? .88:.53,1.18,"#283f52"],
       [0,bus?1.76:1.56,0,length-.58,.12,1.25,bus?"#dbe8df":"#ffe39d"]];
     if(!bus) cells.push([0,1.71,0,.45,.2,.52,"#fff9c0"]);
     for(const sign of [-1,1]) {
@@ -239,12 +239,16 @@ export function createUlaanbaatarPublicSpace() {
   group.add(buildBatch(stone), buildBatch(water, { water: true }), sprays, ...kioskSigns);
   return { group, step: (time, environment = {}) => {
     const night=environment.timeOfDay==="moonlit_night";
-    windows.material.emissiveIntensity=night?1.3:environment.timeOfDay==="sunset"?.55:.03;
+    windows.material.emissiveIntensity=night?1.3:environment.timeOfDay==="sunset" ? .55:.03;
     const phase=time%16;
     stop.visible=phase>=12;go.visible=!stop.visible;
-    const travel=Math.floor(time/16)*40+Math.min(phase,12)*40/12;
-    bus.position.set((travel+94)%240-120,0,42.18);
-    taxi.position.set(120-(travel+94)%240,0,39.82);
+    // Travel between stop lines. Wrap only beyond the west/east limits.
+    const lines=[-62,-22,8,48,88,138,178];
+    const segment=Math.floor(time/16)%6;
+    const travel=lines[segment]+(lines[segment+1]-lines[segment])*Math.min(phase/12,1);
+    const lane=travel>=120?travel-240:travel;
+    bus.position.set(lane,0,42.18);
+    taxi.position.set(-lane,0,39.82);
     sprays.visible=environment.season!=="winter";
     sprays.scale.y = 0.94 + 0.11 * Math.sin(time * 4.1); } };
 }
