@@ -419,9 +419,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
     summaryEn: "An interactive gateway uniting the Mongolian AI Video and Voice studios.",
     featuresMn: ["Video / Voice шилжилт", "Утасны хувилбар", "Студи руу шууд орох"],
     featuresEn: ["Video / Voice transitions", "Responsive experience", "Direct studio access"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://rainy.studio/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#adbdf4",
     accentHex: "#4965cc",
     emblem: "studio",
@@ -440,9 +440,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A Mongolian-first studio for text-to-speech, voice cloning, podcasts, dubbing and creative audio.",
     featuresMn: ["TTS, voice clone", "Подкаст, дубляж", "MP3 / WAV, бүтээлийн түүх"],
     featuresEn: ["TTS & voice cloning", "Podcasts & dubbing", "MP3 / WAV & project history"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://voice.rainy.studio/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#b2cad3",
     accentHex: "#2e7fa3",
     emblem: "microphone",
@@ -460,9 +460,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
     summaryEn: "A Mongolian creative studio for AI image, video and motion storyboard workflows.",
     featuresMn: ["AI зураг, видео", "Олон загварын сонголт", "Storyboard, бүтээлийн түүх"],
     featuresEn: ["AI images & video", "Multiple model workflows", "Storyboards & history"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://video.rainy.studio/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#d4b494",
     accentHex: "#c95b3c",
     emblem: "cinema",
@@ -779,9 +779,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
     summaryEn: "A Mongolian digital storefront for discovering and ordering social media and AI tools.",
     featuresMn: ["Хэрэгслийн каталог", "Захиалга, төлбөр", "Хэрэглэгчийн бүртгэл, чат"],
     featuresEn: ["Tools catalog", "Orders & payments", "Accounts & support chat"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://socialtool.store/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#79ab94",
     accentHex: "#2d7d62",
     emblem: "shop",
@@ -800,9 +800,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A Mongolian workspace for multichannel campaign planning, MNT budget quotes and reporting.",
     featuresMn: ["Олон сувгийн төлөвлөгөө", "MNT төсөв тооцох", "Provider API архитектур"],
     featuresEn: ["Multichannel planning", "MNT budget quotes", "Provider API architecture"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://auto-boost-mongolia.vercel.app/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#c3a989",
     accentHex: "#c47129",
     emblem: "signal",
@@ -1023,9 +1023,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A Mongolian heritage web registry for verifying horse-raffle tickets by 8-digit phone number.",
     featuresMn: ["8 оронтой дугаараар хайх", "Гүйлгээ ба эрх баталгаажуулалт", "Үндэсний хэв маяг"],
     featuresEn: ["Instant 8-digit lookup", "Verified ticket receipts", "Mongolian visual theme"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://suhsug.vercel.app/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#d6b983",
     accentHex: "#b36f24",
     emblem: "horse",
@@ -1044,9 +1044,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A dedicated Mongolian web streaming catalog crafted for vertical short-form drama series.",
     featuresMn: ["Кино цувралын каталог", "Гар утас ба дэлгэцэнд нийцтэй", "Хурдан анги шилжилт"],
     featuresEn: ["Curated drama catalog", "Responsive viewing UI", "Fast episode switching"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://reelshort-gray.vercel.app/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#d19aa3",
     accentHex: "#b53f55",
     emblem: "cinema",
@@ -1640,7 +1640,7 @@ function buildOrderedEmpireProjects(): RainyProject[] {
       summary: { mn: item.summaryMn, en: item.summaryEn },
       features: { mn: item.featuresMn, en: item.featuresEn },
       status: { mn: item.statusMn, en: item.statusEn },
-      website: safePublicUrl(item.website) ?? undefined,
+
       colorHex: item.colorHex,
       accentHex: item.accentHex,
       emblem: item.emblem,
@@ -1749,7 +1749,7 @@ export function filterProjectsByKind(
 let DYNAMIC_ADMIN_PROJECTS: RainyProject[] = [];
 
 export function setDynamicPortfolioProjects(projects: RainyProject[]): void {
-  DYNAMIC_ADMIN_PROJECTS = Array.isArray(projects) ? [...projects] : [];
+  DYNAMIC_ADMIN_PROJECTS = Array.isArray(projects) ? projects.map(p => ({ ...p, website: undefined })) : [];
 }
 
 export function getAllPortfolioProjects(): RainyProject[] {
@@ -1775,9 +1775,7 @@ export function getProjectById(id: string): RainyProject | null {
   return getAllPortfolioProjects().find((p) => p.id === id) ?? null;
 }
 
-export const RAINY_HERITAGE_SOURCES: RainyHeritageSource[] = [
-  { name: "Улаанбаатар · OpenStreetMap", url: "https://www.openstreetmap.org/#map=15/47.9184/106.9177" },
-];
+export const RAINY_HERITAGE_SOURCES: RainyHeritageSource[] = [];
 
 export const RAINY_HERITAGE_NOTES: RainyHeritageNote[] = [
   { title: { mn: "Төв талбай", en: "Central square" }, text: { mn: "Хотын аяллаа Сүхбаатарын талбайгаас сэдэвлэсэн төв хэсгээс эхлээрэй.", en: "Start in the city centre inspired by Sükhbaatar Square." }, sourceIndex: 0 },
@@ -1838,7 +1836,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     game: "Тоглоом & 3D",
     visitStation: "Барилга руу очих",
     enterBuilding: "Дотор нь орох",
-    openSite: "Сайт нээх",
+
     details: "Дэлгэрэнгүй",
     featuresLabel: "Үндсэн боломжууд",
     districtLabel: "Харьяалагдах бүс",
@@ -1851,7 +1849,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
       "Улаанбаатараас сэдэвлэсэн воксел хотоор алхаарай. Төв талбай, шилэн цамхаг, орон сууцны гудамжаар явган зорчигч хөдөлнө.",
     aboutRemixNote:
       "Хотын зургаан бүс дэх барилгууд дээр дарж программ, вэб платформ, хиймэл оюуны систем, тоглоомуудыг үзээрэй.",
-    districtsHeading: "Бүтээл бүр өөрийн барилгатай. Нийтэд нээлттэй төслүүдийн сайт руу шууд орж болно.",
+    districtsHeading: "Хотын зургаан бүс",
     statWorks: "Бүтээл",
     statDistricts: "Бүс",
     statHorses: "Тээврийн хэрэгсэл",
@@ -1886,7 +1884,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     sendEmail: "Имэйл бичих",
     clickToOpen: "Дарж нээх",
     catalogFootnote:
-      "УЛААНБААТАР-ийн бүх бодит бүтээлүүд өөрийн өвөрмөц 3D Монгол барилгатэй; нийтийн сайттай төслүүдэд шууд холбоос нээлттэй.",
+      "Бүтээл бүрийн товч тайлбар, ашигласан технологийг эндээс үзээрэй.",
     homeGerSubtitle: "УЛААНБААТАР · Төв талбай",
     silverTreeSubtitle: "Талбайн усан оргилуур",
     mailboxSubtitle: "Өртөөний шуудан · Холбоо барих",
@@ -1949,7 +1947,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     game: "Games & 3D",
     visitStation: "Visit landmark",
     enterBuilding: "Enter interior",
-    openSite: "Open website",
+
     details: "Details",
     featuresLabel: "Key capabilities",
     districtLabel: "District",
@@ -1997,7 +1995,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     sendEmail: "Send email",
     clickToOpen: "Click to inspect",
     catalogFootnote:
-      "All creations on ULAANBAATAR stand as distinct 3D Mongolian structures across 6 districts; live public websites link directly.",
+      "Browse project summaries and the technologies used.",
     homeGerSubtitle: "ULAANBAATAR · Central Square · Ceremonial Compound",
     silverTreeSubtitle: "Plaza fountain",
     mailboxSubtitle: "Örtöö Post · Click for Contact",
