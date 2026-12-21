@@ -199,11 +199,13 @@ export function createWorldAtmosphere({
   smaaPass = null,
   onPostProcessingChange = null,
 }) {
+  const month = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Ulaanbaatar", month: "numeric" }).format(new Date()));
+  const winter = month >= 11 || month <= 2;
   const state = {
-    timeOfDay: "midday",
-    weather: "clear",
-    season: "summer",
-    ulaanbaatarSync: false,
+    timeOfDay: getUlaanbaatarTimePreset(),
+    weather: winter ? "snow" : "clear",
+    season: winter ? "winter" : "summer",
+    ulaanbaatarSync: true,
     quality: isSoftwareGpu ? "low" : "high",
   };
 
@@ -450,6 +452,8 @@ export function createWorldAtmosphere({
   function setState(patch = {}, instant = false) {
     if (typeof patch.ulaanbaatarSync === "boolean") {
       state.ulaanbaatarSync = patch.ulaanbaatarSync;
+    } else if (patch.timeOfDay && TIME_PRESETS[patch.timeOfDay]) {
+      state.ulaanbaatarSync = false;
     }
     if (state.ulaanbaatarSync) {
       state.timeOfDay = getUlaanbaatarTimePreset();
