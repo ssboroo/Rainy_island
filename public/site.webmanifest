@@ -1,11 +1,11 @@
 {
-  "name": "GeminIsland",
-  "short_name": "GeminIsland",
-  "description": "Add your contribution to the voxel world!",
+  "name": "Boro Portfolio",
+  "short_name": "Boro Portfolio",
+  "description": "Улаанбаатар хотоор аялж, Борогийн бүтээлүүдтэй танилцаарай.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#101c2a",
+  "theme_color": "#101c2a",
   "icons": [
     { "src": "/favicon-32.png", "sizes": "32x32", "type": "image/png" },
     { "src": "/favicon.png", "sizes": "64x64", "type": "image/png" }
