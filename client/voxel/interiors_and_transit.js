@@ -1155,11 +1155,6 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
 
   // Each lobby has a project-specific exhibit between the doors.
   if (project) {
-    block(0, 1.55, -0.65, 1.12, 0.91, 0.08, "trim");
-    for (let i = 0; i < 9; i++) {
-      const height = 0.14 + ((variation >>> (i * 3)) & 7) * 0.077;
-      block(-.44 + i * 0.11, 1.19 + height / 2, -0.59, 0.085, height, 0.05, i % 3 ? "display" : "accent");
-    }
     hotspots.push({
       id: "portfolio-exhibit", kind: "interior_prop", x: 0, y: 1.45, z: -0.5,
       label: project.title + " · " + (project.tech || "Танилцуулга"),
@@ -1200,7 +1195,7 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
   const sideSign = variation & 1 ? 1 : -1;
   const bay = 3.69 * sideSign;
   const seat = -bay + ((variation >>> 8) % 17 - 8) * .012;
-  const z0 = 1.38 + (variation % 61) * .011;
+  const z0 = 1.16 + (variation % 61) * .005;
   const motif = (variation >>> 4) % 4;
   const unit = (dx,y,dz,w,h,d,m,solid=false) => block(bay+dx,y,z0+dz,w,h,d,m,solid);
   const colors = ["accent","brass","linen","navy","terracotta","leaves"];
@@ -1234,12 +1229,12 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     }
   };
   if(program==="cinema" || program==="arcade"){
-    for(const d of [-1,1])sofa(seat+d*.58,1.42,1.04,"accent");
+    for(const d of [-1,1])sofa(seat+d*.58,1.14,1.04,"accent");
   } else if(program==="classroom" || program==="civic") {
-    shelf(seat,1.13,2.05,2.12);
+    shelf(seat,1.05,2.05,2.12);
     sofa(seat,3.14,1.7,"navy");
   } else {
-    sofa(seat,1.31,1.85+motif*.11,motif%2?"navy":"accent");
+    sofa(seat,1.12,1.85+motif*.11,motif%2?"navy":"accent");
     block(seat,.24,2.78,1.12,.44,.56,"wood",true);
     block(seat,.49,2.78,1.31,.09,.69,"cream");
     for(let i=0;i<=motif;i++) block(seat-.22,.57+.066*i,2.8,.43,.064,.33,pick(i));
@@ -1325,6 +1320,22 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
       unit(0,1.06,.31,.77,.04,.19,"trim");
     }
   }
+  // Recessed display wall, with a different relief for each venue.
+  block(0,1.51,-.596,3.37,2.94,.06,"navy");
+  for (const d of [-1,1]) {
+    block(d*1.635,1.5,-.55,.04,2.8,.03,"brass");
+    for(let j=0;j<6;j++){
+      const x=d*(.69+j*.15);
+      const height=.55+((variation >>> (j*4))&15)*.075;
+      block(x,1.24,-.53,.086,height,.05,j===motif?"brass":"wood");
+    }
+  }
+  block(0,.53,-.51,2.98,.1,.26,"brass");
+  block(0,1.54,-.52,1.19,.98,.07,"trim");
+  for(let j=0;j<9;j++){
+    const h=.14+((variation >>> (j*3))&7)*.077;
+    block(-.44+j*.11,1.19+h/2,-.46,.085,h,.05,j%3?"display":"accent");
+  }
   // A project title above the lobby display, readable from the entrance.
   let plaque;
   if(typeof document!=="undefined"){
@@ -1339,7 +1350,7 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
       ctx.fillText(project?.tech || "Улаанбаатар",512,155,960);
       const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
       plaque=new THREE.Mesh(new THREE.PlaneGeometry(3.29,.617),new THREE.MeshBasicMaterial({map}));
-      plaque.position.set(0,2.49,-.65);group.add(plaque);
+      plaque.position.set(0,2.49,-.49);group.add(plaque);
     }
   }
   let secretOpen = false;
@@ -1378,9 +1389,9 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     light.position.set(0, 2.72, -6.94);
     group.add(light);
   }
-  const lamp = new THREE.PointLight(glow, 12, 15, 1.4);
+  const lamp = new THREE.PointLight(glow, 8, 15, 1.4);
   lamp.position.set(0, 2.85, 1.3);
-  group.add(lamp, new THREE.AmbientLight("#dcecff", 1.25));
+  group.add(lamp, new THREE.AmbientLight("#dcecff", .68));
   for(const x of [-2.6,2.6]){
     block(x,2.97,-2.9,1.84,.08,.4,"lamp");
     for(const dir of [-1,1]){
@@ -1389,7 +1400,7 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
       block(x+dir*1.62,2.68,-.61,.82,.06,.06,"lamp");
     }
   }
-    const staticByMaterial = new Map();
+  const staticByMaterial = new Map();
   for (const mesh of meshes) {
     if (mesh.parent !== group || movable.has(mesh)) continue;
     const batch = staticByMaterial.get(mesh.material) ?? [];
@@ -2456,9 +2467,9 @@ export function createInteriorAndTransitSystem({
     const spawnLocal = {
       x: 0,
       y: 0,
-      z: 3.85,
+      z: creation.architecture === "urban" ? 4.28 : 3.85,
       yaw: 0,
-      pitch: -0.03,
+      pitch: creation.architecture === "urban" ? -0.09 : -0.03,
     };
     return {
       ok: true,
