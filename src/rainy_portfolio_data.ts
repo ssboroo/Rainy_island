@@ -250,7 +250,7 @@ export interface RainyHeritageNote {
 }
 
 export const RAINY_PROFILE = {
-  name: "Улаанбаатар",
+  name: "Boro Portfolio",
   subtitleMn: "УЛААНБААТАР · ТӨВ ТАЛБАЙ",
   subtitleEn: "ULAANBAATAR · CENTRAL SQUARE",
   mottoMn: "Миний бүтээлүүд. Миний ертөнц.",
@@ -1788,8 +1788,8 @@ export const RAINY_HERITAGE_NOTES: RainyHeritageNote[] = [
 
 export const RAINY_I18N: Record<Locale, Record<string, string>> = {
   mn: {
-    brand: "УЛААНБААТАР",
-    brandSubtitle: "УЛААНБААТАР · ТӨВ ТАЛБАЙ",
+    brand: "Boro Portfolio",
+    brandSubtitle: "Boro Portfolio · ТӨВ ТАЛБАЙ",
     brandShort: "BORO",
     motto: "Миний бүтээлүүд. Миний ертөнц.",
     navWorld: "Ертөнц",
@@ -1825,7 +1825,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     character: "Миний дүр",
     addCreation: "+ Нэмэх",
     pickSpot: "Байрлуулах газраа дарна уу",
-    catalogTitle: "УЛААНБААТАР — Бүтээлүүд",
+    catalogTitle: "Boro Portfolio — Бүтээлүүд",
     catalogIntro: "6 бүсэд орших бүх бодит программ, AI барилга, худалдааны хороолол, өртөө болон дархны урланууд.",
     searchPlaceholder: "Бүтээл, бүс, барилга эсвэл технологи хайх…",
     emptySearch: "Тохирох бүтээл олдсонгүй. Өөр түлхүүр үг оруулна уу.",
@@ -1844,7 +1844,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     prevStation: "Өмнөх",
     nextStation: "Дараах",
     close: "Хаах",
-    aboutTitle: "УЛААНБААТАР · Төв талбай",
+    aboutTitle: "Boro Portfolio · Төв талбай",
     aboutText:
       "Улаанбаатараас сэдэвлэсэн воксел хотоор алхаарай. Төв талбай, шилэн цамхаг, орон сууцны гудамжаар явган зорчигч хөдөлнө.",
     aboutRemixNote:
@@ -1861,7 +1861,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     heritageIntro:
       "Төв талбайгаас эхлэн хотын гудамжаар аялж, барилга бүрд байрлах бүтээлүүдийг нээгээрэй.",
     sourcesLabel: "Түүх, соёлын эх сурвалжууд",
-    mapTitle: "УЛААНБААТАР — Газрын зураг",
+    mapTitle: "Boro Portfolio — Газрын зураг",
     mapIntro: "Дурын бүтээлийн барилга эсвэл дурсгал дээр дарж 3D камерыг тийш чиглүүлнэ үү.",
     mapCentralGer: "Хотын захиргаа",
     mapGate: "Төв талбай · Морьт хөшөө",
@@ -1873,7 +1873,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     mapRing1: "1-р цагираг · Төвийн барилгууд (1–10)",
     mapRing2: "2-р цагираг · Хотын бүсүүд (11–28)",
     mapRing3: "3-р цагираг · Өртөө ба урлангууд (29–54)",
-    contactTitle: "УЛААНБААТАР · Холбоо барих",
+    contactTitle: "Boro Portfolio · Холбоо барих",
     contactIntro:
       "Хамтын ажиллагаа, төслийн санал болон холбогдох баталгаатай сувгууд.",
     emailLabel: "Имэйл",
@@ -1899,8 +1899,8 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     kindGame: "Тоглоом & 3D",
   },
   en: {
-    brand: "ULAANBAATAR",
-    brandSubtitle: "ULAANBAATAR · CENTRAL SQUARE",
+    brand: "Boro Portfolio",
+    brandSubtitle: "Boro Portfolio · CENTRAL SQUARE",
     brandShort: "BORO",
     motto: "My creations. My world.",
     navWorld: "World",
@@ -1936,7 +1936,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     character: "Avatar",
     addCreation: "+ Add",
     pickSpot: "Click where to add",
-    catalogTitle: "ULAANBAATAR — Creations",
+    catalogTitle: "Boro Portfolio — Creations",
     catalogIntro: "Software, websites, AI projects, and games across six city districts.",
     searchPlaceholder: "Search creations, districts, halls or tech…",
     emptySearch: "No matching creations found. Try a different keyword.",
@@ -1955,7 +1955,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     prevStation: "Previous",
     nextStation: "Next",
     close: "Close",
-    aboutTitle: "ULAANBAATAR · Central Square",
+    aboutTitle: "Boro Portfolio · Central Square",
     aboutText:
       "Explore a voxel city inspired by Ulaanbaatar, with a central square, glass towers, apartment blocks, and pedestrians.",
     aboutRemixNote:
@@ -1972,7 +1972,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     heritageIntro:
       "Explore downtown streets and discover projects inside the buildings.",
     sourcesLabel: "Historical & Cultural Sources",
-    mapTitle: "ULAANBAATAR — World Map",
+    mapTitle: "Boro Portfolio — World Map",
     mapIntro: "Select a building, the central square, or the parking area to fly there.",
     mapCentralGer: "City Hall",
     mapGate: "Central Square · Equestrian Monument",
@@ -1984,7 +1984,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     mapRing1: "Ring 1 · Central Squares (1–10)",
     mapRing2: "Ring 2 · City Quarters (11–28)",
     mapRing3: "Ring 3 · Relays & Workshops (29–54)",
-    contactTitle: "ULAANBAATAR · Contact",
+    contactTitle: "Boro Portfolio · Contact",
     contactIntro:
       "Reach out for partnerships, collaborations, or software projects via the verified channels below.",
     emailLabel: "Email",
