@@ -5063,6 +5063,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
     for (let pass = 0; pass < 2; pass++) {
       pushOut(CITY_SIGN_POS[0], CITY_SIGN_POS[1], 1.85);
+      for (let column=-8;column<=8;column+=2) {
+        pushOut(column,-30,3.8);
+        pushOut(column,-27,3.55);
+      }
+      for (const towerX of [-8,-5,5,8]) pushOut(towerX,54,4);
+      pushOut(37,140,10);
       for (const fountain of UB_FOUNTAINS) pushOut(fountain.x, fountain.z, fountain.radius + 0.38);
       if (Math.abs(x - UB_RIVER.bridgeX) > UB_RIVER.bridgeHalfWidth - 0.65 &&
         z > UB_RIVER.northBank - 0.35 && z < UB_RIVER.southBank + 0.35) {
@@ -6822,7 +6828,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(innerWidth, innerHeight, false);
     }
-    if (!overview && !prefersReducedMotion) publicSpace.step(t);
+    publicSpace.step(overview || prefersReducedMotion ? 0 : t, worldAtmosphere.getState());
 
     // 1. Step all world entities (vehicles, contraptions, landmarks) & villagers FIRST
     // so passenger riding poses, doorway beacons, and remote peers lock onto exact frame-t transforms!
