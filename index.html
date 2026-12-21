@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Улаанбаатар · BORO</title>
+    <title>Boro Portfolio</title>
     <meta
       name="description"
       content="Улаанбаатараас сэдэвлэсэн 3D воксел хот. Төв талбай, шилэн цамхаг, хотын автобус, бүтээлүүд."
@@ -18,9 +18,9 @@
 
     <!-- Open Graph / Social -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="УЛААНБААТАР" />
+    <meta property="og:site_name" content="Boro Portfolio" />
     <meta property="og:locale" content="mn_MN" />
-    <meta property="og:title" content="Улаанбаатар · BORO" />
+    <meta property="og:title" content="Boro Portfolio" />
     <meta
       property="og:description"
       content="Улаанбаатарын төрх, хотын хөдөлгөөн, бүтээлүүдийг нэгтгэсэн 3D воксел портфолио."
@@ -28,7 +28,7 @@
 
     <!-- X / Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Улаанбаатар · BORO" />
+    <meta name="twitter:title" content="Boro Portfolio" />
     <meta
       name="twitter:description"
       content="Улаанбаатарын төрх, хотын хөдөлгөөн, 55 бүтээлийг нэгтгэсэн 3D воксел портфолио."
@@ -37,7 +37,7 @@
     <!-- Apple Web App -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="УЛААНБААТАР" />
+    <meta name="apple-mobile-web-app-title" content="Boro Portfolio" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -55,7 +55,7 @@
         box-shadow: 0 8px 24px #04152638, inset 0 1px #ffffff0d;
         color: #f3f8ff;
       }
-      #portfolio-nav .portfolio-brand {display:flex;align-items:center;gap:7px;color:#f7fbff;letter-spacing:.035em}
+      #portfolio-nav .portfolio-brand {display:flex;align-items:center;gap:7px;text-transform:none;color:#f7fbff;letter-spacing:.035em}
       #portfolio-nav .portfolio-brand::before {
         content:"";width:24px;height:22px;flex:none;
         background:linear-gradient(#ffe19a,#ffac61);
@@ -86,22 +86,23 @@
         body:has(.drive-hud:not([hidden])) #city-hud {display:none}
       }
       @media(prefers-reduced-motion:reduce){#portfolio-nav-links button{transition:none}}
+      #portfolio-nav .portfolio-brand span {text-transform:none;white-space:nowrap}
     </style>
   </head>
   <body>
     <!-- Endless Animated Sunlit Steppe Voxel Canvas -->
-    <canvas id="world-canvas" aria-label="УЛААНБААТАР interactive 3D Mongolian voxel world"></canvas>
+    <canvas id="world-canvas" aria-label="Boro Portfolio interactive 3D Mongolian voxel world"></canvas>
 
     <!-- Lightweight Scene Loading Indicator (auto-hides immediately when 3D scene is ready) -->
     <div id="rw-loading-indicator" class="rw-loading-indicator" role="status" aria-live="polite">
       <span class="rw-loading-spinner" aria-hidden="true"></span>
-      <span>УЛААНБААТАР</span>
+      <span>Boro Portfolio</span>
     </div>
 
-    <!-- Top-Left УЛААНБААТАР Primary 5-Item Navigation -->
-    <header id="portfolio-nav" class="portfolio-nav" aria-label="УЛААНБААТАР navigation">
-      <button type="button" class="portfolio-brand" data-nav-view="home" title="Улаанбаатар · BORO">
-        <span data-i18n="brand">УЛААНБААТАР</span>
+    <!-- Top-Left Boro Portfolio Primary 5-Item Navigation -->
+    <header id="portfolio-nav" class="portfolio-nav" aria-label="Boro Portfolio navigation">
+      <button type="button" class="portfolio-brand" data-nav-view="home" title="Boro Portfolio">
+        <span data-i18n="brand">Boro Portfolio</span>
       </button>
 
       <nav id="portfolio-nav-links" class="portfolio-nav-links" aria-label="Үндсэн цэс">
@@ -268,7 +269,7 @@
         title="Click anywhere on mini-map to travel"
       ></canvas>
       <div class="rw-minimap-footer">
-        <span id="rw-minimap-district" class="rw-minimap-district">УЛААНБААТАР</span>
+        <span id="rw-minimap-district" class="rw-minimap-district">Хотын төв</span>
         <button type="button" id="rw-minimap-expand" class="rw-minimap-expand" title="Бүрэн газрын зураг / Full map">
           ↗
         </button>
@@ -370,7 +371,7 @@
         </label>
         <label class="rw-photo-check">
           <input type="checkbox" id="rw-photo-watermark" checked />
-          <span>УЛААНБААТАР</span>
+          <span>Boro Portfolio</span>
         </label>
       </div>
       <div class="rw-photo-actions">
@@ -457,7 +458,7 @@
     </div>
 
     <!-- Optional Cinematic Replay Overlay (never auto-opens on load) -->
-    <div id="rainy-cinematic-overlay" class="rw-cinematic-overlay" role="dialog" aria-label="УЛААНБААТАР tour preview" hidden>
+    <div id="rainy-cinematic-overlay" class="rw-cinematic-overlay" role="dialog" aria-label="Boro Portfolio tour preview" hidden>
       <div class="rw-cinematic-letterbox rw-letterbox-top"></div>
       <div class="rw-cinematic-letterbox rw-letterbox-bottom"></div>
 
@@ -466,13 +467,13 @@
       </button>
 
       <div id="cinematic-studio-stage" class="rw-cinematic-studio">
-        <div class="rw-cinematic-kicker">УЛААНБААТАР</div>
-        <div class="rw-cinematic-subkicker">УЛААНБААТАР · ТӨВ ТАЛБАЙ</div>
+        <div class="rw-cinematic-kicker">Boro Portfolio</div>
+        <div class="rw-cinematic-subkicker">Boro Portfolio · ТӨВ ТАЛБАЙ</div>
       </div>
 
       <div id="cinematic-title-card" class="rw-cinematic-title-card" hidden>
         <div class="rw-cinematic-emblem">✦</div>
-        <h1 class="rw-cinematic-h1">УЛААНБААТАР</h1>
+        <h1 class="rw-cinematic-h1">Boro Portfolio</h1>
         <p class="rw-cinematic-h2">ТӨВ ТАЛБАЙ</p>
         <p class="rw-cinematic-tagline">Миний бүтээлүүд. Миний ертөнц. · My creations. My world.</p>
         <div class="rw-cinematic-cta-row">
@@ -501,7 +502,7 @@
       <div class="rw-contact-card-shell">
         <header class="rw-contact-head">
           <div>
-            <h2 id="rw-contact-title" class="rw-contact-title">УЛААНБААТАР · Холбоо барих</h2>
+            <h2 id="rw-contact-title" class="rw-contact-title">Boro Portfolio · Холбоо барих</h2>
             <p id="rw-contact-sub" class="rw-contact-sub">Баталгаатай холбогдох сувгууд</p>
           </div>
           <button type="button" id="rw-contact-close" class="rw-modal-close" aria-label="Close">&times;</button>
@@ -553,8 +554,8 @@
       </div>
     </div>
 
-    <!-- Secret Owner Control Room Modal (accessible ONLY behind Улаанбаатар · BORO bookshelf for verified owner) -->
-    <div id="rw-owner-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="УЛААНБААТАР · Нууц удирдлагын өрөө" hidden>
+    <!-- Secret Owner Control Room Modal (accessible ONLY behind Boro Portfolio bookshelf for verified owner) -->
+    <div id="rw-owner-modal" class="rw-modal-backdrop" role="dialog" aria-modal="true" aria-label="Boro Portfolio · Нууц удирдлагын өрөө" hidden>
       <div class="rw-modal-shell rw-modal-wide">
         <header class="rw-modal-header">
           <div>
@@ -569,16 +570,16 @@
     </div>
 
     <!-- Lightweight WebGL Fallback Portfolio View (shown only if WebGL is unavailable) -->
-    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="УЛААНБААТАР Portfolio">
+    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="Boro Portfolio Portfolio">
       <div class="rw-fallback-inner">
-        <h1>Улаанбаатар · BORO</h1>
+        <h1>Boro Portfolio</h1>
         <p>Миний бүтээлүүд. Миний ертөнц. (Таны төхөөрөмж 3D WebGL дэмжээгүй тул бүтээлүүдийн цэгцтэй жагсаалтыг харуулж байна.)</p>
         <div id="rw-webgl-fallback-grid" class="rw-fallback-grid"></div>
       </div>
     </section>
 
     <dialog id="avatar-dialog" class="avatar-dialog" closedby="any" aria-label="Character customizer"></dialog>
-    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="УЛААНБААТАР Portfolio"></dialog>
+    <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="Boro Portfolio Portfolio"></dialog>
 
     <script type="module" src="/client/app.js"></script>
   </body>
