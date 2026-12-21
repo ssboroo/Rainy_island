@@ -1,4 +1,4 @@
-// BORO ISLAND — Guided Multimedia Tours & Optional Cinematic Flyover
+// Улаанбаатар — Guided Multimedia Tours & Optional Cinematic Flyover
 import {
   RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
@@ -17,35 +17,35 @@ const INTRO_SCENES = [
     id: "studio",
     duration: 2.1,
     env: { timeOfDay: "moonlit_night", weather: "clear" },
-    caption: { mn: "BORO ISLAND · ТАНИЛЦУУЛЖ БАЙНА", en: "BORO ISLAND · PRESENTS" },
+    caption: { mn: "Улаанбаатар · ТАНИЛЦУУЛЖ БАЙНА", en: "Улаанбаатар · PRESENTS" },
     pose: { tx: 0, tz: 8, az: 0.78, el: 0.52, zoom: 0.62 },
   },
   {
     id: "steppe_sunrise",
     duration: 2.4,
     env: { timeOfDay: "sunrise", weather: "clear" },
-    caption: { mn: "Үүрийн туяа Монголын уудам тал, адуун сүрэг дээгүүр мандана", en: "Sunrise sweeps across the Mongolian steppe and wild herds" },
+    caption: { mn: "Улаанбаатарын гудамжинд өглөө ирлээ", en: "Morning arrives on the streets of Ulaanbaatar" },
     pose: { tx: 68, tz: 74, az: 0.42, el: 0.42, zoom: 0.85 },
   },
   {
     id: "mountain_valley",
     duration: 2.3,
     env: { timeOfDay: "morning", weather: "clear" },
-    caption: { mn: "Хангайн уулс ба Орхоны хөндийн мөнх ногоон нутаг", en: "Gliding over northern Khangai ridges and the Orkhon valley" },
+    caption: { mn: "Хотын хойд хорооллууд", en: "Gliding over the northern city blocks" },
     pose: { tx: -12, tz: -66, az: -0.35, el: 0.46, zoom: 0.64 },
   },
   {
     id: "kharkhorum_reveal",
     duration: 2.5,
     env: { timeOfDay: "golden_hour", weather: "clear" },
-    caption: { mn: "BORO ISLAND · Төв өргөө ба Хархорумын уламжлалт хийц", en: "Revealing BORO ISLAND · Central Hall inspired by 13th-century Kharkhorum" },
+    caption: { mn: "Улаанбаатар · Сүхбаатарын талбай ба хотын захиргаа", en: "Revealing Улаанбаатар · Sükhbaatar Square and City Hall" },
     pose: { tx: -6, tz: 4, az: 0.68, el: 0.56, zoom: 0.78 },
   },
   {
     id: "imperial_gate",
     duration: 2.5,
     env: { timeOfDay: "midday", weather: "clear" },
-    caption: { mn: "Их Хаалгаар нэвтэрч BORO ISLAND ертөнцөд тавтай морил", en: "Passing through the main archway into BORO ISLAND" },
+    caption: { mn: "Улаанбаатар · Улаанбаатарт тавтай морил", en: "Welcome to Улаанбаатар · Ulaanbaatar" },
     pose: { tx: 0, tz: 18, az: 0.785, el: 0.62, zoom: 0.46 },
   },
 ];
@@ -56,7 +56,7 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
 
   if (tourId === "custom" && customTourStopsOverride.length > 0) {
     return customTourStopsOverride.map((s) => ({
-      title: s.title || "BORO ISLAND",
+      title: s.title || "Улаанбаатар",
       subtitle: s.subtitle || (isMn ? "Эзэмшигчийн аяллын цэг" : "Custom Tour Stop"),
       text: s.note || s.text || "",
       x: Number(s.x) || 0,
@@ -72,8 +72,8 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
   if (tourId === "intro_60s") {
     if (customTourStopsOverride.length > 0) {
       return customTourStopsOverride.map((s) => ({
-        title: s.title || "BORO ISLAND",
-        subtitle: s.subtitle || (isMn ? "BORO ISLAND · Аяллын цэг" : "BORO ISLAND · Tour Stop"),
+        title: s.title || "Улаанбаатар",
+        subtitle: s.subtitle || (isMn ? "Улаанбаатар · Аяллын цэг" : "Улаанбаатар · Tour Stop"),
         text: s.note || s.text || "",
         x: Number(s.x) || 0,
         z: Number(s.z) || 0,
@@ -86,13 +86,13 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
     }
     return [
       {
-        title: isMn ? "BORO ISLAND · Төв өргөө" : "BORO ISLAND · Central Hall",
-        subtitle: isMn ? "BORO ISLAND-ийн зүрхэн хэсэг" : "Heart of BORO ISLAND",
+        title: isMn ? "Сүхбаатарын талбай" : "Sükhbaatar Square",
+        subtitle: isMn ? "Төрийн ордон" : "Government Palace",
         text: isMn
-          ? "XIII зууны Хархорум хотын хийцээс сэдэвлэсэн BORO ISLAND · Төв өргөө нь бүх 6 бүсийг холбодог гол талбай юм."
-          : "Inspired by 13th-century Kharkhorum architecture, BORO ISLAND · Central Hall anchors the central plaza and connects all six districts.",
-        x: RAINY_CAMP_COORDS.homeGer.x,
-        z: RAINY_CAMP_COORDS.homeGer.z,
+          ? "Сүхбаатарын талбайгаас сэдэвлэсэн хотын төв."
+          : "A city center inspired by Sükhbaatar Square.",
+        x: 0,
+        z: -24,
         zoom: 0.84,
         az: 0.72,
         el: 0.58,
@@ -100,13 +100,13 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         timeOfDay: "midday",
       },
       {
-        title: isMn ? "Хархорумын Мөнгөн мод" : "Kharkhorum Silver Tree Fountain",
-        subtitle: isMn ? "Түүхэн урлахуйн бэлгэдэл" : "Heritage Craft Inspiration",
+        title: isMn ? "Төв талбайн морьт хөшөө" : "Equestrian Monument",
+        subtitle: isMn ? "Сүхбаатарын талбай" : "Sükhbaatar Square",
         text: isMn
-          ? "XIII зууны Хархорумын домогт Мөнгөн мод усан оргилуураас сэдэвлэсэн энэхүү дурсгал нь урлаг ба инженерчлэлийн нэгдлийг илэрхийлнэ."
-          : "Inspired by the legendary 13th-century Silver Tree of Kharkhorum, symbolizing the union of craftsmanship and engineering.",
-        x: RAINY_CAMP_COORDS.silverTree.x,
-        z: RAINY_CAMP_COORDS.silverTree.z,
+          ? "Төв талбайн воксел морьт хөшөө."
+          : "A voxel equestrian monument on the central square.",
+        x: 0,
+        z: 18,
         zoom: 1.28,
         az: 0.55,
         el: 0.56,
@@ -114,11 +114,11 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         timeOfDay: "morning",
       },
       {
-        title: isMn ? "Мөнх тэнгэрийн ордон · AI бүс" : "Eternal Sky Palace · AI District",
-        subtitle: isMn ? "Хиймэл оюун ба одон орны асар" : "Artificial Intelligence & Observatory",
+        title: isMn ? "Технологийн дүүрэг" : "Technology District",
+        subtitle: isMn ? "Хиймэл оюун ба судалгаа" : "AI and Research",
         text: isMn
-          ? "Хиймэл оюуны дуу, видео, орчуулга ба аналитикийн төслүүд энд эвхэгддэг тоонотой одон орны асар, судалгааны өргөө болон сүндэрлэжээ."
-          : "AI voice, cinema, translation, and analytics systems rise here as 13th-century-inspired observatories and study halls.",
+          ? "Дуу, видео, орчуулга болон мэдээлэл шинжилгээний төслүүд."
+          : "Projects for voice, video, translation, and analytics.",
         x: 36,
         z: -38,
         zoom: 0.78,
@@ -128,11 +128,11 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         timeOfDay: "midday",
       },
       {
-        title: isMn ? "Их Торгоны зам · SaaS & Худалдаа" : "Great Silk Road · SaaS & Commerce",
-        subtitle: isMn ? "Жингийн буудал ба худалдааны гудамж" : "Caravan Stops & Merchant Lanes",
+        title: isMn ? "Худалдааны дүүрэг" : "Commercial District",
+        subtitle: isMn ? "Худалдааны гудамж" : "Commercial Streets",
         text: isMn
-          ? "Түүхэн Торгоны замын жинчдийн буудал, нарийн гудамж, агуулахын хийцтэй SaaS, CRM, худалдааны бүтээгдэхүүнүүд энд төвлөрнө."
-          : "Echoing historic caravan stops and timber-awning merchant lanes, modern SaaS, CRM, and commerce products thrive here.",
+          ? "Худалдаа, харилцагчийн бүртгэл, үйлчилгээний төслүүдийг үзээрэй."
+          : "Explore commerce, CRM, and service projects.",
         x: 56,
         z: 36,
         zoom: 0.76,
@@ -142,11 +142,11 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         timeOfDay: "golden_hour",
       },
       {
-        title: isMn ? "Морин өртөөний сүлжээ ба Дархны урлан" : "Horse Relay Network & Artisans Guild",
-        subtitle: isMn ? "API, сервер ба дархчуудын гудамж" : "APIs, Relay Stations & Craft Workshops",
+        title: isMn ? "Үйлчилгээний дүүрэг" : "Services District",
+        subtitle: isMn ? "IT үйлчилгээ, автоматжуулалт" : "IT Services and Automation",
         text: isMn
-          ? "Замын хажуугийн цагаан гэр, намхан жүчээ, морь уях шонтой морин өртөө болон зуухны утаа савсах дархны урлангийн бүс."
-          : "Roadside white-felt horse relay stations with low stables and hitching posts alongside stone-based craft workshops.",
+          ? "IT тусламжийн төв болон программын төслүүдтэй танилцаарай."
+          : "Visit IT Support and nearby software projects.",
         x: -54,
         z: -24,
         zoom: 0.74,
@@ -156,13 +156,13 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         timeOfDay: "golden_hour",
       },
       {
-        title: isMn ? "Хүлэг морьдын тал ба Наадмын талбай" : "Steppe of Swift Steeds & Naadam",
-        subtitle: isMn ? "Задгай тал, Хүлэг ба наадам" : "Open Steppe, Horse Riding & Naadam",
+        title: isMn ? "Хотын замын хөдөлгөөн" : "City Traffic",
+        subtitle: isMn ? "Автобус, такси, суудлын машин" : "Buses, Taxis, and Cars",
         text: isMn
-          ? "Задгай уудам тал дээр Хүлэгт мордон давхиж, морь барианы газар, шагай няслах, сур харвах наадамд оролцоорой."
-          : "Mount a steppe horse in Хүлэг mode across the open plains, visit the Naadam finish line, and play traditional games.",
-        x: RAINY_CAMP_COORDS.horsePasture.x,
-        z: RAINY_CAMP_COORDS.horsePasture.z,
+          ? "Машин жолоодож хотын гудамжаар аялаарай."
+          : "Drive a car through city streets.",
+        x: 0,
+        z: 41,
         zoom: 0.85,
         az: 0.65,
         el: 0.52,
@@ -170,11 +170,23 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         timeOfDay: "sunset",
       },
       {
-        title: isMn ? "BORO ISLAND · Чөлөөт аялал" : "BORO ISLAND · Explore Freely",
+        title: isMn ? "Blue Sky ба Шангри-Ла" : "Blue Sky and Shangri-La",
+        subtitle: isMn ? "Энхтайваны өргөн чөлөө" : "Peace Avenue",
+        text: isMn ? "Шөнийн хотын гэрэл." : "The city after dark.",
+        x: 0, z: 54, zoom: .55, az: 2.82, el: .62, duration: 7, timeOfDay: "moonlit_night",
+      },
+      {
+        title: isMn ? "Туул гол ба Зайсан" : "Tuul River and Zaisan",
+        subtitle: isMn ? "Богд хан уул" : "Bogd Khan Mountain",
+        text: isMn ? "Туулын гүүрнээс Зайсангийн дурсгалын цогцолборыг хараарай." : "Look toward Zaisan from the bridge.",
+        x: 40, z: 129, zoom: .55, az: 3.07, el: .47, duration: 7, timeOfDay: "morning",
+      },
+      {
+        title: isMn ? "Улаанбаатар · Чөлөөт аялал" : "Улаанбаатар · Explore Freely",
         subtitle: isMn ? "Миний бүтээлүүд. Миний ертөнц." : "My creations. My world.",
         text: isMn
-          ? "Дурын өргөө, өртөө, урлан дээр дарж бодит бүтээлтэй танилцах, дотор нь орох эсвэл Хүлэгт мордон чөлөөтэй аялаарай."
-          : "Click any hall, relay station, or workshop to inspect real projects, step inside authentic gers, or ride across BORO ISLAND.",
+          ? "Барилга сонгож төсөлтэй танилцах, өрөөгөөр алхах эсвэл машинаар хотыг тойрох боломжтой."
+          : "Explore projects, enter city buildings, or drive around town.",
         x: 0,
         z: 10,
         zoom: 0.48,

@@ -1,9 +1,10 @@
+import { UB_FOUNTAINS, UB_PARKING, UB_RIVER, UB_STREETS } from "../src/ub_streets.ts";
+import { getCityProjectProfile, } from "../src/city_project_profiles.ts";
 import {
-  RAINY_ARCH_LABELS,
   RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
   RAINY_HERITAGE_NOTES,
-  RAINY_HERITAGE_SOURCES,
+
   RAINY_I18N,
   RAINY_LANDMARK_IDS,
   RAINY_PROFILE,
@@ -13,7 +14,7 @@ import {
   getDistrictById,
   getProjectByCreationId,
   getProjectById,
-  safePublicUrl,
+
 } from "../src/rainy_portfolio_data.ts";
 
 const LOCALE_STORAGE_KEY = "rainy_geminisland_locale_v1";
@@ -127,7 +128,7 @@ export function createPortfolioUIController({
 
   function syncChromeLabels() {
     if (navRootEl) {
-      navRootEl.querySelectorAll("[data-i18n]").forEach((el) => {
+      document.querySelectorAll("#portfolio-nav [data-i18n], #drive-hud [data-i18n]").forEach((el) => {
         const key = el.getAttribute("data-i18n");
         if (key) el.textContent = t(key);
       });
@@ -151,7 +152,6 @@ export function createPortfolioUIController({
       "cam-photo-label": "navPhoto",
       "recenter-label": "recenter",
       "avatar-label": "character",
-      "add-btn": "addCreation",
       "pick-spot-label": "pickSpot",
     };
     for (const [id, key] of Object.entries(labelMap)) {
@@ -206,6 +206,14 @@ export function createPortfolioUIController({
     `;
   }
 
+  function renderTechnology(project) {
+    const tech = String(project.tech || "").trim();
+    if (!tech) return "";
+    return `<div class="project-section" style="margin:8px 0 14px;overflow-wrap:anywhere">
+      <strong class="project-section-label">${locale === "mn" ? "Ашигласан технологи" : "Technology"}</strong>
+      <div style="margin-top:5px;line-height:1.5">${escapeHtml(tech)}</div></div>`;
+  }
+
   function renderWorksCardsHtml() {
     const list = filterProjectsByDistrict(activeFilter, searchQuery);
     if (list.length === 0) {
@@ -215,8 +223,8 @@ export function createPortfolioUIController({
       .map((p) => {
         const idxStr = String(p.index + 1).padStart(2, "0");
         const district = getDistrictById(p.district);
-        const archLabel = RAINY_ARCH_LABELS[p.archStyle]?.[locale] || p.stationName[locale];
-        const pubUrl = safePublicUrl(p.website);
+        const archLabel = getCityProjectProfile(p.id)?.building[locale] ?? p.stationName[locale];
+
         return `
           <article class="work-card" data-project-card="${escapeHtml(p.id)}">
             <div class="work-card-top">
@@ -237,8 +245,8 @@ export function createPortfolioUIController({
                 <h3 class="work-card-title">${escapeHtml(p.title)}</h3>
               </div>
             </div>
-            <p class="work-card-summary">${escapeHtml(p.summary[locale])}</p>
-            <div class="work-card-status">${escapeHtml(p.tech)} · ${escapeHtml(p.status[locale])}</div>
+            <p class="work-card-summary">${escapeHtml(getCityProjectProfile(p.id)?.detail[locale] ?? p.summary[locale])}</p>
+            ${renderTechnology(p)}
             <div class="work-card-actions">
               <button type="button" class="folio-btn folio-btn-primary" data-folio-action="open-project" data-project-id="${escapeHtml(p.id)}">
                 ${escapeHtml(t("details"))}
@@ -246,11 +254,7 @@ export function createPortfolioUIController({
               <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}">
                 ${escapeHtml(t("visitStation"))}
               </button>
-              ${
-                pubUrl
-                  ? `<a class="folio-btn folio-btn-link" href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openSite"))} ↗</a>`
-                  : ""
-              }
+              
             </div>
           </article>
         `;
@@ -303,21 +307,12 @@ export function createPortfolioUIController({
     const listIdx = Math.max(0, allProjects.findIndex((p) => p.id === project.id));
     const prevProj = allProjects[(listIdx - 1 + allProjects.length) % allProjects.length];
     const nextProj = allProjects[(listIdx + 1) % allProjects.length];
-    const pubUrl = safePublicUrl(project.website);
-    const district = getDistrictById(project.district);
-    const archLabel = RAINY_ARCH_LABELS[project.archStyle]?.[locale] || "";
-    const stationNum = String(listIdx + 1).padStart(2, "0");
 
-    const featuresHtml = project.features[locale]
-      .map(
-        (feat, i) => `
-          <li class="project-feature-item">
-            <span class="project-feature-num tabular-nums">0${i + 1}.</span>
-            <span>${escapeHtml(feat)}</span>
-          </li>
-        `,
-      )
-      .join("");
+    const district = getDistrictById(project.district);
+    const profile = getCityProjectProfile(project.id);
+    const archLabel = profile?.building[locale] ?? (locale === "mn" ? "Хотын барилга" : "City building");
+
+    const stationNum = String(listIdx + 1).padStart(2, "0");
 
     return `
       <div class="project-hero-banner" style="--proj-accent: ${escapeHtml(project.accentHex)}; --proj-tint: ${escapeHtml(project.colorHex)}">
@@ -339,26 +334,11 @@ export function createPortfolioUIController({
         </button>
       </div>
       <div class="folio-body">
-        <div class="project-meta-row">
-          <span>${escapeHtml(project.stationName[locale])}</span>
-          <span aria-hidden="true">·</span>
-          <span>${escapeHtml(project.tech)}</span>
-          <span aria-hidden="true">·</span>
-          <span>${escapeHtml(project.status[locale])}</span>
-        </div>
-        <p class="project-lead">${escapeHtml(project.summary[locale])}</p>
-
-        <div class="project-section">
-          <h3 class="project-section-label">${escapeHtml(t("featuresLabel"))}</h3>
-          <ol class="project-feature-list">${featuresHtml}</ol>
-        </div>
+        <p class="project-lead">${escapeHtml(profile?.detail[locale] ?? project.summary[locale])}</p>
+        ${renderTechnology(project)}
 
         <div class="project-cta-row">
-          ${
-            pubUrl
-              ? `<a class="folio-btn folio-btn-accent" href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openSite"))} ↗</a>`
-              : ""
-          }
+          
           <button type="button" class="folio-btn folio-btn-primary" data-folio-action="enter-building" data-creation-id="${escapeHtml(project.creationId)}" data-project-id="${escapeHtml(project.id)}">
             ${escapeHtml(t("enterBuilding"))}
           </button>
@@ -415,11 +395,11 @@ export function createPortfolioUIController({
             <div class="about-stat-label">${escapeHtml(t("statDistricts"))}</div>
           </div>
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">20</div>
+            <div class="about-stat-val tabular-nums">11</div>
             <div class="about-stat-label">${escapeHtml(t("statHorses"))}</div>
           </div>
           <div class="about-stat">
-            <div class="about-stat-val tabular-nums">3</div>
+            <div class="about-stat-val tabular-nums">${UB_STREETS.length}</div>
             <div class="about-stat-label">${escapeHtml(t("statRings"))}</div>
           </div>
         </div>
@@ -447,17 +427,13 @@ export function createPortfolioUIController({
 
   function renderHeritageView() {
     const notesHtml = RAINY_HERITAGE_NOTES.map((note, idx) => {
-      const src = RAINY_HERITAGE_SOURCES[note.sourceIndex];
+
       return `
         <article class="heritage-card">
           <div class="heritage-num tabular-nums">0${idx + 1}.</div>
           <h3 class="heritage-card-title">${escapeHtml(note.title[locale])}</h3>
           <p class="heritage-card-text">${escapeHtml(note.text[locale])}</p>
-          ${
-            src
-              ? `<a class="heritage-source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.name)} ↗</a>`
-              : ""
-          }
+          
         </article>
       `;
     }).join("");
@@ -474,7 +450,7 @@ export function createPortfolioUIController({
     return getAllPortfolioProjects()
       .filter((p) => p.district === districtId)
       .map((p) => {
-        const archLabel = RAINY_ARCH_LABELS[p.archStyle]?.[locale] || p.stationName[locale];
+        const archLabel = getCityProjectProfile(p.id)?.building[locale] ?? p.stationName[locale];
         return `
           <button type="button" class="map-station-row" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}">
             <span class="map-station-dot" style="background: ${escapeHtml(p.accentHex)}"></span>
@@ -524,35 +500,16 @@ export function createPortfolioUIController({
       <div class="folio-body map-layout">
         <div class="map-canvas-panel">
           <svg class="camp-map-svg" viewBox="0 0 380 380" aria-label="${escapeHtml(t("mapTitle"))}">
-            <circle cx="190" cy="190" r="182" fill="#e9f2df" stroke="#c8d9b8" stroke-width="1.5" />
-            <!-- Naadam Horse Gallop Loop -->
-            <circle cx="190" cy="190" r="166" fill="none" stroke="#c9a56e" stroke-width="1.3" stroke-dasharray="3 4" />
-            <!-- 3 Imperial City Rings -->
-            <circle cx="190" cy="190" r="142" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
-            <circle cx="190" cy="190" r="96" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
-            <circle cx="190" cy="190" r="53" fill="none" stroke="#c7bfa8" stroke-width="1.3" stroke-dasharray="4 4" />
-            <!-- Imperial South Gate -->
+            <rect x="26" y="47" width="328" height="286" rx="12" fill="#e2e8db" stroke="#c2cdbe"/>
+            <rect x="${toSvg(-116)}" y="${toSvg(UB_RIVER.northBank)}" width="${Number(toSvg(116)) - Number(toSvg(-116))}" height="${Number(toSvg(UB_RIVER.southBank)) - Number(toSvg(UB_RIVER.northBank))}" fill="#528e9d" />
+            ${UB_FOUNTAINS.map(({ x, z }) => `<circle cx="${toSvg(x)}" cy="${toSvg(z)}" r="3.3" fill="#40a6bd" stroke="#f0ede2" stroke-width="1"/>`).join("")}
+            ${UB_STREETS.map((road) => `<polyline points="${road.points.map(([x, z]) => `${toSvg(x)},${toSvg(z)}`).join(" ")}" fill="none" stroke="#8b9299" stroke-width="4"/>`).join("")}
             <g class="map-svg-pin" data-folio-action="fly-gate" role="button" tabindex="0" aria-label="${escapeHtml(t("mapGate"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.imperialGate.x)}" cy="${toSvg(RAINY_CAMP_COORDS.imperialGate.z)}" r="7" fill="#1e8791" stroke="#fbfaf5" stroke-width="1.6" />
-              <text x="${toSvg(RAINY_CAMP_COORDS.imperialGate.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.imperialGate.z)) + 2.5).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">G</text>
+              <rect x="185" y="${Number(toSvg(18)) - 5}" width="10" height="10" rx="2" fill="#b18b4b"/>
             </g>
-            <!-- Stone Turtle -->
-            <g class="map-svg-pin" data-folio-action="fly-turtle" role="button" tabindex="0" aria-label="${escapeHtml(t("mapTurtle"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.stoneTurtle.x)}" cy="${toSvg(RAINY_CAMP_COORDS.stoneTurtle.z)}" r="6" fill="#6f7370" stroke="#fbfaf5" stroke-width="1.5" />
-            </g>
-            <!-- Ovoo -->
-            <g class="map-svg-pin" data-folio-action="fly-ovoo" role="button" tabindex="0" aria-label="${escapeHtml(t("mapOvoo"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.ovoo.x)}" cy="${toSvg(RAINY_CAMP_COORDS.ovoo.z)}" r="6" fill="#2d87d9" stroke="#fbfaf5" stroke-width="1.6" />
-            </g>
-            <!-- Steppe of Swift Steeds -->
             <g class="map-svg-pin" data-folio-action="fly-herds" role="button" tabindex="0" aria-label="${escapeHtml(t("mapHerds"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" cy="${toSvg(RAINY_CAMP_COORDS.horsePasture.z)}" r="9.5" fill="#9c5432" stroke="#fbfaf5" stroke-width="2" />
-              <text x="${toSvg(RAINY_CAMP_COORDS.horsePasture.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.horsePasture.z)) + 3).toFixed(1)}" text-anchor="middle" font-size="7.5" font-weight="800" fill="#ffffff">H</text>
-            </g>
-            <!-- Kharkhorum Silver Tree Fountain -->
-            <g class="map-svg-pin" data-folio-action="fly-silver-tree" role="button" tabindex="0" aria-label="${escapeHtml(t("mapSilverTree"))}">
-              <circle cx="${toSvg(RAINY_CAMP_COORDS.silverTree.x)}" cy="${toSvg(RAINY_CAMP_COORDS.silverTree.z)}" r="7.5" fill="#2f8f9d" stroke="#fbfaf5" stroke-width="1.8" />
-              <text x="${toSvg(RAINY_CAMP_COORDS.silverTree.x)}" y="${(Number(toSvg(RAINY_CAMP_COORDS.silverTree.z)) + 2.5).toFixed(1)}" text-anchor="middle" font-size="6.5" font-weight="800" fill="#ffffff">S</text>
+              <circle cx="${toSvg(UB_PARKING.x)}" cy="${toSvg(UB_PARKING.z)}" r="7" fill="#38668f"/>
+              <text x="${toSvg(UB_PARKING.x)}" y="${Number(toSvg(UB_PARKING.z)) + 2.5}" text-anchor="middle" font-size="7.5" fill="#fff">P</text>
             </g>
             <!-- Central BORO ISLAND Hall -->
             <g class="map-svg-pin" data-folio-action="fly-home" role="button" tabindex="0" aria-label="${escapeHtml(t("mapCentralGer"))}">
@@ -563,10 +520,8 @@ export function createPortfolioUIController({
           </svg>
           <div class="map-landmarks-row">
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-home">${escapeHtml(t("mapCentralGer"))}</button>
-            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-silver-tree">${escapeHtml(t("mapSilverTree"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-herds">${escapeHtml(t("mapHerds"))}</button>
             <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-gate">${escapeHtml(t("mapGate"))}</button>
-            <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-ovoo">${escapeHtml(t("mapOvoo"))}</button>
           </div>
         </div>
         <div class="map-directory">
@@ -601,6 +556,11 @@ export function createPortfolioUIController({
                 ${escapeHtml(t("openTelegram"))} ↗
               </a>
             </div>
+          </div>
+          <div class="contact-card">
+            <div class="contact-card-label">${locale === "en" ? "Phone" : "Утас"}</div>
+            <div class="contact-card-value">${escapeHtml(RAINY_PROFILE.phone)}</div>
+            <div class="contact-card-actions"><a class="folio-btn folio-btn-accent" href="tel:${escapeHtml(RAINY_PROFILE.phoneHref)}">${locale === "en" ? "Call" : "Залгах"}</a></div>
           </div>
         </div>
       </div>
@@ -695,13 +655,13 @@ export function createPortfolioUIController({
       onNotify?.(t("mapSilverTree"));
     } else if (action === "fly-gate") {
       closeDialog();
-      onFlyToPoint?.(RAINY_CAMP_COORDS.imperialGate.x, RAINY_CAMP_COORDS.imperialGate.z, 1.65);
+      onFlyToPoint?.(0, 18, 1.65);
     } else if (action === "fly-turtle") {
       closeDialog();
       onFlyToPoint?.(RAINY_CAMP_COORDS.stoneTurtle.x, RAINY_CAMP_COORDS.stoneTurtle.z, 1.75);
     } else if (action === "fly-herds") {
       closeDialog();
-      onFlyToPoint?.(RAINY_CAMP_COORDS.horsePasture.x, RAINY_CAMP_COORDS.horsePasture.z, 1.45);
+      onFlyToPoint?.(UB_PARKING.x, UB_PARKING.z, 1.45);
       onNotify?.(t("mapHerds"));
     } else if (action === "fly-mailbox") {
       closeDialog();
@@ -725,6 +685,23 @@ export function createPortfolioUIController({
     activeView = null;
   });
 
+  const menuToggle = navRootEl?.querySelector("#portfolio-menu-toggle");
+  function setMobileMenu(open) {
+    menuToggle?.setAttribute("aria-expanded", String(open));
+    navRootEl?.classList.toggle("is-menu-open", open);
+  }
+  menuToggle?.addEventListener("click", () => setMobileMenu(menuToggle.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("pointerdown", (event) => {
+    if (!navRootEl?.contains(event.target)) setMobileMenu(false);
+  });
+  navRootEl?.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || menuToggle?.getAttribute("aria-expanded") !== "true") return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMobileMenu(false);
+    menuToggle.focus();
+  });
+
   // Top nav bindings
   navRootEl?.addEventListener("click", (e) => {
     const langBtn = e.target.closest?.("[data-lang-btn]");
@@ -734,9 +711,14 @@ export function createPortfolioUIController({
     }
     const navBtn = e.target.closest?.("[data-nav-view]");
     if (!navBtn) return;
+    setMobileMenu(false);
     const view = navBtn.getAttribute("data-nav-view");
     if (view === "home") {
       onRecenter?.();
+      return;
+    }
+    if (view === "support") {
+      openView("project", { projectId: "itsupport" });
       return;
     }
     if (view === "tour" || view === "games" || view === "character" || view === "settings" || view === "contact") {
@@ -778,7 +760,7 @@ export function createPortfolioUIController({
     const proj = getProjectByCreationId(creation.id);
     if (proj) {
       const dist = getDistrictById(proj.district);
-      const arch = RAINY_ARCH_LABELS[proj.archStyle]?.[locale] || proj.stationName[locale];
+      const arch = getCityProjectProfile(proj.id)?.building[locale] ?? proj.stationName[locale];
       return {
         name: proj.title,
         status: `${dist.shortName[locale]} · ${arch} · ${t("clickToOpen")}`,

@@ -1,6 +1,6 @@
-// BORO ISLAND — Minimal HUD: Live Mini-Map, Photo Mode, Tour Hub, Clean Settings & Secret Owner Control Room Panel
+import { UB_PARKING, UB_STREETS } from "../src/ub_streets.ts";
+// Улаанбаатар — Minimal HUD: Live Mini-Map, Photo Mode, Tour Hub, Clean Settings & Secret Owner Control Room Panel
 import {
-  RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
   RAINY_LANDMARK_IDS,
   RAINY_V2_ASSET_LABELS,
@@ -44,7 +44,7 @@ export function createWorldHudV3({
 
   function resolveNearestDistrict(x, z) {
     const r = Math.hypot(x, z);
-    if (r < 34) return RAINY_DISTRICTS[0]; // BORO ISLAND central district (id: kharkhorum)
+    if (r < 34) return RAINY_DISTRICTS[0]; // Улаанбаатар central district (id: kharkhorum)
     const projects = getAllPortfolioProjects();
     let best = projects[0];
     let bestD = Infinity;
@@ -75,14 +75,15 @@ export function createWorldHudV3({
     ctx.arc(cx, cy, w * 0.48, 0, Math.PI * 2);
     ctx.fill();
 
-    // Concentric district rings
-    ctx.strokeStyle = "rgba(212, 177, 106, 0.22)";
+    ctx.strokeStyle = "rgba(175, 193, 207, 0.42)";
     ctx.lineWidth = 1;
-    for (const rad of [30, 56, 84, 114]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad * scale, 0, Math.PI * 2);
-      ctx.stroke();
+    ctx.beginPath();
+    for (const street of UB_STREETS) {
+      const [[x1, z1], [x2, z2]] = street.points;
+      ctx.moveTo(cx + x1 * scale, cy + z1 * scale);
+      ctx.lineTo(cx + x2 * scale, cy + z2 * scale);
     }
+    ctx.stroke();
 
     // Plot all projects tinted by district
     const projects = getAllPortfolioProjects();
@@ -100,7 +101,7 @@ export function createWorldHudV3({
     ctx.arc(cx, cy, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    const st = RAINY_CAMP_COORDS.silverTree;
+    const st = UB_PARKING;
     ctx.fillStyle = "#5ec4d4";
     ctx.beginPath();
     ctx.arc(cx + st.x * scale, cy + st.z * scale, 2.5, 0, Math.PI * 2);
@@ -199,7 +200,7 @@ export function createWorldHudV3({
       width: w,
       height: h,
       watermark: Boolean(photoWatermarkCheck?.checked ?? true),
-      title: "BORO ISLAND",
+      title: "Улаанбаатар",
       subtitle: getLocale() === "mn" ? "МИНИЙ БҮТЭЭЛҮҮД · МИНИЙ ЕРТӨНЦ" : "MY CREATIONS · MY WORLD",
     });
     if (dataUrl) {
@@ -241,8 +242,8 @@ export function createWorldHudV3({
     tourBody.innerHTML = `
       <div class="rw-tour-featured">
         <button type="button" class="rw-tour-hero-btn" data-launch-tour="intro_60s">
-          <strong>${isMn ? "60 секундийн BORO ISLAND аялал" : "60-Second BORO ISLAND Tour"}</strong>
-          <span>${isMn ? "BORO ISLAND · Төв өргөө болон бүх 6 бүсээр аялах" : "Guided journey over BORO ISLAND · Central Hall & all 6 districts"}</span>
+          <strong>${isMn ? "Улаанбаатарын аялал" : "Ulaanbaatar Tour"}</strong>
+          <span>${isMn ? "Хотын төв болон бүх 6 бүсээр аялах" : "Guided journey over City centre & all 6 districts"}</span>
         </button>
         <button type="button" class="rw-tour-hero-btn" data-launch-tour="portfolio_3m">
           <strong>${isMn ? "3 минутын Бүтээлийн Үзэсгэлэн" : "3-Minute Creations Showcase"}</strong>
@@ -294,18 +295,20 @@ export function createWorldHudV3({
   const settingsCloseBtn = document.getElementById("rw-settings-close");
 
   let activeSettingsTab = "environment";
+  let settingsReturnFocus;
 
   function renderSettingsTabs() {
     if (!settingsTabsEl) return;
     const isMn = getLocale() === "mn";
     const tabs = [
-      { id: "environment", label: isMn ? "Орчин ба Цаг агаар" : "Environment" },
-      { id: "graphics", label: isMn ? "График ба Дуу" : "Graphics & Audio" },
+      { id: "environment", label: isMn ? "Орчин" : "Environment" },
+      { id: "graphics", label: isMn ? "График ба дуу" : "Graphics & Audio" },
+      { id: "controls", label: isMn ? "Удирдлага" : "Controls" },
     ];
     settingsTabsEl.innerHTML = tabs
       .map(
         (t) =>
-          `<button type="button" class="rw-tab-btn${t.id === activeSettingsTab ? " is-active" : ""}" data-settings-tab="${t.id}">${t.label}</button>`,
+          `<button type="button" class="rw-tab-btn${t.id === activeSettingsTab ? " is-active" : ""}" data-settings-tab="${t.id}" role="tab" aria-selected="${t.id === activeSettingsTab}" aria-controls="rw-settings-body">${t.label}</button>`,
       )
       .join("");
   }
@@ -397,26 +400,32 @@ export function createWorldHudV3({
       )
       .join("");
 
+    const controls = activeSettingsTab === "controls";
     settingsBody.innerHTML = `
-      <div class="rw-settings-section">
+      <div class="rw-settings-section" ${controls ? "hidden" : ""}>
         <div class="rw-section-label">${isMn ? "Графикийн чанар" : "Graphics Quality"}</div>
         <div class="rw-opt-grid">${qualBtns}</div>
       </div>
-      <div class="rw-settings-section">
-        <div class="rw-section-label">${isMn ? "Монгол орчны дуу хөгжим (Морин хуур · Талын салхи)" : "Mongolian Soundscape (Morin Khuur · Steppe Wind)"}</div>
+      <div class="rw-settings-section" ${controls ? "hidden" : ""}>
+        <div class="rw-section-label">${isMn ? "Орчны дуу" : "Ambient audio"}</div>
         <div class="rw-audio-row">
           <button type="button" class="${audio.muted ? "rw-btn-ghost" : "rw-btn-gold"}" id="rw-audio-toggle">
             ${audio.muted ? (isMn ? "Дуу нээх" : "Enable Audio") : isMn ? "Дуу хаах" : "Mute Audio"}
           </button>
-          <input type="range" id="rw-audio-vol" min="0" max="1" step="0.05" value="${Number(audio.volume || 0.42).toFixed(2)}" aria-label="Volume" />
+          <input type="range" id="rw-audio-vol" min="0" max="1" step="0.05" value="${Number(audio.volume ?? 0.42).toFixed(2)}" aria-label="${isMn ? "Дууны хэмжээ" : "Volume"}" />
         </div>
       </div>
-      <div class="rw-settings-section">
-        <div class="rw-section-label">${isMn ? "Дэлгэц ба Аялал" : "Display & Exploration"}</div>
+      <div class="rw-settings-section" ${controls ? "" : "hidden"}>
+        <div class="rw-section-label">${isMn ? "Дэлгэц ба аялал" : "Display & Exploration"}</div>
+        <dl class="rw-control-keys">
+          <div><dt>W A S D</dt><dd>${isMn ? "Алхах / жолоодох" : "Walk / drive"}</dd></div>
+          <div><dt>E</dt><dd>${isMn ? "Хаалга нээх / машинаас буух" : "Open door / exit car"}</dd></div>
+          <div><dt>Esc</dt><dd>${isMn ? "Горимоос гарах" : "Exit mode"}</dd></div>
+        </dl>
         <div class="rw-opt-grid">
           <button type="button" class="rw-opt-btn" id="rw-fullscreen-btn">${isMn ? "Бүтэн дэлгэц" : "Fullscreen"}</button>
           <button type="button" class="rw-opt-btn" id="rw-camera-birdseye">${isMn ? "Шувууны харц" : "Bird's-Eye View"}</button>
-          <button type="button" class="rw-opt-btn" id="rw-camera-horse">${isMn ? "Хүлэг" : "Хүлэг (Horse)"}</button>
+          <button type="button" class="rw-opt-btn" id="rw-camera-horse">${isMn ? "Машин" : "Drive"}</button>
           <button type="button" class="rw-opt-btn" id="rw-camera-photo">${isMn ? "Зураг авах" : "Photo Mode"}</button>
           <button type="button" class="rw-opt-btn" id="rw-open-tour-btn">${isMn ? "Аялал" : "Guided Tour"}</button>
           <button type="button" class="rw-opt-btn" id="rw-open-naadam-btn">${isMn ? "Наадам" : "Naadam Games"}</button>
@@ -441,8 +450,10 @@ export function createWorldHudV3({
       world.getSoundscape?.()?.setVolume(Number(e.target.value));
     });
     settingsBody.querySelector("#rw-fullscreen-btn")?.addEventListener("click", () => {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-      else document.exitFullscreen?.().catch(() => {});
+      const fullscreen = document.fullscreenElement
+        ? document.exitFullscreen?.()
+        : document.documentElement.requestFullscreen?.();
+      fullscreen?.catch(() => onNotify?.(isMn ? "Бүтэн дэлгэцэд шилжих боломжгүй байна." : "Fullscreen is unavailable."));
     });
     settingsBody.querySelector("#rw-camera-birdseye")?.addEventListener("click", () => {
       settingsModal.hidden = true;
@@ -468,25 +479,50 @@ export function createWorldHudV3({
 
   function openSettings(tab = "environment") {
     if (!settingsModal) return;
-    activeSettingsTab = tab === "graphics" ? "graphics" : "environment";
+    settingsReturnFocus = document.activeElement;
+    activeSettingsTab = ["graphics", "controls"].includes(tab) ? tab : "environment";
     renderSettingsTabs();
     renderSettingsBody();
     settingsModal.hidden = false;
+    settingsCloseBtn?.focus();
+  }
+
+  function closeSettings() {
+    if (!settingsModal || settingsModal.hidden) return;
+    settingsModal.hidden = true;
+    settingsReturnFocus?.focus();
   }
 
   settingsTabsEl?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-settings-tab]");
     if (!btn) return;
-    activeSettingsTab = btn.dataset.settingsTab === "graphics" ? "graphics" : "environment";
+    activeSettingsTab = btn.dataset.settingsTab;
     renderSettingsTabs();
     renderSettingsBody();
+    settingsTabsEl.querySelector("[aria-selected='true']")?.focus();
   });
-
-  settingsCloseBtn?.addEventListener("click", () => {
-    if (settingsModal) settingsModal.hidden = true;
-  });
+  settingsCloseBtn?.addEventListener("click", closeSettings);
   settingsModal?.addEventListener("click", (e) => {
-    if (e.target === settingsModal) settingsModal.hidden = true;
+    if (e.target === settingsModal) closeSettings();
+  });
+  settingsModal?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSettings();
+    }
+    if (e.key !== "Tab") return;
+    const focusable = [...settingsModal.querySelectorAll("button:not([disabled]), input:not([disabled])")]
+      .filter((element) => element.getClientRects().length > 0);
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
   });
 
   // ---------------- 5. Secret Owner Control Room Modal (Behind Central Hall Bookshelf) ----------------
@@ -498,7 +534,8 @@ export function createWorldHudV3({
   // Bearer token kept strictly in JS memory only (never stored in localStorage/sessionStorage!)
   let ownerBearerToken = null;
   let ownerVerified = false;
-  let ownerStatus = { configuredViaEnv: false, claimed: false };
+  let ownerStatus = { configuredViaEnv: false, claimed: false, allowClaim: false };
+  let ownerAuthOnly = false;
   let ownerFeedback = "";
   let activeOwnerTab = "projects";
   let worldConfigState = {
@@ -520,6 +557,7 @@ export function createWorldHudV3({
         ownerStatus = {
           configuredViaEnv: Boolean(data.configuredViaEnv),
           claimed: Boolean(data.claimed),
+          allowClaim: Boolean(data.allowClaim),
         };
       }
     } catch {
@@ -613,7 +651,11 @@ export function createWorldHudV3({
     const isMn = loc === "mn";
 
     if (!ownerVerified || !ownerBearerToken) {
-      const needsClaim = !ownerStatus.claimed;
+      const needsClaim = !ownerStatus.claimed && ownerStatus.allowClaim;
+      if (!ownerStatus.claimed && !ownerStatus.allowClaim) {
+        ownerBody.innerHTML = `<p class="rw-admin-note">${isMn ? "Эзэмшигчийн эрхийг сервер дээр тохируулна." : "Owner access is configured on the server."}</p>`;
+        return;
+      }
       ownerBody.innerHTML = `
         <div class="rw-settings-section">
           <div class="rw-section-label">${needsClaim ? (isMn ? "Эзэмшигчийн нууц үг анх удаа тохируулах" : "First-Run Owner Passcode Setup") : isMn ? "Эзэмшигчийн баталгаажуулалт" : "Owner Authentication"}</div>
@@ -621,11 +663,11 @@ export function createWorldHudV3({
             ${
               needsClaim
                 ? isMn
-                  ? "Дор хаяж 8 тэмдэгттэй эзэмшигчийн нууц үг үүсгэснээр BORO ISLAND · Төв өргөөний номын тавиурын цаана нууц удирдлагын өрөө нээгдэнэ."
-                  : "Set an owner passcode (min 8 chars) once to unlock the secret control room behind the bookshelf inside BORO ISLAND · Central Hall."
+                  ? "Дор хаяж 8 тэмдэгттэй эзэмшигчийн нууц үг үүсгэснээр Хотын төвний номын тавиурын цаана нууц удирдлагын өрөө нээгдэнэ."
+                  : "Set an owner passcode (min 8 chars) once to unlock the secret control room behind the bookshelf inside City centre."
                 : isMn
                   ? "Төв өргөөний нууц хаалга болон удирдлагын самбарыг нээхийн тулд эзэмшигчийн нууц үгээ оруулна уу."
-                  : "Enter your owner passcode to unlock the secret bookshelf door and control room inside BORO ISLAND · Central Hall."
+                  : "Enter your owner passcode to unlock the secret bookshelf door and control room inside City centre."
             }
           </p>
           <form id="rw-owner-auth-form" class="rw-admin-form">
@@ -654,7 +696,12 @@ export function createWorldHudV3({
             if (confirmed) {
               ownerFeedback = isMn
                 ? "Эзэмшигчийн эрх баталгаажлаа. Төв өргөөний номын тавиурын нууц хаалга идэвхжлээ."
-                : "Owner verified. The secret bookshelf door inside BORO ISLAND · Central Hall is now unlocked.";
+                : "Owner verified. The secret bookshelf door inside City centre is now unlocked.";
+              if (ownerAuthOnly) {
+                ownerModal.hidden = true;
+                onNotify?.(ownerFeedback);
+                return;
+              }
               await syncWorldConfigFromServer();
               renderOwnerTabs();
               renderOwnerBody();
@@ -710,7 +757,6 @@ export function createWorldHudV3({
             <input type="text" id="rw-adm-title" required minlength="2" maxlength="64" placeholder="${isMn ? "Бүтээлийн нэр *" : "Project Title *"}" />
             <input type="text" id="rw-adm-tech" maxlength="80" placeholder="${isMn ? "Технологи (ж: TypeScript, AI)" : "Tech Stack"}" />
             <textarea id="rw-adm-summary" required minlength="4" maxlength="320" rows="2" placeholder="${isMn ? "Товч танилцуулга *" : "Short Description *"}"></textarea>
-            <input type="url" id="rw-adm-url" placeholder="https://example.com" />
             <select id="rw-adm-district" aria-label="District">${distOptions}</select>
             <select id="rw-adm-asset" aria-label="Architecture">${assetOptions}</select>
             <button type="submit" class="rw-btn-gold">${isMn ? "3D бүтээл нэмэх" : "Spawn 3D Landmark"}</button>
@@ -739,7 +785,6 @@ export function createWorldHudV3({
           tech: ownerBody.querySelector("#rw-adm-tech")?.value || "",
           summaryMn: ownerBody.querySelector("#rw-adm-summary")?.value || "",
           summaryEn: ownerBody.querySelector("#rw-adm-summary")?.value || "",
-          website: ownerBody.querySelector("#rw-adm-url")?.value || "",
           district: ownerBody.querySelector("#rw-adm-district")?.value || "kharkhorum",
           v2AssetType: ownerBody.querySelector("#rw-adm-asset")?.value || "courtyard_complex",
         };
@@ -760,8 +805,8 @@ export function createWorldHudV3({
               onCatalogUpdated?.(data.projects);
             }
             ownerFeedback = isMn
-              ? `«${data.project.title}» шинэ бүтээл BORO ISLAND-д нэмэгдлээ.`
-              : `Spawned "${data.project.title}" in BORO ISLAND.`;
+              ? `«${data.project.title}» шинэ бүтээл Улаанбаатар-д нэмэгдлээ.`
+              : `Spawned "${data.project.title}" in Улаанбаатар.`;
             drawMiniMap();
             renderOwnerBody();
           } else {
@@ -810,7 +855,7 @@ export function createWorldHudV3({
       const rows = [
         {
           creationId: RAINY_LANDMARK_IDS.homeGer,
-          title: "BORO ISLAND · Төв өргөө",
+          title: "Хотын төв",
           x: worldConfigState.locationOverrides[RAINY_LANDMARK_IDS.homeGer]?.x ?? RAINY_CAMP_COORDS.homeGer.x,
           z: worldConfigState.locationOverrides[RAINY_LANDMARK_IDS.homeGer]?.z ?? RAINY_CAMP_COORDS.homeGer.z,
         },
@@ -1030,11 +1075,16 @@ export function createWorldHudV3({
     });
   }
 
-  async function openOwnerPanel(tab = "projects") {
+  async function openOwnerPanel(tab = "projects", authOnly = false) {
+    ownerAuthOnly = authOnly;
     if (!ownerModal) return;
     await fetchAdminStatus();
     if (ownerBearerToken) {
       await verifyOwnerSessionWithServer();
+    }
+    if (ownerVerified && ownerAuthOnly) {
+      onNotify?.(getLocale() === "mn" ? "Эзэмшигчийн эрх идэвхтэй." : "Owner access is active.");
+      return;
     }
     if (ownerVerified) {
       activeOwnerTab = tab;
@@ -1046,7 +1096,7 @@ export function createWorldHudV3({
   }
 
   async function openOwnerAuth() {
-    await openOwnerPanel("projects");
+    await openOwnerPanel("projects", true);
   }
 
   ownerTabsEl?.addEventListener("click", (e) => {

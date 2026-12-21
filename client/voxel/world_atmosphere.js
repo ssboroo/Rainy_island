@@ -131,7 +131,7 @@ export const TIME_PRESETS = Object.freeze({
 });
 
 export const WEATHER_PRESETS = Object.freeze({
-  clear: { id: "clear", label: { mn: "Цэлмэг", en: "Clear Sky" }, fogMult: 1.0, cloudAlpha: 0.18, dim: 1.0, wind: 0.35 },
+  clear: { id: "clear", label: { mn: "Цэлмэг", en: "Clear Sky" }, fogMult: 0.48, cloudAlpha: 0.10, dim: 1.0, wind: 0.35 },
   clouds: { id: "clouds", label: { mn: "Үүлэрхэг", en: "Clouds" }, fogMult: 1.32, cloudAlpha: 0.78, dim: 0.86, wind: 0.65 },
   wind: { id: "wind", label: { mn: "Талын салхи", en: "Steppe Wind" }, fogMult: 1.38, cloudAlpha: 0.52, dim: 0.92, wind: 1.75 },
   rain: { id: "rain", label: { mn: "Зөөлөн бороо", en: "Gentle Rain" }, fogMult: 1.85, cloudAlpha: 0.85, dim: 0.74, wind: 1.1 },
@@ -199,11 +199,13 @@ export function createWorldAtmosphere({
   smaaPass = null,
   onPostProcessingChange = null,
 }) {
+  const month = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Ulaanbaatar", month: "numeric" }).format(new Date()));
+  const winter = month >= 11 || month <= 2;
   const state = {
-    timeOfDay: "midday",
-    weather: "clear",
-    season: "summer",
-    ulaanbaatarSync: false,
+    timeOfDay: getUlaanbaatarTimePreset(),
+    weather: winter ? "snow" : "clear",
+    season: winter ? "winter" : "summer",
+    ulaanbaatarSync: true,
     quality: isSoftwareGpu ? "low" : "high",
   };
 
@@ -277,7 +279,7 @@ export function createWorldAtmosphere({
     const ang = (i / cloudCount) * Math.PI * 2;
     const rad = 42 + (i % 5) * 28;
     const cx = Math.cos(ang) * rad;
-    const cy = 54 + (i % 4) * 9;
+    const cy = 92 + (i % 4) * 12;
     const cz = Math.sin(ang) * rad;
     const puffs = [
       [0, 0, 0, 14, 3.2, 8],
@@ -450,6 +452,8 @@ export function createWorldAtmosphere({
   function setState(patch = {}, instant = false) {
     if (typeof patch.ulaanbaatarSync === "boolean") {
       state.ulaanbaatarSync = patch.ulaanbaatarSync;
+    } else if (patch.timeOfDay && TIME_PRESETS[patch.timeOfDay]) {
+      state.ulaanbaatarSync = false;
     }
     if (state.ulaanbaatarSync) {
       state.timeOfDay = getUlaanbaatarTimePreset();

@@ -1,3 +1,4 @@
+import "./city-hud.js";
 import { createMeadowWorldEngine } from "./voxel/meadow_engine.js";
 import { createCharacterBuilderController } from "./character_builder.js";
 import { createMultiplayerClient } from "./multiplayer_client.js";
@@ -20,7 +21,6 @@ if (isOgCapture) {
 
 const worldCanvas = document.getElementById("world-canvas");
 
-const addBtn = document.getElementById("add-btn");
 const pickSpotPill = document.getElementById("pick-spot-pill");
 const cancelPickBtn = document.getElementById("cancel-pick-btn");
 
@@ -56,6 +56,11 @@ const camPanBtn = document.getElementById("cam-pan-btn");
 const camOrbitBtn = document.getElementById("cam-orbit-btn");
 const camWalkBtn = document.getElementById("cam-walk-btn");
 const camHorseBtn = document.getElementById("cam-horse-btn");
+const driveHud = document.getElementById("drive-hud");
+const driveSpeedLabel = document.getElementById("drive-speed");
+const driveGearLabel = document.getElementById("drive-gear");
+const driveLights = document.getElementById("drive-lights");
+const driveCamera = document.getElementById("drive-camera");
 const camPhotoBtn = document.getElementById("cam-photo-btn");
 const camAudioBtn = document.getElementById("cam-audio-btn");
 const camAudioIconOn = document.getElementById("cam-audio-icon-on");
@@ -75,9 +80,9 @@ const portfolioDialog = document.getElementById("portfolio-dialog");
 const portfolioNav = document.getElementById("portfolio-nav");
 const loadingIndicatorEl = document.getElementById("rw-loading-indicator");
 const contactOverlayEl = document.getElementById("rw-contact-overlay");
-const contactOverlayBodyEl = document.getElementById("rw-contact-overlay-body");
-const contactOverlayTitleEl = document.getElementById("rw-contact-overlay-title");
-const contactOverlayCloseBtn = document.getElementById("rw-contact-overlay-close");
+const contactOverlayBodyEl = document.getElementById("rw-contact-body");
+const contactOverlayTitleEl = document.getElementById("rw-contact-title");
+const contactOverlayCloseBtn = document.getElementById("rw-contact-close");
 
 let loadingHidden = false;
 function hideLoadingIndicator() {
@@ -144,6 +149,13 @@ function renderContactOverlay() {
     `);
   }
 
+  verifiedCards.push(`
+    <div class="contact-card">
+      <div class="contact-card-label">${loc === "en" ? "Phone" : "Утас"}</div>
+      <div class="contact-card-value">${escapeOverlayHtml(RAINY_PROFILE.phone)}</div>
+      <div class="contact-card-actions"><a class="folio-btn folio-btn-accent" href="tel:${escapeOverlayHtml(RAINY_PROFILE.phoneHref)}">${loc === "en" ? "Call" : "Залгах"}</a></div>
+    </div>
+  `);
   contactOverlayBodyEl.innerHTML = `
     <p class="rw-contact-overlay-intro">${escapeOverlayHtml(dict.contactIntro || "")}</p>
     <div class="rw-contact-overlay-list">
@@ -152,18 +164,24 @@ function renderContactOverlay() {
   `;
 }
 
+let contactTrigger = null;
+
 function openContactOverlay() {
   if (!contactOverlayEl) return;
   hoverCard.hidden = true;
   resetWalkJoystick();
   engine?.releaseWalkPointerLock?.();
   renderContactOverlay();
+  contactTrigger = document.activeElement;
   contactOverlayEl.hidden = false;
+  contactOverlayCloseBtn?.focus({ preventScroll: true });
 }
 
 function closeContactOverlay() {
   if (!contactOverlayEl || contactOverlayEl.hidden) return;
   contactOverlayEl.hidden = true;
+  contactTrigger?.focus?.({ preventScroll: true });
+  contactTrigger = null;
 }
 
 contactOverlayCloseBtn?.addEventListener("click", () => closeContactOverlay());
@@ -370,6 +388,7 @@ function syncWalkJoystickVisibility() {
 function syncCameraModeUI(mode) {
   currentCamMode = mode;
   const isHorse = Boolean(engine?.isHorseRiding?.());
+  if (driveHud) driveHud.hidden = !isHorse || isOgCapture;
   const isPan = mode === "pan" && !isHorse;
   const isOrbit = mode === "orbit" && !isHorse;
   const isWalk = mode === "walk" && !isHorse;
@@ -450,12 +469,12 @@ function showWebglFallback() {
     const projects = getAllPortfolioProjects();
     grid.innerHTML = projects
       .map((p) => {
-        const href = safePublicUrl(p.website);
+        
         return `
           <article class="rw-fallback-card">
-            <h3>${p.title}</h3>
-            <p>${p.summary?.mn || ""}</p>
-            <div class="rw-fallback-meta">${p.tech}${href ? ` · <a href="${href}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}</div>
+            <h3>${escapeOverlayHtml(p.title)}</h3>
+            <p>${escapeOverlayHtml(p.summary?.mn || "")}</p>
+            <div class="rw-fallback-meta">Ашигласан технологи · ${escapeOverlayHtml(p.tech || "—")}</div>
           </article>
         `;
       })
@@ -540,6 +559,10 @@ try {
           worldHudV3.updateCameraTelemetry(fullState || camState);
         }
       },
+      onDrivingTelemetry({ speed, gear }) {
+        if (driveSpeedLabel) driveSpeedLabel.textContent = String(speed);
+        if (driveGearLabel) driveGearLabel.textContent = gear;
+      },
       onInteractionPromptChange(promptInfo) {
         activeInteractionPrompt = promptInfo || null;
         if (!interactPromptBtn) return;
@@ -582,11 +605,12 @@ try {
       onFirstFrameRendered() {
         hideLoadingIndicator();
       },
-      onOpenOwnerPanel() {
+      onOpenOwnerPanel(mode) {
         hoverCard.hidden = true;
         resetWalkJoystick();
         engine?.releaseWalkPointerLock?.();
-        worldHudV3?.openOwnerPanel?.();
+        if (mode === "auth") worldHudV3?.openOwnerAuth?.();
+        else worldHudV3?.openOwnerPanel?.();
       },
     },
     { ogMode: isOgCapture },
@@ -824,6 +848,19 @@ camWalkBtn?.addEventListener("click", () => {
   camWalkBtn.blur();
 });
 
+driveLights?.addEventListener("click", () => {
+  driveLights.setAttribute("aria-pressed", String(engine?.toggleDrivingLights?.() ?? false));
+  driveLights.blur();
+});
+driveCamera?.addEventListener("click", () => {
+  driveCamera.setAttribute("aria-pressed", String(engine?.toggleDrivingCamera?.() ?? false));
+  driveCamera.blur();
+});
+document.getElementById("drive-horn")?.addEventListener("click", (event) => {
+  engine?.soundDrivingHorn?.();
+  event.currentTarget.blur();
+});
+
 camHorseBtn?.addEventListener("click", () => {
   hoverCard.hidden = true;
   const nextRide = !engine?.isHorseRiding?.();
@@ -839,13 +876,13 @@ camHorseBtn?.addEventListener("click", () => {
     engine?.getSoundscape?.()?.ensureStarted?.();
     showToast(
       portfolioUI?.getLocale?.() === "mn"
-        ? "Хүлэгт мордлоо — WASD-ээр давхиж, E дарж Хүлгээс бууна уу!"
-        : "Mounted Хүлэг — use WASD to ride, Shift to gallop, and E to dismount!",
+        ? "Машинд суулаа. W/S урагш, хойш · A/D эргэх · E буух"
+        : "Driving. W/S forward and reverse · A/D steer · E exit",
       3800,
     );
   } else {
     showToast(
-      portfolioUI?.getLocale?.() === "mn" ? "Хүлгээс буулаа" : "Dismounted Хүлэг",
+      portfolioUI?.getLocale?.() === "mn" ? "Машинаас буулаа" : "Exited the car",
       2200,
     );
   }
@@ -993,9 +1030,8 @@ if (walkJoystick) {
 }
 
 function syncDockUI() {
-  if (isOgCapture) return;
+  if (isOgCapture || !engine) return;
 
-  addBtn.hidden = true;
   pickSpotPill.hidden = true;
   bottomBuilder.hidden = true;
   buildingPill.hidden = true;
@@ -1047,7 +1083,6 @@ function syncDockUI() {
       break;
     }
     default:
-      addBtn.hidden = false;
       engine.setSpotPickerState({ mode: "hidden" });
       break;
   }
@@ -1124,22 +1159,6 @@ function startTrackingJob(jobInfo) {
 // Dynamically resize the 3D staked plot on the island as the visitor describes tiny vs colossal subjects!
 promptInput.addEventListener("input", () => {
   engine.setPreviewPrompt(promptInput.value);
-});
-
-// 1. Click "+ Add" -> pick where on the island it will go
-addBtn.addEventListener("click", () => {
-  if (engine.isFirstPerson()) {
-    engine.setDragMode("pan");
-  }
-  if (myCreationId) {
-    uiState = "placed";
-    syncDockUI();
-    return;
-  }
-  hoverCard.hidden = true;
-  engine.setPreviewPrompt(promptInput.value);
-  uiState = "picking";
-  syncDockUI();
 });
 
 cancelPickBtn.addEventListener("click", () => {
@@ -1419,6 +1438,7 @@ promptInput.addEventListener("keydown", (e) => {
 });
 
 async function refreshLiveFeeds() {
+  if (!engine) return;
   try {
     const res = await fetch("/api/feeds");
     if (!res.ok) return;

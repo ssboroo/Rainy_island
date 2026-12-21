@@ -1,3 +1,6 @@
+import { UB_LOTS } from "./ub_streets";
+import { getCityProjectProfile } from "./city_project_profiles";
+
 export type Locale = "mn" | "en";
 
 export type ProjectKind = "web" | "ai" | "software" | "game";
@@ -59,7 +62,7 @@ export const RAINY_V2_ASSET_LABELS: Record<RainyV2AssetType, Record<Locale, stri
   imperial_academy: { mn: "Эрдмийн их хүрээлэн", en: "Massive Imperial Academy" },
   trading_palace: { mn: "Их худалдааны ордон", en: "Grand Mongolian Trading Palace" },
   stone_fortress: { mn: "Эзэнт гүрний их хэрэм", en: "Monumental Stone Fortress" },
-  imperial_gate_complex: { mn: "Хархорумын их хаалга", en: "Huge Imperial Gate Complex" },
+  imperial_gate_complex: { mn: "Хотын үүд", en: "Huge Imperial Gate Complex" },
   tall_watchtower: { mn: "Харуулын өндөр цамхаг", en: "Tall Watchtower" },
   communication_tower: { mn: "Их дуут холбооны цамхаг", en: "Grand Communication Tower" },
   creative_arts_palace: { mn: "Урлаг бүтээлийн их ордон", en: "Massive Creative Arts Palace" },
@@ -67,7 +70,7 @@ export const RAINY_V2_ASSET_LABELS: Record<RainyV2AssetType, Record<Locale, stri
   tech_headquarters: { mn: "Технологийн олон жигүүрт төв", en: "Large Multi-wing Technology Headquarters" },
   royal_library: { mn: "Хааны их номын сан", en: "Monumental Royal Library" },
   horse_relay_station: { mn: "Морин өртөөний буудал", en: "Horse Relay Station" },
-  craftsman_complex: { mn: "Дархчуудын урлангийн цогцолбор", en: "Traditional Craftsman Complex" },
+  craftsman_complex: { mn: "Бүтээлч төвын урлангийн цогцолбор", en: "Traditional Craftsman Complex" },
   ceremonial_hall: { mn: "Ёслолын их танхим", en: "Grand Ceremonial Hall" },
   courtyard_complex: { mn: "Хүрээлэн цогцолбор", en: "Large Imperial Courtyard Complex" },
   cultural_monument: { mn: "Монголын түүх соёлын дурсгал", en: "Unique Mongolian Cultural Monument" },
@@ -95,11 +98,11 @@ export const RAINY_DISTRICTS: readonly RainyDistrictDef[] = [
   {
     id: "kharkhorum",
     order: 1,
-    name: { mn: "BORO ISLAND", en: "BORO ISLAND" },
-    shortName: { mn: "BORO ISLAND", en: "BORO ISLAND" },
+    name: { mn: "Хотын төв", en: "City centre" },
+    shortName: { mn: "Хотын төв", en: "City centre" },
     description: {
-      mn: "BORO ISLAND төв дүүрэг ба Төв өргөө (XIII зууны Хархорумын хийцээс сэдэвлэсэн).",
-      en: "BORO ISLAND central district and Main Hall (architecturally inspired by 13th-century Kharkhorum).",
+      mn: "Сүхбаатарын талбайгаас сэдэвлэсэн төв дүүрэг, хотын захиргаа.",
+      en: "The central district and Main Hall take inspiration from Sükhbaatar Square.",
     },
     accentHex: "#b8362c",
     sectorAngle: 0,
@@ -107,8 +110,8 @@ export const RAINY_DISTRICTS: readonly RainyDistrictDef[] = [
   {
     id: "eternal_sky",
     order: 2,
-    name: { mn: "Мөнх тэнгэрийн ордон", en: "Eternal Sky Palace" },
-    shortName: { mn: "Мөнх тэнгэр · AI", en: "Eternal Sky · AI" },
+    name: { mn: "Технологийн дүүрэг", en: "Technology District" },
+    shortName: { mn: "Технологи · AI", en: "Technology · AI" },
     description: {
       mn: "AI болон оюун ухааны технологийн төв.",
       en: "Center of artificial intelligence, voice and creative studios.",
@@ -119,11 +122,11 @@ export const RAINY_DISTRICTS: readonly RainyDistrictDef[] = [
   {
     id: "silk_road",
     order: 3,
-    name: { mn: "Их Торгоны зам", en: "Great Silk Road" },
-    shortName: { mn: "Торгоны зам", en: "Silk Road" },
+    name: { mn: "Худалдааны дүүрэг", en: "Commercial District" },
+    shortName: { mn: "Худалдаа", en: "Commerce" },
     description: {
       mn: "Худалдаа, SaaS, программ хангамжийн бүс.",
-      en: "Imperial marketplace, commerce, CRM and SaaS caravan quarter.",
+      en: "Commerce, CRM, and SaaS products.",
     },
     accentHex: "#c98520",
     sectorAngle: (Math.PI * 2) / 3,
@@ -131,11 +134,11 @@ export const RAINY_DISTRICTS: readonly RainyDistrictDef[] = [
   {
     id: "ortoo_network",
     order: 4,
-    name: { mn: "Өртөөний их сүлжээ", en: "Great Örtöö Network" },
-    shortName: { mn: "Өртөөний сүлжээ", en: "Örtöö Network" },
+    name: { mn: "Үйлчилгээний дүүрэг", en: "Services District" },
+    shortName: { mn: "Үйлчилгээ", en: "Services" },
     description: {
       mn: "API, сервер, автоматжуулалтын бүс.",
-      en: "Imperial relay stations, APIs, security and automation towers.",
+      en: "IT services, APIs, security, and automation.",
     },
     accentHex: "#31589c",
     sectorAngle: Math.PI,
@@ -143,11 +146,11 @@ export const RAINY_DISTRICTS: readonly RainyDistrictDef[] = [
   {
     id: "artisans_guild",
     order: 5,
-    name: { mn: "Дархчуудын хүрээлэн", en: "Artisans Guild" },
-    shortName: { mn: "Дархчууд", en: "Artisans" },
+    name: { mn: "Соёл, бүтээлийн дүүрэг", en: "Creative District" },
+    shortName: { mn: "Бүтээлч төв", en: "Creative" },
     description: {
       mn: "Программ хөгжүүлэлт, бүтээлч технологийн бүс.",
-      en: "Software engineering, blacksmith workshops and technology academies.",
+      en: "Software, media, and creative technology.",
     },
     accentHex: "#7c4ea3",
     sectorAngle: (Math.PI * 4) / 3,
@@ -155,11 +158,11 @@ export const RAINY_DISTRICTS: readonly RainyDistrictDef[] = [
   {
     id: "swift_steeds",
     order: 6,
-    name: { mn: "Хүлэг морьдын тал", en: "Steppe of Swift Steeds" },
-    shortName: { mn: "Хүлэг морьдын тал", en: "Swift Steeds" },
+    name: { mn: "Спорт, амралтын дүүрэг", en: "Sports and Leisure District" },
+    shortName: { mn: "Спорт, амралтын дүүрэг", en: "Sports and Leisure" },
     description: {
-      mn: "Амьд байгаль, нүүдэлчин соёл, аяллын бүс.",
-      en: "Living steppe nature, horse herds, nomadic culture and 3D worlds.",
+      mn: "Тоглоом, спорт, чөлөөт цагийн бүтээлүүд.",
+      en: "Games, sports, and interactive experiences.",
     },
     accentHex: "#267d57",
     sectorAngle: (Math.PI * 5) / 3,
@@ -173,12 +176,12 @@ export const RAINY_ARCH_LABELS: Record<RainyArchStyle, Record<Locale, string>> =
   intelligence_palace: { mn: "Мөнх тэнгэрийн оюун ордон", en: "Great Intelligence Palace" },
   observatory_dome: { mn: "Тэнгэрийн одон ордон", en: "Celestial Observatory Dome" },
   tech_academy: { mn: "Их технологийн академи", en: "Great Technology Academy" },
-  trading_complex: { mn: "Торгоны замын худалдааны төв", en: "Silk Road Merchant HQ" },
+  trading_complex: { mn: "Худалдааын худалдааны төв", en: "Commerce Merchant HQ" },
   imperial_market: { mn: "Эзэнт гүрний их зах", en: "Imperial Trading Complex" },
   merchant_hq: { mn: "Захиргаа ба харилцааны танхим", en: "Admin & Comms Hall" },
-  admin_complex: { mn: "Хархорумын цайз ба өртөө", en: "Imperial Fortress & Relay" },
+  admin_complex: { mn: "Захиргааны байр", en: "Imperial Fortress & Relay" },
   caravan_hall: { mn: "Өртөөний хангамжийн ордон", en: "Imperial Dispatch Hall" },
-  artisan_workshop: { mn: "Дархчуудын урлан", en: "Master Blacksmith Guildhall" },
+  artisan_workshop: { mn: "Бүтээлч төвын урлан", en: "Master Blacksmith Guildhall" },
   ortoo_stable: { mn: "Хүлэг морьдын өртөө", en: "Örtöö Horse Relay Station" },
   royal_ger: { mn: "Язгууртны өргөө гэр", en: "Royal Nomadic Ger Compound" },
 };
@@ -247,14 +250,16 @@ export interface RainyHeritageNote {
 }
 
 export const RAINY_PROFILE = {
-  name: "BORO ISLAND",
-  subtitleMn: "BORO ISLAND · ТӨВ ӨРГӨӨ",
-  subtitleEn: "BORO ISLAND · CENTRAL PAVILION",
+  name: "Boro Portfolio",
+  subtitleMn: "УЛААНБААТАР · ТӨВ ТАЛБАЙ",
+  subtitleEn: "ULAANBAATAR · CENTRAL SQUARE",
   mottoMn: "Миний бүтээлүүд. Миний ертөнц.",
   mottoEn: "My creations. My world.",
   telegram: "https://t.me/boroobro",
   telegramHandle: "@boroobro",
   email: "business@rainy.studio",
+  phone: "90220101",
+  phoneHref: "+97690220101",
 } as const;
 
 export const RAINY_LANDMARK_IDS = {
@@ -414,9 +419,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
     summaryEn: "An interactive gateway uniting the Mongolian AI Video and Voice studios.",
     featuresMn: ["Video / Voice шилжилт", "Утасны хувилбар", "Студи руу шууд орох"],
     featuresEn: ["Video / Voice transitions", "Responsive experience", "Direct studio access"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://rainy.studio/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#adbdf4",
     accentHex: "#4965cc",
     emblem: "studio",
@@ -435,9 +440,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A Mongolian-first studio for text-to-speech, voice cloning, podcasts, dubbing and creative audio.",
     featuresMn: ["TTS, voice clone", "Подкаст, дубляж", "MP3 / WAV, бүтээлийн түүх"],
     featuresEn: ["TTS & voice cloning", "Podcasts & dubbing", "MP3 / WAV & project history"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://voice.rainy.studio/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#b2cad3",
     accentHex: "#2e7fa3",
     emblem: "microphone",
@@ -455,9 +460,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
     summaryEn: "A Mongolian creative studio for AI image, video and motion storyboard workflows.",
     featuresMn: ["AI зураг, видео", "Олон загварын сонголт", "Storyboard, бүтээлийн түүх"],
     featuresEn: ["AI images & video", "Multiple model workflows", "Storyboards & history"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://video.rainy.studio/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#d4b494",
     accentHex: "#c95b3c",
     emblem: "cinema",
@@ -774,9 +779,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
     summaryEn: "A Mongolian digital storefront for discovering and ordering social media and AI tools.",
     featuresMn: ["Хэрэгслийн каталог", "Захиалга, төлбөр", "Хэрэглэгчийн бүртгэл, чат"],
     featuresEn: ["Tools catalog", "Orders & payments", "Accounts & support chat"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://socialtool.store/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#79ab94",
     accentHex: "#2d7d62",
     emblem: "shop",
@@ -795,9 +800,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A Mongolian workspace for multichannel campaign planning, MNT budget quotes and reporting.",
     featuresMn: ["Олон сувгийн төлөвлөгөө", "MNT төсөв тооцох", "Provider API архитектур"],
     featuresEn: ["Multichannel planning", "MNT budget quotes", "Provider API architecture"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://auto-boost-mongolia.vercel.app/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#c3a989",
     accentHex: "#c47129",
     emblem: "signal",
@@ -1018,9 +1023,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A Mongolian heritage web registry for verifying horse-raffle tickets by 8-digit phone number.",
     featuresMn: ["8 оронтой дугаараар хайх", "Гүйлгээ ба эрх баталгаажуулалт", "Үндэсний хэв маяг"],
     featuresEn: ["Instant 8-digit lookup", "Verified ticket receipts", "Mongolian visual theme"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://suhsug.vercel.app/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#d6b983",
     accentHex: "#b36f24",
     emblem: "horse",
@@ -1039,9 +1044,9 @@ const RAW_PROJECTS: RawProjectDef[] = [
       "A dedicated Mongolian web streaming catalog crafted for vertical short-form drama series.",
     featuresMn: ["Кино цувралын каталог", "Гар утас ба дэлгэцэнд нийцтэй", "Хурдан анги шилжилт"],
     featuresEn: ["Curated drama catalog", "Responsive viewing UI", "Fast episode switching"],
-    statusMn: "Сайт нээлттэй",
-    statusEn: "Website available",
-    website: "https://reelshort-gray.vercel.app/",
+    statusMn: "Веб төсөл",
+    statusEn: "Web project",
+
     colorHex: "#d19aa3",
     accentHex: "#b53f55",
     emblem: "cinema",
@@ -1090,7 +1095,7 @@ const RAW_PROJECTS: RawProjectDef[] = [
     id: "itsupport",
     repoName: "itsupport",
     title: "IT Тусламж by RAINY",
-    stationMn: "Техникийн тусламж",
+    stationMn: "IT үйлчилгээний төв",
     stationEn: "IT Care Station",
     kind: "web",
     tech: "TypeScript / Service",
@@ -1507,7 +1512,7 @@ const PROJECT_IMPERIAL_META: Record<
   openwatch: { district: "kharkhorum", archStyle: "merchant_hq", v2AssetType: "tech_headquarters", sizeTier: "medium" },
   reelshort: { district: "kharkhorum", archStyle: "creative_palace", v2AssetType: "creative_arts_palace", sizeTier: "medium" },
 
-  // 2. Мөнх тэнгэрийн ордон — Knowledge Palace, 31m Sky Observatory Tower, 29m Comms Tower, Creative Arts Palace (12)
+  // 2. Технологийн дүүрэг — Knowledge Palace, 31m Sky Observatory Tower, 29m Comms Tower, Creative Arts Palace (12)
   llm: { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "knowledge_palace", sizeTier: "landmark" },
   voice: { district: "eternal_sky", archStyle: "sound_tower", v2AssetType: "communication_tower", sizeTier: "landmark" },
   video: { district: "eternal_sky", archStyle: "creative_palace", v2AssetType: "creative_arts_palace", sizeTier: "landmark" },
@@ -1521,7 +1526,7 @@ const PROJECT_IMPERIAL_META: Record<
   pharmacy: { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "royal_library", sizeTier: "medium" },
   "boro-ocr": { district: "eternal_sky", archStyle: "intelligence_palace", v2AssetType: "royal_library", sizeTier: "medium" },
 
-  // 3. Их Торгоны зам — Grand Trading Palace, Tech HQ, Monumental Admin Complex, Ceremonial Halls (9)
+  // 3. Худалдааны дүүрэг — Grand Trading Palace, Tech HQ, Monumental Admin Complex, Ceremonial Halls (9)
   "rainy-market": { district: "silk_road", archStyle: "imperial_market", v2AssetType: "trading_palace", sizeTier: "landmark" },
   socialtool: { district: "silk_road", archStyle: "trading_complex", v2AssetType: "tech_headquarters", sizeTier: "monumental" },
   "agent-crm": { district: "silk_road", archStyle: "merchant_hq", v2AssetType: "imperial_admin_complex", sizeTier: "monumental" },
@@ -1532,7 +1537,7 @@ const PROJECT_IMPERIAL_META: Record<
   "mass-sms": { district: "silk_road", archStyle: "sound_tower", v2AssetType: "communication_tower", sizeTier: "medium" },
   connect: { district: "silk_road", archStyle: "observatory_dome", v2AssetType: "engineering_complex", sizeTier: "medium" },
 
-  // 4. Өртөөний их сүлжээ — Monumental Stone Fortress, Tall Watchtower, Courtyard Complexes (9)
+  // 4. Үйлчилгээний дүүрэг — Monumental Stone Fortress, Tall Watchtower, Courtyard Complexes (9)
   borosec: { district: "ortoo_network", archStyle: "admin_complex", v2AssetType: "stone_fortress", sizeTier: "monumental" },
   cipher1: { district: "ortoo_network", archStyle: "admin_complex", v2AssetType: "tall_watchtower", sizeTier: "monumental" },
   kuber: { district: "ortoo_network", archStyle: "admin_complex", v2AssetType: "stone_fortress", sizeTier: "large" },
@@ -1543,7 +1548,7 @@ const PROJECT_IMPERIAL_META: Record<
   downloader: { district: "ortoo_network", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "small" },
   "pc-health": { district: "ortoo_network", archStyle: "caravan_hall", v2AssetType: "courtyard_complex", sizeTier: "small" },
 
-  // 5. Дархчуудын хүрээлэн — Massive Imperial Academy (VYRON), Royal Library, Craftsman Complex (9)
+  // 5. Соёл, бүтээлийн дүүрэг — Massive Imperial Academy (VYRON), Royal Library, Craftsman Complex (9)
   vyron: { district: "artisans_guild", archStyle: "tech_academy", v2AssetType: "imperial_academy", sizeTier: "landmark" },
   cinema3d: { district: "artisans_guild", archStyle: "creative_palace", v2AssetType: "creative_arts_palace", sizeTier: "monumental" },
   teacher: { district: "artisans_guild", archStyle: "tech_academy", v2AssetType: "royal_library", sizeTier: "large" },
@@ -1554,7 +1559,7 @@ const PROJECT_IMPERIAL_META: Record<
   pdf: { district: "artisans_guild", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "small" },
   backhere: { district: "artisans_guild", archStyle: "artisan_workshop", v2AssetType: "craftsman_complex", sizeTier: "small" },
 
-  // 6. Хүлэг морьдын тал — Ceremonial Hall, Horse Relay Stations, Courtyard Homesteads (7)
+  // 6. Спорт, амралтын дүүрэг — Ceremonial Hall, Horse Relay Stations, Courtyard Homesteads (7)
   suhsug: { district: "swift_steeds", archStyle: "imperial_market", v2AssetType: "ceremonial_hall", sizeTier: "large" },
   morinuraldaan: { district: "swift_steeds", archStyle: "ortoo_stable", v2AssetType: "horse_relay_station", sizeTier: "small" },
   ubdelivery: { district: "swift_steeds", archStyle: "caravan_hall", v2AssetType: "courtyard_complex", sizeTier: "small" },
@@ -1613,7 +1618,7 @@ function buildOrderedEmpireProjects(): RainyProject[] {
   }
 
   return orderedRaw.map((item, index) => {
-    const pos = getRainyStationPosition(index);
+    const pos = { ...getRainyStationPosition(index), ...UB_LOTS[index === 2 ? 54 : index] };
     const meta = PROJECT_IMPERIAL_META[item.id] ?? {
       district: "kharkhorum" as RainyDistrictId,
       archStyle: "royal_ger" as RainyArchStyle,
@@ -1635,7 +1640,7 @@ function buildOrderedEmpireProjects(): RainyProject[] {
       summary: { mn: item.summaryMn, en: item.summaryEn },
       features: { mn: item.featuresMn, en: item.featuresEn },
       status: { mn: item.statusMn, en: item.statusEn },
-      website: safePublicUrl(item.website) ?? undefined,
+
       colorHex: item.colorHex,
       accentHex: item.accentHex,
       emblem: item.emblem,
@@ -1648,7 +1653,39 @@ function buildOrderedEmpireProjects(): RainyProject[] {
   });
 }
 
-export const RAINY_PROJECTS: RainyProject[] = buildOrderedEmpireProjects();
+const existingProjects = buildOrderedEmpireProjects();
+
+export const RAINY_PROJECTS: RainyProject[] = [
+  ...existingProjects,
+  {
+    id: "rainy-movie",
+    repoName: "Rainy-movie",
+    creationId: "rainy-proj-rainy-movie",
+    title: "KINOMON · Rainy Movie",
+    stationName: { mn: "Кино төв", en: "Cinema" },
+    district: "artisans_guild",
+    archStyle: "creative_palace",
+    v2AssetType: "courtyard_complex",
+    sizeTier: "medium",
+    kind: "web",
+    tech: "Next.js / TypeScript / PostgreSQL / Prisma",
+    summary: {
+      mn: "Киноны мэдээллийг Монгол хэлээр үзэх, хайх, редакторын хяналтаар нийтлэх каталог.",
+      en: "A Mongolian-language movie catalog with search and editorial publishing.",
+    },
+    features: {
+      mn: ["TMDB постер, киноны мэдээлэл", "Монгол тайлбар ба хайлт", "Редакторын хяналттай нийтлэл"],
+      en: ["TMDB posters and metadata", "Mongolian descriptions and search", "Editorial publishing workflow"],
+    },
+    status: { mn: "Кино каталог", en: "Movie catalog" },
+    colorHex: "#e7b177",
+    accentHex: "#b35d2b",
+    emblem: "cinema",
+    index: existingProjects.length,
+    ring: 0,
+    ...UB_LOTS[2],
+  },
+];
 
 export function getDistrictById(id: RainyDistrictId): RainyDistrictDef {
   return RAINY_DISTRICTS.find((d) => d.id === id) ?? RAINY_DISTRICTS[0];
@@ -1664,6 +1701,7 @@ export function filterProjectsByDistrict(
     if (!q) return true;
     const distDef = getDistrictById(p.district);
     const archLabel = RAINY_ARCH_LABELS[p.archStyle];
+    const cityProfile = getCityProjectProfile(p.id);
     const haystack = [
       p.title,
       p.repoName,
@@ -1674,6 +1712,8 @@ export function filterProjectsByDistrict(
       p.summary.en,
       distDef.name.mn,
       distDef.name.en,
+      cityProfile?.building.mn ?? "",
+      cityProfile?.building.en ?? "",
       archLabel.mn,
       archLabel.en,
     ]
@@ -1709,7 +1749,7 @@ export function filterProjectsByKind(
 let DYNAMIC_ADMIN_PROJECTS: RainyProject[] = [];
 
 export function setDynamicPortfolioProjects(projects: RainyProject[]): void {
-  DYNAMIC_ADMIN_PROJECTS = Array.isArray(projects) ? [...projects] : [];
+  DYNAMIC_ADMIN_PROJECTS = Array.isArray(projects) ? projects.map(p => ({ ...p, website: undefined })) : [];
 }
 
 export function getAllPortfolioProjects(): RainyProject[] {
@@ -1735,110 +1775,26 @@ export function getProjectById(id: string): RainyProject | null {
   return getAllPortfolioProjects().find((p) => p.id === id) ?? null;
 }
 
-export const RAINY_HERITAGE_SOURCES: RainyHeritageSource[] = [
-  {
-    name: "Монгол гэрийн урлал, зан үйл · UNESCO",
-    url: "https://ich.unesco.org/en/RL/traditional-craftsmanship-of-the-mongol-ger-and-its-associated-customs-00872",
-  },
-  {
-    name: "Монгол уран бичлэг · UNESCO",
-    url: "https://ich.unesco.org/en/USL/mongolian-calligraphy-00873",
-  },
-  {
-    name: "Уламжлалт аж ахуй · National Museum of Mongolia",
-    url: "https://www.nationalmuseum.mn/?hall=6&lang=en&p=exhibitions&tab=permanent",
-  },
-  {
-    name: "Монгол гэр, нүүдлийн ордон · Metropolitan Museum",
-    url: "https://www.metmuseum.org/essays/the-mongolian-tent-in-the-ilkhanid-period",
-  },
-  {
-    name: "«Нууц товчоо»-ны хадгалагдсан эх · Cambridge",
-    url: "https://www.cambridge.org/core/journals/bulletin-of-the-school-of-oriental-and-african-studies/article/abs/secret-history-of-the-mongols-some-fresh-revelations/0EF9D9817213E16E60A227DF9C2E1B31",
-  },
-  {
-    name: "Орхоны хөндийн соёлын дурсгал · UNESCO",
-    url: "https://whc.unesco.org/en/list/1081/",
-  },
-];
+export const RAINY_HERITAGE_SOURCES: RainyHeritageSource[] = [];
 
 export const RAINY_HERITAGE_NOTES: RainyHeritageNote[] = [
-  {
-    title: {
-      mn: "BORO ISLAND · Төв өргөө ба XIII зууны Хархорум",
-      en: "BORO ISLAND · Central Hall & 13th-Century Kharkhorum",
-    },
-    text: {
-      mn: "XIII зууны Хархорумын чулуун суурь, модон багана, өргөн ёслолын талбай болон хааны цагаан эсгий өргөөнөөс сэдэвлэн BORO ISLAND · Төв өргөөг бүтээв.",
-      en: "BORO ISLAND · Central Hall draws its broad stone terraces, timber entrance porch, and white-felt royal ger compound from 13th-century Kharkhorum.",
-    },
-    sourceIndex: 5,
-  },
-  {
-    title: {
-      mn: "XIII зууны Монгол гэр ба мод, чулуун хийц",
-      en: "13th-Century Mongolian Ger & Timber Craft",
-    },
-    text: {
-      mn: "Намхан дугуй эсгий бие, налуу унь, тооно, нам хаалга, бүслүүр, дотор талын хана-баганатай уламжлалт гэр ба саарал бор чулуу, дулаан хүрэн модон урланууд 54 бүтээлийг төлөөлнө.",
-      en: "Low circular white-felt gers with sloped uni poles, toono crowns, rope bands, interior khana lattice, and stone-and-timber workshops house all 54 creations.",
-    },
-    sourceIndex: 0,
-  },
-  {
-    title: {
-      mn: "Морин өртөө ба Хүлэг унах соёл",
-      en: "Horse Relay Stations & Steppe Steeds (Khuleg)",
-    },
-    text: {
-      mn: "Их Монголын морин өртөөний замын гэр, намхан жүчээ, морь уях шонгоос сэдэвлэн API, сервер ба автоматжуулалтын бүсийг байгуулж, хүлэг морин дээр аялах боломж бүрдүүлэв.",
-      en: "Echoing the Mongol Empire's Örtöö horse-relay posts, low timber stables and hitching posts pair modern API & server halls with live Khuleg horseback riding.",
-    },
-    sourceIndex: 2,
-  },
-  {
-    title: {
-      mn: "BORO ISLAND — 6 бүс ба орон зайн бүтэц",
-      en: "BORO ISLAND — 6 Districts & Spatial Layout",
-    },
-    text: {
-      mn: "Төв BORO ISLAND дүүргийг тойрон Мөнх тэнгэрийн ажиглалтын өргөө, Их Торгоны зам, Морин өртөөний сүлжээ, Дархчуудын хүрээлэн, Хүлэг морьдын тал зэрэг 6 бүс байрлана. (Тайлбар: ажиглалтын нээгддэг тооно ба хөдөлгөөнт оддын зураг нь XIII зууны хийцээс санаа авсан уран сэтгэмжийн шийдэл юм.)",
-      en: "Six districts—BORO ISLAND, Eternal Sky, Great Silk Road, Great Örtöö Network, Artisans Guild, and Steppe of Swift Steeds—radiate from the central plaza. (Note: the observatory's retractable toono and moving star chart are original 13th-century-inspired creative designs.)",
-    },
-    sourceIndex: 3,
-  },
-  {
-    title: {
-      mn: "Орхоны хөндий, Хангайн уулс ба Говийн зах",
-      en: "Orkhon Valley, Khangai Peaks & Gobi",
-    },
-    text: {
-      mn: "BORO ISLAND-ийг хүрээлэх ногоон тал, Орхоны хөндийн гол нуур, хойд зүгийн Хангайн хад уулс ба ой мод, өмнөд захын Говийн элсэн манхан нь Монгол орны байгалийн олон янз байдлыг илэрхийлнэ.",
-      en: "Open green steppe, Orkhon Valley lakes, northern Khangai granite ridges and larch groves, and southern Gobi dunes frame BORO ISLAND.",
-    },
-    sourceIndex: 5,
-  },
-  {
-    title: {
-      mn: "«Миний бүтээлүүд. Миний ертөнц.»",
-      en: "My Creations. My World.",
-    },
-    text: {
-      mn: "Монголын XIII зууны түүхэн уран барилга ба орчин үеийн программ хангамж, хиймэл оюуны бүтээлүүдийг нэгтгэсэн BORO ISLAND 3D ертөнц.",
-      en: "BORO ISLAND unites 13th-century Mongolian architectural heritage with modern software engineering, artificial intelligence, and interactive 3D craftsmanship.",
-    },
-    sourceIndex: 4,
-  },
+  { title: { mn: "Төв талбай", en: "Central square" }, text: { mn: "Хотын аяллаа Сүхбаатарын талбайгаас сэдэвлэсэн төв хэсгээс эхлээрэй.", en: "Start in the city centre inspired by Sükhbaatar Square." }, sourceIndex: 0 },
+  { title: { mn: "Энхтайваны өргөн чөлөө", en: "Peace Avenue" }, text: { mn: "Автобус, машин холхих гудамжаар явж, хотын төвийн барилгуудыг ажиглаарай.", en: "Follow the traffic and buses through downtown." }, sourceIndex: 0 },
+  { title: { mn: "Хотын хэмнэл", en: "City life" }, text: { mn: "Алхаж эсвэл машин жолоодож хотыг өөр өөр өнцгөөс хараарай.", en: "Explore on foot or drive through the city." }, sourceIndex: 0 },
+  { title: { mn: "Хотын зургаан бүс", en: "Six city zones" }, text: { mn: "Газрын зураг дээр бүтээлээ сонгоод тухайн барилга руу очоорой.", en: "Choose a project on the map to visit its building." }, sourceIndex: 0 },
+  { title: { mn: "Хотын өнгө", en: "City light" }, text: { mn: "Зургийн горимд өдрийн цаг, цаг агаарыг өөрчилж үзээрэй.", en: "Try different lighting and weather in photo mode." }, sourceIndex: 0 },
+  { title: { mn: "Бүтээлийн хот", en: "Portfolio city" }, text: { mn: "Барилга бүрээс төслийн танилцуулгыг нээж үзээрэй.", en: "Open a building to discover its project." }, sourceIndex: 0 },
 ];
 
 export const RAINY_I18N: Record<Locale, Record<string, string>> = {
   mn: {
-    brand: "BORO ISLAND",
-    brandSubtitle: "BORO ISLAND · ТӨВ ӨРГӨӨ",
+    brand: "Boro Portfolio",
+    brandSubtitle: "Boro Portfolio · ТӨВ ТАЛБАЙ",
     brandShort: "BORO",
     motto: "Миний бүтээлүүд. Миний ертөнц.",
     navWorld: "Ертөнц",
     navWorks: "Бүтээлүүд",
+    navSupport: "IT тусламж",
     navMap: "Газрын зураг",
     navTour: "Аялал",
     navCharacter: "Миний дүр",
@@ -1854,9 +1810,13 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     pan: "Чирэх",
     orbit: "Эргүүлэх",
     walk: "Алхах",
-    horseRide: "Хүлэг",
-    mountHorse: "Хүлэгт мордох",
-    dismountHorse: "Хүлгээс буух",
+    horseRide: "Машин",
+    driveUnit: "км/ц",
+    driveLights: "Гэрэл",
+    driveHorn: "Дуут дохио",
+    driveCamera: "Камер",
+    mountHorse: "Машин жолоодох",
+    dismountHorse: "Машинаас буух",
     openSecretDoor: "Нууц хаалга нээх",
     closeSecretDoor: "Нууц хаалга хаах",
     openOwnerPanel: "Удирдлагын самбар нээх",
@@ -1865,18 +1825,18 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     character: "Миний дүр",
     addCreation: "+ Нэмэх",
     pickSpot: "Байрлуулах газраа дарна уу",
-    catalogTitle: "BORO ISLAND — Бүтээлүүд",
-    catalogIntro: "6 бүсэд орших бүх бодит программ, AI өргөө, худалдааны хороолол, өртөө болон дархны урланууд.",
-    searchPlaceholder: "Бүтээл, бүс, өргөө эсвэл технологи хайх…",
+    catalogTitle: "Boro Portfolio — Бүтээлүүд",
+    catalogIntro: "6 бүсэд орших бүх бодит программ, AI барилга, худалдааны хороолол, өртөө болон дархны урланууд.",
+    searchPlaceholder: "Бүтээл, бүс, барилга эсвэл технологи хайх…",
     emptySearch: "Тохирох бүтээл олдсонгүй. Өөр түлхүүр үг оруулна уу.",
     all: "Бүгд",
     web: "Вэбсайт",
     ai: "AI & Өгөгдөл",
     software: "Программ",
     game: "Тоглоом & 3D",
-    visitStation: "Өргөөнд очих",
+    visitStation: "Барилга руу очих",
     enterBuilding: "Дотор нь орох",
-    openSite: "Сайт нээх",
+
     details: "Дэлгэрэнгүй",
     featuresLabel: "Үндсэн боломжууд",
     districtLabel: "Харьяалагдах бүс",
@@ -1884,36 +1844,36 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     prevStation: "Өмнөх",
     nextStation: "Дараах",
     close: "Хаах",
-    aboutTitle: "BORO ISLAND · Төв өргөө",
+    aboutTitle: "Boro Portfolio · Төв талбай",
     aboutText:
-      "Миний бүтээлүүд. Миний ертөнц. BORO ISLAND бол XIII зууны Монгол уран барилга, Хархорумын чулуу-модон хийц ба нүүдэлчин соёлыг орчин үеийн AI, SaaS, программ хангамжтай нэгтгэсэн амьд 3D ертөнц юм.",
+      "Улаанбаатараас сэдэвлэсэн воксел хотоор алхаарай. Төв талбай, шилэн цамхаг, орон сууцны гудамжаар явган зорчигч хөдөлнө.",
     aboutRemixNote:
-      "BORO ISLAND-ийн 6 бүсэд орших барилга бүр нь бодит программ, вэб платформ, AI систем эсвэл тоглоомыг XIII зууны өвөрмөц Монгол өргөө, морин өртөө, урлангаар төлөөлнө.",
-    districtsHeading: "BORO ISLAND-ийн 6 бүс",
+      "Хотын зургаан бүс дэх барилгууд дээр дарж программ, вэб платформ, хиймэл оюуны систем, тоглоомуудыг үзээрэй.",
+    districtsHeading: "Хотын зургаан бүс",
     statWorks: "Бүтээл",
     statDistricts: "Бүс",
-    statHorses: "Хүлэг морьд",
-    statRings: "Цагираг",
-    flyToHomeGer: "BORO ISLAND · Төв өргөө",
-    flyToHerds: "Хүлэг морьдын тал",
+    statHorses: "Тээврийн хэрэгсэл",
+    statRings: "Гудамж",
+    flyToHomeGer: "Хотын захиргаа",
+    flyToHerds: "Машины зогсоол",
     browseWorks: "Бүх бүтээлүүд үзэх",
-    heritageTitle: "XIII зууны Монгол өв соёл ба Хархорум",
+    heritageTitle: "Улаанбаатарын гудамжаар",
     heritageIntro:
-      "XIII зууны Хархорумын уран барилгаас сэдэвлэсэн BORO ISLAND · Төв өргөө, Мөнгөн мод, Есөн хөлт цагаан туг, чулуун яст мэлхий, морин өртөө ба хүлэг морьд.",
+      "Төв талбайгаас эхлэн хотын гудамжаар аялж, барилга бүрд байрлах бүтээлүүдийг нээгээрэй.",
     sourcesLabel: "Түүх, соёлын эх сурвалжууд",
-    mapTitle: "BORO ISLAND — Газрын зураг",
-    mapIntro: "Дурын бүтээлийн өргөө эсвэл дурсгал дээр дарж 3D камерыг тийш чиглүүлнэ үү.",
-    mapCentralGer: "BORO ISLAND · Төв өргөө",
-    mapGate: "Төв Их Хаалга · BORO ISLAND",
+    mapTitle: "Boro Portfolio — Газрын зураг",
+    mapIntro: "Дурын бүтээлийн барилга эсвэл дурсгал дээр дарж 3D камерыг тийш чиглүүлнэ үү.",
+    mapCentralGer: "Хотын захиргаа",
+    mapGate: "Төв талбай · Морьт хөшөө",
     mapSilverTree: "Мөнгөн мод · Усан оргилуур",
     mapTurtle: "Чулуун яст мэлхий",
     mapMailbox: "Өртөөний шуудан · Холбоо",
     mapOvoo: "Алтан Овоо · Өв соёл",
-    mapHerds: "Хүлэг морьдын тал",
-    mapRing1: "1-р цагираг · Төв өргөөнүүд (1–10)",
+    mapHerds: "Машины зогсоол",
+    mapRing1: "1-р цагираг · Төвийн барилгууд (1–10)",
     mapRing2: "2-р цагираг · Хотын бүсүүд (11–28)",
     mapRing3: "3-р цагираг · Өртөө ба урлангууд (29–54)",
-    contactTitle: "BORO ISLAND · Холбоо барих",
+    contactTitle: "Boro Portfolio · Холбоо барих",
     contactIntro:
       "Хамтын ажиллагаа, төслийн санал болон холбогдох баталгаатай сувгууд.",
     emailLabel: "Имэйл",
@@ -1924,27 +1884,28 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     sendEmail: "Имэйл бичих",
     clickToOpen: "Дарж нээх",
     catalogFootnote:
-      "BORO ISLAND-ийн бүх бодит бүтээлүүд өөрийн өвөрмөц 3D Монгол өргөөтэй; нийтийн сайттай төслүүдэд шууд холбоос нээлттэй.",
-    homeGerSubtitle: "BORO ISLAND · Төв өргөө · Ёслолын цогцолбор",
-    silverTreeSubtitle: "Хархорумын хийцтэй Мөнгөн мод усан оргилуур",
+      "Бүтээл бүрийн товч тайлбар, ашигласан технологийг эндээс үзээрэй.",
+    homeGerSubtitle: "УЛААНБААТАР · Төв талбай",
+    silverTreeSubtitle: "Талбайн усан оргилуур",
     mailboxSubtitle: "Өртөөний шуудан · Холбоо барих",
     ovooSubtitle: "Алтан Овоо · Монгол өв соёл",
-    hitchingSubtitle: "Морин өртөөний уяа · [E] Хүлэгт мордох",
+    hitchingSubtitle: "Морин өртөөний уяа · [E] Машин жолоодох",
     bannersSubtitle: "Есөн хөлт цагаан туг · Төв талбай",
     turtleSubtitle: "Чулуун яст мэлхий · Түүхэн хөшөө",
-    gateSubtitle: "BORO ISLAND · Модон их хаалга",
+    gateSubtitle: "УЛААНБААТАР · Модон их хаалга",
     kindWeb: "Вэбсайт",
     kindAi: "AI & Өгөгдөл",
     kindSoftware: "Программ",
     kindGame: "Тоглоом & 3D",
   },
   en: {
-    brand: "BORO ISLAND",
-    brandSubtitle: "BORO ISLAND · CENTRAL HALL",
+    brand: "Boro Portfolio",
+    brandSubtitle: "Boro Portfolio · CENTRAL SQUARE",
     brandShort: "BORO",
     motto: "My creations. My world.",
     navWorld: "World",
     navWorks: "Creations",
+    navSupport: "IT Support",
     navMap: "Map",
     navTour: "Tours",
     navCharacter: "Avatar",
@@ -1960,9 +1921,13 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     pan: "Pan",
     orbit: "Orbit",
     walk: "Walk",
-    horseRide: "Khuleg",
-    mountHorse: "Mount Khuleg",
-    dismountHorse: "Dismount Khuleg",
+    horseRide: "Drive",
+    driveUnit: "km/h",
+    driveLights: "Lights",
+    driveHorn: "Horn",
+    driveCamera: "Camera",
+    mountHorse: "Drive car",
+    dismountHorse: "Exit car",
     openSecretDoor: "Open Secret Door",
     closeSecretDoor: "Close Secret Door",
     openOwnerPanel: "Open Control Panel",
@@ -1971,8 +1936,8 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     character: "Avatar",
     addCreation: "+ Add",
     pickSpot: "Click where to add",
-    catalogTitle: "BORO ISLAND — Creations",
-    catalogIntro: "Every real software product, AI pavilion, merchant lane, horse relay station, and workshop across 6 districts.",
+    catalogTitle: "Boro Portfolio — Creations",
+    catalogIntro: "Software, websites, AI projects, and games across six city districts.",
     searchPlaceholder: "Search creations, districts, halls or tech…",
     emptySearch: "No matching creations found. Try a different keyword.",
     all: "All",
@@ -1982,7 +1947,7 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     game: "Games & 3D",
     visitStation: "Visit landmark",
     enterBuilding: "Enter interior",
-    openSite: "Open website",
+
     details: "Details",
     featuresLabel: "Key capabilities",
     districtLabel: "District",
@@ -1990,36 +1955,36 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     prevStation: "Previous",
     nextStation: "Next",
     close: "Close",
-    aboutTitle: "BORO ISLAND · Central Hall",
+    aboutTitle: "Boro Portfolio · Central Square",
     aboutText:
-      "My creations. My world. BORO ISLAND unites 13th-century Mongolian architecture inspired by Kharkhorum and nomadic steppe craftsmanship with modern AI, SaaS, software engineering, and interactive 3D worlds.",
+      "Explore a voxel city inspired by Ulaanbaatar, with a central square, glass towers, apartment blocks, and pedestrians.",
     aboutRemixNote:
-      "Every real product stands as its own 13th-century Mongolian landmark—from broad stone-terraced halls and celestial pavilions to Silk Road shops, horse relay posts, and blacksmith workshops.",
-    districtsHeading: "The 6 Districts of BORO ISLAND",
+      "Select a building in any of the six districts to explore its software, website, AI project, or game.",
+    districtsHeading: "The 6 Districts of ULAANBAATAR",
     statWorks: "Creations",
     statDistricts: "Districts",
-    statHorses: "Steppe steeds",
-    statRings: "Rings",
-    flyToHomeGer: "BORO ISLAND · Central Hall",
-    flyToHerds: "Steppe of Swift Steeds",
+    statHorses: "Vehicles",
+    statRings: "Streets",
+    flyToHomeGer: "City Hall",
+    flyToHerds: "Parking",
     browseWorks: "Explore all creations",
-    heritageTitle: "13th-Century Mongolian Heritage & Kharkhorum",
+    heritageTitle: "Streets of Ulaanbaatar",
     heritageIntro:
-      "BORO ISLAND · Central Hall, Silver Tree Fountain, Nine White Banners, Stone Turtle, Örtöö horse relay posts, and steppe herds draw directly from 13th-century Kharkhorum and nomadic craft.",
+      "Explore downtown streets and discover projects inside the buildings.",
     sourcesLabel: "Historical & Cultural Sources",
-    mapTitle: "BORO ISLAND — World Map",
-    mapIntro: "Select any creation hall, monument, or the steppe horse herds to glide the 3D camera there.",
-    mapCentralGer: "BORO ISLAND · Central Hall",
-    mapGate: "Central Timber Gate · BORO ISLAND",
+    mapTitle: "Boro Portfolio — World Map",
+    mapIntro: "Select a building, the central square, or the parking area to fly there.",
+    mapCentralGer: "City Hall",
+    mapGate: "Central Square · Equestrian Monument",
     mapSilverTree: "Silver Tree Fountain",
     mapTurtle: "Granite Stone Turtle",
     mapMailbox: "Örtöö Post · Contact",
     mapOvoo: "Sacred Ovoo · Heritage",
-    mapHerds: "Steppe of Swift Steeds",
-    mapRing1: "Ring 1 · Central Halls (1–10)",
+    mapHerds: "Parking",
+    mapRing1: "Ring 1 · Central Squares (1–10)",
     mapRing2: "Ring 2 · City Quarters (11–28)",
     mapRing3: "Ring 3 · Relays & Workshops (29–54)",
-    contactTitle: "BORO ISLAND · Contact",
+    contactTitle: "Boro Portfolio · Contact",
     contactIntro:
       "Reach out for partnerships, collaborations, or software projects via the verified channels below.",
     emailLabel: "Email",
@@ -2030,15 +1995,15 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     sendEmail: "Send email",
     clickToOpen: "Click to inspect",
     catalogFootnote:
-      "All creations on BORO ISLAND stand as distinct 3D Mongolian structures across 6 districts; live public websites link directly.",
-    homeGerSubtitle: "BORO ISLAND · Central Hall · Ceremonial Compound",
-    silverTreeSubtitle: "Kharkhorum-inspired Silver Tree Fountain",
+      "Browse project summaries and the technologies used.",
+    homeGerSubtitle: "ULAANBAATAR · Central Square · Ceremonial Compound",
+    silverTreeSubtitle: "Plaza fountain",
     mailboxSubtitle: "Örtöö Post · Click for Contact",
     ovooSubtitle: "Sacred Steppe Ovoo · Mongolian Heritage",
-    hitchingSubtitle: "Relay Hitching Post · [E] Mount Khuleg",
+    hitchingSubtitle: "Relay Hitching Post · [E] Drive car",
     bannersSubtitle: "Nine White Horse-Tail Banners · Central Plaza",
     turtleSubtitle: "Granite Stone Turtle · Historical Stele",
-    gateSubtitle: "BORO ISLAND · Monumental Timber Gate",
+    gateSubtitle: "ULAANBAATAR · Monumental Timber Gate",
     kindWeb: "Website",
     kindAi: "AI & Data",
     kindSoftware: "Software",

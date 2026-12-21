@@ -1,5 +1,6 @@
 import nodeCrypto from "node:crypto";
-import { WebSocket as NodeWebSocket, WebSocketServer } from "ws";
+import type { WebSocket as NodeWebSocket, WebSocketServer } from "ws";
+type PeerSocket = { readonly readyState: number; send(data: string): void; close(code?: number, reason?: string): void };
 
 interface UpgradeIncomingRequest {
   method?: string;
@@ -23,7 +24,7 @@ import type {
   MultiplayerSocketAttachment,
 } from "./types";
 
-const MP_MAX_WS_BYTES = 2048;
+export const MP_MAX_WS_BYTES = 2048;
 const MP_STALE_TIMEOUT_MS = 120_000;
 const MP_HTTP_SESSION_TTL_MS = 35_000;
 const MP_POSE_WINDOW_MS = 1_000;
@@ -211,7 +212,7 @@ function toPublicPlayerState(state: MultiplayerSocketAttachment): MultiplayerPla
 interface ClientSession {
   sessionId: string;
   transport: "ws" | "http";
-  ws: NodeWebSocket | null;
+  ws: PeerSocket | null;
   outbox: unknown[];
   state: MultiplayerSocketAttachment;
   windowStartMs: number;
@@ -228,24 +229,32 @@ interface ClientSession {
  *     Service-Worker-proxied preview iframes where `Upgrade: websocket` may be intercepted.
  */
 export class MultiplayerHub {
-  private wss: WebSocketServer;
   private sessions = new Map<string, ClientSession>();
-  private wsToSessionId = new Map<NodeWebSocket, string>();
-  private cleanupTimer: ReturnType<typeof setInterval>;
+  private lastHttpPrune = 0;
+  private cleanupTimer: ReturnType<typeof setInterval> | undefined;
 
-  constructor() {
-    this.wss = new WebSocketServer({ noServer: true, maxPayload: MP_MAX_WS_BYTES * 2 });
+  constructor(private readonly wss?: WebSocketServer) {
+    wss?.on("connection", (ws: NodeWebSocket) => {
+      const peer = this.acceptPeer(ws);
+      ws.on("message", (data) => peer.receive(String(data)));
+      ws.on("close", peer.close);
+      ws.on("error", peer.close);
+    });
+    if (wss) {
+      this.cleanupTimer = setInterval(() => this.pruneStaleHttpSessions(), 8_000);
+      this.cleanupTimer.unref?.();
+    }
+  }
 
-    this.wss.on("connection", (ws: NodeWebSocket) => {
-      const session = this.createSession("ws", ws);
-      this.wsToSessionId.set(ws, session.sessionId);
-
-      ws.on("message", (data: Buffer | ArrayBuffer | Buffer[], isBinary: boolean) => {
-        const raw = isBinary
-          ? Buffer.isBuffer(data)
-            ? data.toString("utf8")
-            : Buffer.from(data as ArrayBuffer).toString("utf8")
-          : String(data);
+  public acceptPeer(ws: PeerSocket) {
+    this.pruneStaleHttpSessions();
+    if (this.sessions.size >= 200) {
+      const oldest = this.sessions.keys().next().value;
+      if (oldest) this.destroySession(oldest, 1000, "Connection rotation");
+    }
+    const session = this.createSession("ws", ws);
+    return {
+      receive: (raw: string) => {
         if (raw === "ping") {
           this.deliverToSession(session, { type: "pong" });
           return;
@@ -261,21 +270,9 @@ export class MultiplayerHub {
           return;
         }
         this.handleClientEvent(session, parsed);
-      });
-
-      ws.on("close", () => {
-        this.destroySession(session.sessionId);
-      });
-
-      ws.on("error", () => {
-        this.destroySession(session.sessionId);
-      });
-    });
-
-    this.cleanupTimer = setInterval(() => {
-      this.pruneStaleHttpSessions();
-    }, 8_000);
-    this.cleanupTimer.unref?.();
+      },
+      close: () => this.destroySession(session.sessionId),
+    };
   }
 
   public handleUpgrade(
@@ -285,7 +282,7 @@ export class MultiplayerHub {
   ): boolean {
     const rawUrl = req.url || "/";
     const pathname = rawUrl.split("?")[0];
-    if (pathname !== "/ws") {
+    if (!this.wss || pathname !== "/ws") {
       return false;
     }
 
@@ -307,17 +304,12 @@ export class MultiplayerHub {
       return true;
     }
 
-    if (this.sessions.size >= 200) {
-      const oldest = this.sessions.keys().next().value;
-      if (oldest) this.destroySession(oldest, 1000, "Connection rotation");
-    }
-
     this.wss.handleUpgrade(
       req as Parameters<WebSocketServer["handleUpgrade"]>[0],
       socket as Parameters<WebSocketServer["handleUpgrade"]>[1],
       head as Parameters<WebSocketServer["handleUpgrade"]>[2],
       (ws: NodeWebSocket) => {
-        this.wss.emit("connection", ws, req);
+        this.wss?.emit("connection", ws, req);
       },
     );
     return true;
@@ -329,6 +321,10 @@ export class MultiplayerHub {
     messages: unknown[];
   } {
     const now = Date.now();
+    if (!this.wss && now - this.lastHttpPrune >= 8_000) {
+      this.lastHttpPrune = now;
+      this.pruneStaleHttpSessions();
+    }
     const requestedId =
       typeof body.sessionId === "string" && /^mps-[a-zA-Z0-9_-]{8,48}$/.test(body.sessionId)
         ? body.sessionId
@@ -373,10 +369,10 @@ export class MultiplayerHub {
     for (const sid of [...this.sessions.keys()]) {
       this.destroySession(sid);
     }
-    this.wss.close();
+    this.wss?.close();
   }
 
-  private createSession(transport: "ws" | "http", ws: NodeWebSocket | null): ClientSession {
+  private createSession(transport: "ws" | "http", ws: PeerSocket | null): ClientSession {
     const now = Date.now();
     const sessionId = `mps-${nodeCrypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const playerId = `p-${nodeCrypto.randomUUID().slice(0, 8)}`;
@@ -406,7 +402,7 @@ export class MultiplayerHub {
 
   private deliverToSession(session: ClientSession, payload: unknown): void {
     if (session.transport === "ws") {
-      if (session.ws && session.ws.readyState === NodeWebSocket.OPEN) {
+      if (session.ws && session.ws.readyState === 1) {
         try {
           session.ws.send(JSON.stringify(payload));
         } catch {
@@ -587,7 +583,6 @@ export class MultiplayerHub {
     this.sessions.delete(sessionId);
 
     if (session.ws) {
-      this.wsToSessionId.delete(session.ws);
       try {
         session.ws.close(code, reason);
       } catch {

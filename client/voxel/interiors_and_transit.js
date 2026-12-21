@@ -3,6 +3,7 @@
 // inside the same creation ID share the exact same physical room with zero exterior light/shadow cost.
 
 import * as THREE from "three";
+import { getProjectByCreationId } from "../../src/rainy_portfolio_data.ts";
 import {
   INTERACTIVE_HIT_LAYER,
 } from "./interactive_games.js";
@@ -942,7 +943,504 @@ function buildMongolianGerRoom(creation, { onOpenOwnerPanel } = {}) {
   };
 }
 
+export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
+  const group = new THREE.Group();
+  const boxObstacles = [];
+  const hotspots = [];
+  const meshes = [];
+  const movable = new Set();
+  const id = creation.id;
+  const project = getProjectByCreationId(id);
+  const civic = id === "rainy-home-ger";
+  const programs = {
+    cinema: ["Кино танхим", "Үүдний танхим", "theater", "reception"],
+    service: ["Засварын өрөө", "Үйлчлүүлэгчийн өрөө", "workbench", "lounge"],
+    civic: ["Ажлын өрөө", "Хурлын танхим", "library", "meeting"],
+    studio: ["Бичлэгийн өрөө", "Эвлүүлгийн өрөө", "studio", "workbench"],
+    retail: ["Үзүүлэнгийн танхим", "Захиалгын хэсэг", "gallery", "reception"],
+    clinic: ["Зөвлөгөөний өрөө", "Хүлээлгийн танхим", "clinic", "lounge"],
+    lab: ["Судалгааны өрөө", "Үзүүлэнгийн танхим", "lab", "gallery"],
+    arcade: ["Тоглоомын танхим", "Амралтын өрөө", "arcade", "lounge"],
+    classroom: ["Сургалтын танхим", "Уншлагын өрөө", "classroom", "library"],
+    residence: ["Зочны өрөө", "Гал тогоо", "lounge", "kitchen"],
+    office: ["Ажлын өрөө", "Уулзалтын өрөө", "workbench", "meeting"],
+  };
+  const key = project?.id || id.replace(/^rainy-proj-/, "");
+  const groups = {
+    cinema: "rainy-movie cinema3d reelshort",
+    studio: "voice video borodub rainyvid oneliveub studio",
+    lab: "llm kuber borosec cipher1 earth-signal carbon-esg chatbot boro-ocr apex-cluster teamsai",
+    arcade: "morinuraldaan ubdelivery suuder mongolz rainyking rainymine",
+    retail: "beauty socialtool rainy-market suhsug",
+    clinic: "pharmacy",
+    classroom: "teacher openwatch pdf rainyaioffice",
+    service: "itsupport ithelpdesk pc-health downloader rainyqr",
+    residence: "proptech backhere taro bindrune",
+    gallery: "rainy-island rainy-portfolio jisheesite toirog mobile",
+  };
+  programs.gallery = ["Үзэсгэлэн", "Загварын студи", "gallery", "studio"];
+  const program = civic ? "civic" : Object.keys(groups).find(k => groups[k].split(" ").includes(key)) ||
+    (project?.kind === "ai" ? "lab" : project?.kind === "game" ? "arcade" : "office");
+  const [leftLabel, rightLabel, leftRoom, rightRoom] = programs[program];
+  const variation = hashString(id);
+  // Wall, floor, timber, upholstery, second fabric, metal, practical lighting.
+  const swatches = {
+    cinema: "33202e 241e2a 663747 af2748 410f28 eab66c ffb45c",
+    studio: "302e43 493942 985f45 e06e46 262439 dca877 ffbd87",
+    lab: "20394a 182932 416278 20bcb4 102434 98c7cb 8df7fc",
+    arcade: "302454 181c38 513778 ed5096 282052 8ebcf9 a392ff",
+    retail: "f2dfd2 c49c84 925643 c35564 693c48 ca9752 ffd5ae",
+    clinic: "e5f2ec a6c7bd b18b66 27968a 215960 c0dad4 efffff",
+    classroom: "ead9b8 a17b58 704532 397760 203f39 c99451 ffe6a3",
+    service: "bfccd1 56646a 885635 f58335 253648 aab8bf d3faff",
+    residence: "eadccd b58364 754533 9b563b 4b634d d2ab71 ffd599",
+    office: "d5dee5 8d837e 795543 38648e 203249 d5ab72 ffe4bf",
+    civic: "e2d2ae 815138 683f31 963538 24394d e6b459 ffd080",
+    gallery: "f3ede3 ccbda9 92674b 2e65b5 232934 b69162 fff4dd",
+  };
+  const [wallColor, floorTint, timber, signature, ink, metal, glow] =
+    swatches[program].split(" ").map(hex => new THREE.Color("#" + hex));
+  const accent = signature.clone().lerp(new THREE.Color(project?.accentHex || "#c39b70"), .22);
+  accent.offsetHSL(((variation % 23) - 11) * .009, .04, 0);
+  timber.offsetHSL(0, 0, ((variation >>> 7) % 7 - 3) * .023);
+  wallColor.lerp(accent, .025 + ((variation >>> 12) % 8) * .01);
+  const materials = {
+    floor: new THREE.MeshStandardMaterial({ color: floorTint }),
+    wall: new THREE.MeshStandardMaterial({ color: wallColor }),
+    trim: new THREE.MeshStandardMaterial({ color: ink.clone().lerp(timber,.32) }),
+    door: new THREE.MeshStandardMaterial({ color: accent }),
+    accent: new THREE.MeshStandardMaterial({ color: accent }),
+    display: new THREE.MeshStandardMaterial({ color: "#7ec9db", emissive: "#397986", emissiveIntensity: 0.6 }),
+    wood: new THREE.MeshStandardMaterial({ color: timber }),
+    linen: new THREE.MeshStandardMaterial({ color: "#f0e5ce" }),
+    leaves: new THREE.MeshStandardMaterial({ color: "#467952" }),
+    glass: new THREE.MeshStandardMaterial({ color: "#759ba8" }),
+    brass: new THREE.MeshStandardMaterial({ color: metal, metalness: 0.28, roughness: 0.55 }),
+    terracotta: new THREE.MeshStandardMaterial({ color: "#b86148" }),
+    navy: new THREE.MeshStandardMaterial({ color: ink }),
+    cream: new THREE.MeshStandardMaterial({ color: "#faf0d8" }),
+    lamp: new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 0.38 }),
+  };
+  const block = (x, y, z, w, h, d, material, solid = false) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[material]);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    meshes.push(mesh);
+    const bounds = { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 };
+    if (solid) boxObstacles.push(bounds);
+    return { mesh, bounds };
+  };
+  block(0, -0.12, 0, 10.6, 0.24, 10.6, "floor");
+  block(0, 3.17, 0, 10.6, 0.25, 10.6, "wall");
+  for (const x of [-5.2, 5.2]) block(x, 1.54, 0, 0.2, 3.1, 10.6, "wall");
+  block(0, 1.54, 5.2, 10.6, 3.1, 0.2, "wall");
+  if (civic) {
+    for (const x of [-3.2, 3.2]) block(x, 1.54, -5.2, 4.1, 3.1, 0.2, "wall", true);
+    block(0, 2.7, -5.2, 2.3, 0.78, 0.2, "trim");
+  } else block(0, 1.54, -5.2, 10.6, 3.1, 0.2, "wall");
+  block(0, 1.14, 5.07, 1.4, 2.28, 0.13, "trim");
+
+  const bookColors = ["terracotta", "navy", "linen", "leaves", "brass"];
+  function shelf(x, z, w = 1.55, height = 1.65) {
+    block(x, 0.08, z, w, 0.16, 0.42, "wood", true);
+    block(x, height / 2, z - 0.17, w, height, 0.13, "wood");
+    for (const dx of [-w / 2, w / 2]) block(x + dx, height / 2, z, 0.09, height, 0.42, "wood");
+    for (const y of [0.28, 0.70, 1.12, height]) {
+      block(x, y, z, w, 0.08, 0.42, "wood");
+      if (y === height) continue;
+      for (let j = 0; j < 6; j += 1) {
+        const h = 0.19 + ((variation + j * 7) % 13) * 0.012;
+        block(x + (j - 2.5) * w * 0.13, y + 0.05 + h / 2, z + 0.04, w * 0.10, h, 0.22, bookColors[(j + Math.round(y * 10)) % 5]);
+      }
+    }
+  }
+  function plant(x, z) {
+    block(x, 0.20, z, 0.48, 0.40, 0.48, "terracotta", true);
+    block(x, 0.43, z, 0.52, 0.09, 0.52, "wood");
+    block(x, 0.69, z, 0.11, 0.51, 0.11, "wood");
+    for (const [dx, dy, dz] of [[0, 1.03, 0], [-0.17, 0.89, 0.04], [0.18, 0.81, -0.09]]) {
+      block(x + dx, dy, z + dz, 0.34, 0.34, 0.32, "leaves");
+    }
+  }
+  function picture(x, y, z, tint) {
+    block(x, y, z, 1.11, 0.77, 0.09, "brass");
+    block(x, y, z + 0.055, 0.98, 0.66, 0.035, "cream");
+    block(x - 0.21, y - 0.075, z + 0.08, 0.38, 0.40, 0.025, tint);
+    block(x + 0.225, y + 0.08, z + 0.08, 0.32, 0.32, 0.025, "navy");
+  }
+  const furnish = (x, type) => {
+    const item = (dx, y, z, w, h, d, material, solid = false) =>
+      block(x + dx, y, z, w, h, d, material, solid);
+    const desk = (z = -3.85, width = 2.5) => {
+      item(0, 0.44, z, width, 0.88, 0.77, "wood", true);
+      item(-0.48, 0.21, z + 1.05, 0.57, 0.42, 0.51, "accent", true);
+    };
+    const screen = (xOffset, z, width = 0.86) => item(xOffset, 1.23, z, width, 0.47, 0.12, "display");
+    switch (type) {
+      case "theater":
+      case "classroom":
+        item(0, 1.96, -5.02, 3.5, 1.55, 0.1, "display");
+        for (const row of [-2.15, -3.15]) {
+          for (const dx of [-1.69, -0.98, 0.75, 1.45]) {
+            item(dx, 0.26, row, 0.48, 0.52, 0.54, "accent", true);
+            item(dx, 0.59, row + 0.22, 0.48, 0.57, 0.14, "accent");
+          }
+        }
+        break;
+      case "lounge":
+        item(0, 0.34, -4.56, 3, 0.68, 0.74, "accent", true);
+        item(0, 0.72, -4.89, 3, 0.72, 0.2, "accent");
+        item(0, 0.22, -2.85, 1.38, 0.44, 0.72, "wood", true);
+        for (const side of [-1, 1]) item(side * 1.25, 0.50, -4.41, .47, .39, .36, "linen");
+        item(-0.20, .48, -2.83, .47, .08, .32, "navy");
+        item(.40, .54, -2.83, .18, .18, .18, "cream");
+        item(0.42, 0.49, -2.72, 0.26, 0.10, 0.31, "linen");
+        break;
+      case "kitchen":
+      case "clinic":
+        item(0, 0.46, -4.65, 3.9, 0.92, 0.8, "linen", true);
+        item(-1.65, 1.63, -4.68, 0.78, 2.5, 0.73, "trim", true);
+        item(0.86, 0.95, -4.56, 0.68, 0.08, 0.41, "display");
+        item(1.74, 1.9, -4.98, 0.48, 0.7, 0.18, "accent");
+        break;
+      case "gallery":
+      case "library":
+        for (const side of [-1, 1]) {
+          item(side * 1.33, 1.0, -4.76, 1.23, 2, 0.51, "wood", true);
+          for (const y of [0.56, 1.13, 1.69]) {
+            item(side * 1.33, y, -4.46, 0.91, 0.34, 0.15, y > 1 ? "linen" : "accent");
+          }
+        }
+        item(0, 0.35, -2.8, 1.3, 0.7, 0.75, "trim", true);
+        break;
+      case "meeting":
+        item(0, 0.42, -3.26, 2.48, 0.84, 1.1, "wood", true);
+        for (const dx of [-0.81, 0.81]) {
+          item(dx, 0.33, -2.25, 0.52, 0.66, 0.52, "accent", true);
+          item(dx, 0.33, -4.31, 0.52, 0.66, 0.52, "accent", true);
+        }
+        break;
+      case "arcade":
+      case "lab":
+        for (const dx of [-1.36, 0, 1.36]) {
+          item(dx, 0.69, -4.63, 0.96, 1.38, 0.79, "trim", true);
+          item(dx, 1.39, -4.23, 0.62, 0.74, 0.14, "display");
+          item(dx, 0.67, -4.14, 0.79, 0.18, 0.30, "accent");
+        }
+        break;
+      case "studio":
+        desk(-4.34, 3.05);
+        screen(-0.62, -4.35);
+        screen(0.62, -4.35);
+        for (const dx of [-1.82, 1.82]) item(dx, 1.62, -4.98, 0.49, 1.34, 0.22, "trim");
+        break;
+      case "reception":
+        desk(-3.85, 3.45);
+        item(0, 0.72, -3.37, 2.5, 0.13, 0.18, "accent");
+        screen(0.68, -3.94);
+        break;
+      default:
+        desk();
+        screen(variation % 2 ? -0.58 : 0.54, -3.92);
+        item(1.76, 0.63, -4.66, 0.54, 1.26, 0.58, "trim", true);
+    }
+    const side = variation % 2 ? -1 : 1;
+    plant(x + side * 1.88, -1.65);
+    if (type !== "theater" && type !== "classroom" && type !== "arcade" && type !== "lab") {
+      picture(x + side * 1.25, 1.9, -4.98, "terracotta");
+      item(-side * 1.96, 0.75, -2.10, 0.07, 1.48, 0.07, "brass");
+      item(-side * 1.96, 1.46, -2.10, 0.38, 0.31, 0.38, "lamp");
+    }
+  };
+
+  // Each lobby has a project-specific exhibit between the doors.
+  if (project) {
+    hotspots.push({
+      id: "portfolio-exhibit", kind: "interior_prop", x: 0, y: 1.45, z: -0.5,
+      label: project.title + " · " + (project.tech || "Танилцуулга"),
+      onTrigger: () => window.__rainyPortfolioUI?.openView("project", { projectId: project.id }),
+    });
+  }
+  for (const [x, label, roomType] of [[-2.6, leftLabel, leftRoom], [2.6, rightLabel, rightRoom]]) {
+    const z = -0.8;
+    for (const offset of [-1.68, 1.68]) {
+      block(x + offset, 1.54, z, 1.84, 3.1, 0.2, "wall", true);
+    }
+    block(x, 2.67, z, 1.52, 0.84, 0.22, "trim");
+    const door = block(x, 1.11, z, 1.46, 2.22, 0.16, "door", true);
+    movable.add(door.mesh);
+    let open = false;
+    hotspots.push({
+      id: x < 0 ? "office-door" : "meeting-door",
+      kind: "interior_prop",
+      x, y: 1.15, z,
+      getLabel: () => open ? `${label} · Хаах` : `${label} · Орох`,
+      onTrigger() {
+        open = !open;
+        door.mesh.visible = !open;
+        door.bounds.inactive = open;
+      },
+    });
+    block(x, 0.025, -3.25, 3.5, 0.05, 3.1, "accent");
+    block(x, 2.45, -0.64, 0.86, 0.13, 0.07, "display");
+    block(x, 2.14, -5.06, 3.06, 1.24, 0.10, "glass");
+    furnish(x, roomType);
+  }
+  block(0, 1.54, civic ? -2.20 : -3.05, 0.18, 3.1, civic ? 2.8 : 4.35, "wall", true);
+  for (const x of [-4.48, 4.48]) {
+    plant(x, 4.46);
+    picture(x * 0.86, 1.77, 4.96, x < 0 ? "terracotta" : "leaves");
+  }
+  // Leave a clear central aisle and both door approaches.
+  const sideSign = variation & 1 ? 1 : -1;
+  const bay = 3.69 * sideSign;
+  const seat = -bay + ((variation >>> 8) % 17 - 8) * .012;
+  const z0 = 1.16 + (variation % 61) * .005;
+  const motif = (variation >>> 4) % 4;
+  const unit = (dx,y,dz,w,h,d,m,solid=false) => block(bay+dx,y,z0+dz,w,h,d,m,solid);
+  const colors = ["accent","brass","linen","navy","terracotta","leaves"];
+  const pick = i => colors[(i + variation) % colors.length];
+  // Inlaid runner, edge piping and geometric weave.
+  block(0,.012,2.4,3.24,.024,3.88,"navy");
+  for(const dir of [-1,1]) {
+    block(dir*1.50,.029,2.4,.046,.012,3.7,"brass");
+    block(0,.029,2.4+dir*1.83,3.04,.012,.045,"brass");
+    for(let i=-4;i<=4;i++){
+      const n=Math.abs(i);
+      block(dir*(.35+n*.18),.03,2.4+i*.23,.32,.012,.18,n%2?"accent":"brass");
+    }
+    block(dir*5.04,.12,2.12,.09,.24,5.88,"wood");
+    block(dir*5.01,2.84,2.12,.14,.09,5.88,"lamp");
+    for(let i=0;i<9;i++) block(dir*5.01,1.47,.18+i*.23,.1,2.65,.105,i===motif?"brass":"wood");
+    block(dir*4.98,1.6,3.5,.11,1.79,1.98,"navy");
+    for(let i=0;i<11;i++){
+      const h=.23+((variation >>> (i*2))&7)*.15;
+      block(dir*4.9,.91+h/2,2.71+i*.157,.08,h,.114,pick(i));
+    }
+  }
+  // Modular seating and side table.
+  const sofa = (x,z,w,cloth) => {
+    block(x,.24,z,w,.36,.84,"wood",true);
+    block(x,.68,z-.36,w,.82,.2,cloth);
+    for(const d of [-1,1]){
+      block(x+d*w*.24,.47,z+.05,w*.45,.2,.64,cloth);
+      block(x+d*(w/2-.07),.58,z,.15,.45,.81,cloth);
+      block(x+d*w*.25,.78,z-.15,.32,.36,.15,d>0?"linen":"accent");
+    }
+  };
+  if(program==="cinema" || program==="arcade"){
+    for(const d of [-1,1])sofa(seat+d*.58,1.14,1.04,"accent");
+  } else if(program==="classroom" || program==="civic") {
+    shelf(seat,1.05,2.05,2.12);
+    sofa(seat,3.14,1.7,"navy");
+  } else {
+    sofa(seat,1.12,1.85+motif*.11,motif%2?"navy":"accent");
+    block(seat,.24,2.78,1.12,.44,.56,"wood",true);
+    block(seat,.49,2.78,1.31,.09,.69,"cream");
+    for(let i=0;i<=motif;i++) block(seat-.22,.57+.066*i,2.8,.43,.064,.33,pick(i));
+    block(seat+.33,.65,2.8,.18,.23,.18,"brass");
+  }
+  for(const x of [seat,bay]){
+    const span=program==="studio"?5:3;
+    for(let i=0;i<span;i++){
+      const drop=.18+.095*((i+motif)%3);
+      const dx=(i-(span-1)/2)*.42;
+      block(x+dx,3.04-drop/2,2.16,.028,drop,.028,"trim");
+      block(x+dx,3.02-drop,2.16,.28,.14,.28,"brass");
+      block(x+dx,2.91-drop,2.16,.22,.1,.22,"lamp");
+    }
+  }
+  if(program==="arcade"){
+    for(const dx of [-.57,.57]){
+      unit(dx,.86,0,.96,1.72,.75,"navy",true);
+      unit(dx,1.32,.39,.77,.55,.05,"display");
+      unit(dx,1.78,0,1,.2,.85,"accent");
+      unit(dx,.92,.42,.95,.12,.42,"brass");
+      for(let j=0;j<4;j++)unit(dx-.26+.18*j,1,.54,.09,.08,.08,pick(j));
+    }
+  } else if(program==="retail" || program==="gallery" || program==="clinic"){
+    for(let i=-1;i<=1;i++){
+      const h=.58+((i+motif+1)%3)*.22;
+      unit(i*.77,h/2,0,.65,h,.67,i?"cream":"wood",true);
+      unit(i*.77,h+.04,0,.68,.08,.69,"brass");
+      const count=program==="gallery"?5:3;
+      for(let j=0;j<count;j++){
+        if(program==="gallery") unit(i*.77+Math.sin(j+i)*.13,h+.17+j*.18,0,.29,.18,.28,pick(i+j+1));
+        else {
+          const a=.2+.09*((i+j+4)%3);
+          unit(i*.77+(j-1)*.18,h+.08+a/2,0,.14,a,.15,pick(j));
+          unit(i*.77+(j-1)*.18,h+.12+a,0,.09,.075,.09,"brass");
+        }
+      }
+    }
+  } else if(program==="residence"){
+    unit(0,.87,0,2.1,1.74,.64,"wood",true);
+    unit(0,.73,.34,1.65,1.09,.08,"navy");
+    for(let j=-3;j<=3;j++)unit(j*.19,.49,.39,.16,.28+.11*((j+4)%3),.08,j%2?"lamp":"terracotta");
+    unit(0,1.78,0,2.25,.12,.72,"cream");
+  } else {
+    unit(0,.48,0,2.16,.95,.77,"wood",true);
+    unit(0,.98,0,2.29,.11,.92,"cream");
+    for(let i=-5;i<=5;i++)unit(i*.18,.47,.4,.091,.79,.056,i%3?"trim":"brass");
+    if(program==="studio"){
+      for(const dir of [-1,1]){
+        unit(dir*.87,1.45,-.12,.43,.82,.44,"navy");
+        for(const y of [1.29,1.65])unit(dir*.87,y,.11,.25,.24,.045,"brass");
+      }
+      for(let i=-4;i<=4;i++){
+        unit(i*.13,1.06,0,.08,.04,.64,"trim");
+        unit(i*.13,1.11,.17*Math.sin(i+motif),.1,.07,.12,pick(i+4));
+      }
+    } else if(program==="cinema"){
+      for(const dx of [-1,1])unit(dx,1.69,0,.09,1.34,.09,"brass");
+      unit(0,2.35,0,2.24,.34,.71,"accent");
+      for(let i=-5;i<=5;i++)unit(i*.19,2.35,.37,.085,.09,.04,"lamp");
+      for(let i=-2;i<=2;i++) {
+        unit(i*.32,1.2,0,.23,.34,.23,"accent");
+        unit(i*.32,1.39,0,.26,.09,.25,"cream");
+      }
+    } else if(program==="service"){
+      unit(0,1.7,-.33,2.14,1.31,.11,"navy");
+      for(let i=-4;i<=4;i++){
+        unit(i*.21,1.73,-.24,.06,.5+.09*(i%3),.08,"brass");
+        unit(i*.21,1.51,-.21,.11,.24,.11,i%2?"accent":"linen");
+      }
+    } else if(program==="lab"){
+      for(const dx of [-.72,0,.72]){
+        unit(dx,1.64,0,.61,1.21,.55,"trim");
+        for(let j=0;j<7;j++){
+          unit(dx,1.15+j*.16,.29,.54,.11,.04,"navy");
+          unit(dx+.17,1.15+j*.16,.32,.12,.05,.03,j%3?"display":"lamp");
+        }
+      }
+    } else {
+      unit(0,1.21,0,.16,.36,.13,"trim");
+      unit(0,1.54,0,1.35,.72,.13,"navy");
+      unit(0,1.54,.08,1.27,.65,.04,"display");
+      unit(0,1.06,.31,.77,.04,.19,"trim");
+    }
+  }
+  // Recessed display wall, with a different relief for each venue.
+  block(0,1.51,-.596,3.37,2.94,.06,"navy");
+  for (const d of [-1,1]) {
+    block(d*1.635,1.5,-.55,.04,2.8,.03,"brass");
+    for(let j=0;j<6;j++){
+      const x=d*(.69+j*.15);
+      const height=.55+((variation >>> (j*4))&15)*.075;
+      block(x,1.24,-.53,.086,height,.05,j===motif?"brass":"wood");
+    }
+  }
+  block(0,.53,-.51,2.98,.1,.26,"brass");
+  block(0,1.54,-.52,1.19,.98,.07,"trim");
+  for(let j=0;j<9;j++){
+    const h=.14+((variation >>> (j*3))&7)*.077;
+    block(-.44+j*.11,1.19+h/2,-.46,.085,h,.05,j%3?"display":"accent");
+  }
+  // A project title above the lobby display, readable from the entrance.
+  let plaque;
+  if(typeof document!=="undefined"){
+    const canvas=document.createElement("canvas");
+    canvas.width=1024;canvas.height=192;
+    const ctx=canvas.getContext("2d");
+    if(ctx){
+      ctx.fillStyle="#"+ink.getHexString();ctx.fillRect(0,0,1024,192);
+      ctx.textAlign="center";ctx.fillStyle="#fff7e6";ctx.font="bold 68px sans-serif";
+      ctx.fillText(project?.title || "Boro Portfolio",512,91,970);
+      ctx.fillStyle="#"+glow.getHexString();ctx.font="34px sans-serif";
+      ctx.fillText(project?.tech || "Улаанбаатар",512,155,960);
+      const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+      plaque=new THREE.Mesh(new THREE.PlaneGeometry(3.29,.617),new THREE.MeshBasicMaterial({map}));
+      plaque.position.set(0,2.49,-.49);group.add(plaque);
+    }
+  }
+  let secretOpen = false;
+  if (civic) {
+    block(0, -0.12, -6.92, 6.3, 0.24, 3.56, "floor");
+    block(0, 3.17, -6.92, 6.3, 0.25, 3.56, "wall");
+    for (const x of [-3.12, 3.12]) block(x, 1.54, -6.92, 0.22, 3.1, 3.56, "wall", true);
+    block(0, 1.54, -8.67, 6.3, 3.1, 0.2, "wall", true);
+    const door = block(0, 1.10, -5.18, 2.29, 2.2, 0.30, "wood", true);
+    movable.add(door.mesh);
+    const doorBooks = new THREE.Group();
+    group.add(doorBooks);
+    for (const y of [0.40, 0.85, 1.29, 1.74]) {
+      doorBooks.add(block(0, y, -4.98, 2.19, 0.075, 0.18, "wood").mesh);
+      for (let i = 0; i < 9; i++) {
+        const h = 0.23 + (i % 3) * 0.045;
+        doorBooks.add(block((i - 4) * 0.21, y + h / 2 + 0.04, -4.94, 0.16, h, 0.12, bookColors[(i + Math.round(y * 10)) % 5]).mesh);
+      }
+    }
+    hotspots.push(
+      { id: "bookshelf-auth", kind: "interior_prop", label: "Номын тавиур · Эзэмшигчээр нэвтрэх",
+        x: -0.75, y: 1.25, z: -4.88, visitorOnly: true, onTrigger: () => onOpenOwnerPanel?.("auth") },
+      { id: "bookshelf-door", kind: "secret_door", ownerOnly: true, x: 0, y: 1.15, z: -4.93,
+        getLabel: () => secretOpen ? "Нууц өрөө · Хаах" : "Нууц өрөө · Орох",
+        onTrigger() { secretOpen = !secretOpen; door.mesh.visible = !secretOpen; doorBooks.visible = !secretOpen; door.bounds.inactive = secretOpen; } },
+      { id: "owner-console", kind: "owner_panel", ownerOnly: true, requireSecretOpen: true, keeperRoomOnly: true,
+        label: "Хотын удирдлагын самбар", x: 0, y: 1.2, z: -7.38, onTrigger: onOpenOwnerPanel }
+    );
+    block(0, 0.41, -7.90, 2.4, 0.82, 0.66, "wood", true);
+    for (const x of [-0.61, 0, 0.61]) block(x, 1.12, -8.0, 0.5, 0.42, 0.10, "display");
+    block(0, 0.02, -6.82, 3.78, 0.035, 2.2, "navy");
+    block(0, 2.97, -6.85, 2.8, 0.10, 0.3, "lamp");
+    plant(-2.49, -8.02);
+    plant(2.49, -8.02);
+    const light = new THREE.PointLight("#ffe0ac", 12, 10, 1.45);
+    light.position.set(0, 2.72, -6.94);
+    group.add(light);
+  }
+  const lamp = new THREE.PointLight(glow, 8, 15, 1.4);
+  lamp.position.set(0, 2.85, 1.3);
+  group.add(lamp, new THREE.AmbientLight("#dcecff", .68));
+  for(const x of [-2.6,2.6]){
+    block(x,2.97,-2.9,1.84,.08,.4,"lamp");
+    for(const dir of [-1,1]){
+      block(x+dir*.79,1.12,-.67,.083,2.24,.09,"brass");
+      block(x+dir*1.62,1.53,-.68,.91,2.83,.1,"wood");
+      block(x+dir*1.62,2.68,-.61,.82,.06,.06,"lamp");
+    }
+  }
+  const staticByMaterial = new Map();
+  for (const mesh of meshes) {
+    if (mesh.parent !== group || movable.has(mesh)) continue;
+    const batch = staticByMaterial.get(mesh.material) ?? [];
+    batch.push(mesh);
+    staticByMaterial.set(mesh.material, batch);
+  }
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const transform = new THREE.Object3D();
+  for (const [material, blocks] of staticByMaterial) {
+    const batch = new THREE.InstancedMesh(box, material, blocks.length);
+    blocks.forEach((mesh, index) => {
+      const { width, height, depth } = mesh.geometry.parameters;
+      transform.position.copy(mesh.position);
+      transform.scale.set(width, height, depth);
+      transform.updateMatrix();
+      batch.setMatrixAt(index, transform.matrix);
+      group.remove(mesh);
+      mesh.geometry.dispose();
+    });
+    batch.computeBoundingSphere();
+    group.add(batch);
+  }
+  return {
+    roomId: creation.id, theme: "city_room", group, boxObstacles, circleObstacles: [], hotspots,
+    hasSecretRoom: civic,
+    get secretDoorOpen() { return secretOpen; },
+    sig: `${creation.id}:${creation.name || ""}:${Object.values(creation.blueprint?.palette || {}).join(",")}`,
+    step() {},
+    dispose() {
+      if(plaque){plaque.material.map.dispose();plaque.material.dispose();plaque.geometry.dispose();}
+      for(const child of group.children) if(child.isInstancedMesh) child.dispose();
+      box.dispose();
+      for (const mesh of meshes) if (mesh.parent) mesh.geometry.dispose();
+      for (const material of Object.values(materials)) material.dispose();
+    },
+  };
+}
+
 function buildProceduralRoom(creation, opts = {}) {
+  if (creation?.architecture === "urban") return buildCityRoom(creation, opts);
   // All BORO ISLAND / Mongolian landmarks use authentic ger interior structure (хана, унь, багана, тооно)
   if (typeof creation?.id === "string" && creation.id.startsWith("rainy-")) {
     return buildMongolianGerRoom(creation, opts);
@@ -1969,9 +2467,9 @@ export function createInteriorAndTransitSystem({
     const spawnLocal = {
       x: 0,
       y: 0,
-      z: 3.85,
+      z: creation.architecture === "urban" ? 4.28 : 3.85,
       yaw: 0,
-      pitch: -0.03,
+      pitch: creation.architecture === "urban" ? -0.09 : -0.03,
     };
     return {
       ok: true,
@@ -2090,7 +2588,7 @@ export function createInteriorAndTransitSystem({
       }
 
       for (const b of activeRoom.boxObstacles) {
-        if (b.secretRoomOnly && !secretPassable) continue;
+        if (b.inactive || (b.secretRoomOnly && !secretPassable)) continue;
         const cx = Math.max(b.minX, Math.min(b.maxX, x));
         const cz = Math.max(b.minZ, Math.min(b.maxZ, z));
         const dx = x - cx;
@@ -2540,7 +3038,7 @@ export function createInteriorAndTransitSystem({
           best = {
             kind: "exit_building",
             id: activeRoom.roomId,
-            label: "Exit",
+            label: "Гадагш гарах",
             keyHint: "E",
             execute: () => exitBuilding(),
           };
@@ -2551,13 +3049,15 @@ export function createInteriorAndTransitSystem({
       const ownerAllowed = checkIsOwner();
       for (const hs of activeRoom.hotspots) {
         if (hs.ownerOnly && !ownerAllowed) continue;
+        if (hs.visitorOnly && ownerAllowed) continue;
+        if (hs.keeperRoomOnly && lz > -5.55) continue;
         if (hs.requireSecretOpen && !activeRoom.secretDoorOpen) continue;
 
         const dx = hs.x - lx;
         const dy = (hs.y ?? 1.0) - eyeLocalY;
         const dz = hs.z - lz;
         const d2 = Math.hypot(dx, dz);
-        if (d2 > 2.95) continue;
+        if (d2 > (hs.id.endsWith("-door") && activeRoom.theme === "city_room" ? 1.8 : 2.95)) continue;
         const dot2 = d2 > 1e-4 ? (dx * fwdX + dz * fwdZ) / d2 : 1;
         const d3 = Math.hypot(dx, dy, dz) || 1;
         const dot3 = (dx * look3X + dy * look3Y + dz * look3Z) / d3;
