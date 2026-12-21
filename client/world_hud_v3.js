@@ -1,5 +1,5 @@
 import { UB_PARKING, UB_STREETS } from "../src/ub_streets.ts";
-// BORO ISLAND — Minimal HUD: Live Mini-Map, Photo Mode, Tour Hub, Clean Settings & Secret Owner Control Room Panel
+// Улаанбаатар — Minimal HUD: Live Mini-Map, Photo Mode, Tour Hub, Clean Settings & Secret Owner Control Room Panel
 import {
   RAINY_DISTRICTS,
   RAINY_LANDMARK_IDS,
@@ -44,7 +44,7 @@ export function createWorldHudV3({
 
   function resolveNearestDistrict(x, z) {
     const r = Math.hypot(x, z);
-    if (r < 34) return RAINY_DISTRICTS[0]; // BORO ISLAND central district (id: kharkhorum)
+    if (r < 34) return RAINY_DISTRICTS[0]; // Улаанбаатар central district (id: kharkhorum)
     const projects = getAllPortfolioProjects();
     let best = projects[0];
     let bestD = Infinity;
@@ -200,7 +200,7 @@ export function createWorldHudV3({
       width: w,
       height: h,
       watermark: Boolean(photoWatermarkCheck?.checked ?? true),
-      title: "BORO ISLAND",
+      title: "Улаанбаатар",
       subtitle: getLocale() === "mn" ? "МИНИЙ БҮТЭЭЛҮҮД · МИНИЙ ЕРТӨНЦ" : "MY CREATIONS · MY WORLD",
     });
     if (dataUrl) {
@@ -242,8 +242,8 @@ export function createWorldHudV3({
     tourBody.innerHTML = `
       <div class="rw-tour-featured">
         <button type="button" class="rw-tour-hero-btn" data-launch-tour="intro_60s">
-          <strong>${isMn ? "60 секундийн BORO ISLAND аялал" : "60-Second BORO ISLAND Tour"}</strong>
-          <span>${isMn ? "BORO ISLAND · Төв өргөө болон бүх 6 бүсээр аялах" : "Guided journey over BORO ISLAND · Central Hall & all 6 districts"}</span>
+          <strong>${isMn ? "Улаанбаатарын аялал" : "Ulaanbaatar Tour"}</strong>
+          <span>${isMn ? "Хотын төв болон бүх 6 бүсээр аялах" : "Guided journey over City centre & all 6 districts"}</span>
         </button>
         <button type="button" class="rw-tour-hero-btn" data-launch-tour="portfolio_3m">
           <strong>${isMn ? "3 минутын Бүтээлийн Үзэсгэлэн" : "3-Minute Creations Showcase"}</strong>
@@ -663,11 +663,11 @@ export function createWorldHudV3({
             ${
               needsClaim
                 ? isMn
-                  ? "Дор хаяж 8 тэмдэгттэй эзэмшигчийн нууц үг үүсгэснээр BORO ISLAND · Төв өргөөний номын тавиурын цаана нууц удирдлагын өрөө нээгдэнэ."
-                  : "Set an owner passcode (min 8 chars) once to unlock the secret control room behind the bookshelf inside BORO ISLAND · Central Hall."
+                  ? "Дор хаяж 8 тэмдэгттэй эзэмшигчийн нууц үг үүсгэснээр Хотын төвний номын тавиурын цаана нууц удирдлагын өрөө нээгдэнэ."
+                  : "Set an owner passcode (min 8 chars) once to unlock the secret control room behind the bookshelf inside City centre."
                 : isMn
                   ? "Төв өргөөний нууц хаалга болон удирдлагын самбарыг нээхийн тулд эзэмшигчийн нууц үгээ оруулна уу."
-                  : "Enter your owner passcode to unlock the secret bookshelf door and control room inside BORO ISLAND · Central Hall."
+                  : "Enter your owner passcode to unlock the secret bookshelf door and control room inside City centre."
             }
           </p>
           <form id="rw-owner-auth-form" class="rw-admin-form">
@@ -696,7 +696,7 @@ export function createWorldHudV3({
             if (confirmed) {
               ownerFeedback = isMn
                 ? "Эзэмшигчийн эрх баталгаажлаа. Төв өргөөний номын тавиурын нууц хаалга идэвхжлээ."
-                : "Owner verified. The secret bookshelf door inside BORO ISLAND · Central Hall is now unlocked.";
+                : "Owner verified. The secret bookshelf door inside City centre is now unlocked.";
               if (ownerAuthOnly) {
                 ownerModal.hidden = true;
                 onNotify?.(ownerFeedback);
@@ -757,7 +757,6 @@ export function createWorldHudV3({
             <input type="text" id="rw-adm-title" required minlength="2" maxlength="64" placeholder="${isMn ? "Бүтээлийн нэр *" : "Project Title *"}" />
             <input type="text" id="rw-adm-tech" maxlength="80" placeholder="${isMn ? "Технологи (ж: TypeScript, AI)" : "Tech Stack"}" />
             <textarea id="rw-adm-summary" required minlength="4" maxlength="320" rows="2" placeholder="${isMn ? "Товч танилцуулга *" : "Short Description *"}"></textarea>
-            <input type="url" id="rw-adm-url" placeholder="https://example.com" />
             <select id="rw-adm-district" aria-label="District">${distOptions}</select>
             <select id="rw-adm-asset" aria-label="Architecture">${assetOptions}</select>
             <button type="submit" class="rw-btn-gold">${isMn ? "3D бүтээл нэмэх" : "Spawn 3D Landmark"}</button>
@@ -786,7 +785,6 @@ export function createWorldHudV3({
           tech: ownerBody.querySelector("#rw-adm-tech")?.value || "",
           summaryMn: ownerBody.querySelector("#rw-adm-summary")?.value || "",
           summaryEn: ownerBody.querySelector("#rw-adm-summary")?.value || "",
-          website: ownerBody.querySelector("#rw-adm-url")?.value || "",
           district: ownerBody.querySelector("#rw-adm-district")?.value || "kharkhorum",
           v2AssetType: ownerBody.querySelector("#rw-adm-asset")?.value || "courtyard_complex",
         };
@@ -807,8 +805,8 @@ export function createWorldHudV3({
               onCatalogUpdated?.(data.projects);
             }
             ownerFeedback = isMn
-              ? `«${data.project.title}» шинэ бүтээл BORO ISLAND-д нэмэгдлээ.`
-              : `Spawned "${data.project.title}" in BORO ISLAND.`;
+              ? `«${data.project.title}» шинэ бүтээл Улаанбаатар-д нэмэгдлээ.`
+              : `Spawned "${data.project.title}" in Улаанбаатар.`;
             drawMiniMap();
             renderOwnerBody();
           } else {
@@ -857,7 +855,7 @@ export function createWorldHudV3({
       const rows = [
         {
           creationId: RAINY_LANDMARK_IDS.homeGer,
-          title: "BORO ISLAND · Төв өргөө",
+          title: "Хотын төв",
           x: worldConfigState.locationOverrides[RAINY_LANDMARK_IDS.homeGer]?.x ?? RAINY_CAMP_COORDS.homeGer.x,
           z: worldConfigState.locationOverrides[RAINY_LANDMARK_IDS.homeGer]?.z ?? RAINY_CAMP_COORDS.homeGer.z,
         },
