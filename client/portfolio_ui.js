@@ -1,10 +1,10 @@
 import { UB_FOUNTAINS, UB_PARKING, UB_RIVER, UB_STREETS } from "../src/ub_streets.ts";
-import { getCityProjectProfile, getSupportTelegramLink, IT_SUPPORT_OPTIONS } from "../src/city_project_profiles.ts";
+import { getCityProjectProfile, } from "../src/city_project_profiles.ts";
 import {
   RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
   RAINY_HERITAGE_NOTES,
-  RAINY_HERITAGE_SOURCES,
+
   RAINY_I18N,
   RAINY_LANDMARK_IDS,
   RAINY_PROFILE,
@@ -14,7 +14,7 @@ import {
   getDistrictById,
   getProjectByCreationId,
   getProjectById,
-  safePublicUrl,
+
 } from "../src/rainy_portfolio_data.ts";
 
 const LOCALE_STORAGE_KEY = "rainy_geminisland_locale_v1";
@@ -206,6 +206,14 @@ export function createPortfolioUIController({
     `;
   }
 
+  function renderTechnology(project) {
+    const tech = String(project.tech || "").trim();
+    if (!tech) return "";
+    return `<div class="project-section" style="margin:8px 0 14px;overflow-wrap:anywhere">
+      <strong class="project-section-label">${locale === "mn" ? "Ашигласан технологи" : "Technology"}</strong>
+      <div style="margin-top:5px;line-height:1.5">${escapeHtml(tech)}</div></div>`;
+  }
+
   function renderWorksCardsHtml() {
     const list = filterProjectsByDistrict(activeFilter, searchQuery);
     if (list.length === 0) {
@@ -216,7 +224,7 @@ export function createPortfolioUIController({
         const idxStr = String(p.index + 1).padStart(2, "0");
         const district = getDistrictById(p.district);
         const archLabel = getCityProjectProfile(p.id)?.building[locale] ?? p.stationName[locale];
-        const pubUrl = safePublicUrl(p.website);
+
         return `
           <article class="work-card" data-project-card="${escapeHtml(p.id)}">
             <div class="work-card-top">
@@ -238,6 +246,7 @@ export function createPortfolioUIController({
               </div>
             </div>
             <p class="work-card-summary">${escapeHtml(getCityProjectProfile(p.id)?.detail[locale] ?? p.summary[locale])}</p>
+            ${renderTechnology(p)}
             <div class="work-card-actions">
               <button type="button" class="folio-btn folio-btn-primary" data-folio-action="open-project" data-project-id="${escapeHtml(p.id)}">
                 ${escapeHtml(t("details"))}
@@ -245,11 +254,7 @@ export function createPortfolioUIController({
               <button type="button" class="folio-btn folio-btn-ghost" data-folio-action="fly-project" data-project-id="${escapeHtml(p.id)}">
                 ${escapeHtml(t("visitStation"))}
               </button>
-              ${
-                pubUrl
-                  ? `<a class="folio-btn folio-btn-link" href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openSite"))} ↗</a>`
-                  : ""
-              }
+              
             </div>
           </article>
         `;
@@ -302,11 +307,11 @@ export function createPortfolioUIController({
     const listIdx = Math.max(0, allProjects.findIndex((p) => p.id === project.id));
     const prevProj = allProjects[(listIdx - 1 + allProjects.length) % allProjects.length];
     const nextProj = allProjects[(listIdx + 1) % allProjects.length];
-    const pubUrl = safePublicUrl(project.website);
+
     const district = getDistrictById(project.district);
     const profile = getCityProjectProfile(project.id);
     const archLabel = profile?.building[locale] ?? (locale === "mn" ? "Хотын барилга" : "City building");
-    const isSupport = project.id === "itsupport";
+
     const stationNum = String(listIdx + 1).padStart(2, "0");
 
     return `
@@ -330,25 +335,10 @@ export function createPortfolioUIController({
       </div>
       <div class="folio-body">
         <p class="project-lead">${escapeHtml(profile?.detail[locale] ?? project.summary[locale])}</p>
-        ${isSupport ? `
-          <div class="project-section">
-            <h3 class="project-section-label">${locale === "mn" ? "Telegram-аар тусламж захиалах" : "Request IT support on Telegram"}</h3>
-            <div class="project-cta-row">
-              ${IT_SUPPORT_OPTIONS.map((service) => `
-                <a class="folio-btn folio-btn-primary" href="${escapeHtml(getSupportTelegramLink(service.mn))}"
-                    target="_blank" rel="noopener noreferrer">${escapeHtml(service[locale])} ↗</a>
-              `).join("")}
-            </div>
-            <p>${locale === "mn" ? "Үйлчилгээгээ сонгоод Telegram-д асуудлаа товч бичиж илгээнэ." : "Choose a service, add a brief description, and send your message in Telegram."}</p>
-          </div>
-        ` : ""}
+        ${renderTechnology(project)}
 
         <div class="project-cta-row">
-          ${
-            pubUrl
-              ? `<a class="folio-btn folio-btn-accent" href="${escapeHtml(pubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("openSite"))} ↗</a>`
-              : ""
-          }
+          
           <button type="button" class="folio-btn folio-btn-primary" data-folio-action="enter-building" data-creation-id="${escapeHtml(project.creationId)}" data-project-id="${escapeHtml(project.id)}">
             ${escapeHtml(t("enterBuilding"))}
           </button>
@@ -437,17 +427,13 @@ export function createPortfolioUIController({
 
   function renderHeritageView() {
     const notesHtml = RAINY_HERITAGE_NOTES.map((note, idx) => {
-      const src = RAINY_HERITAGE_SOURCES[note.sourceIndex];
+
       return `
         <article class="heritage-card">
           <div class="heritage-num tabular-nums">0${idx + 1}.</div>
           <h3 class="heritage-card-title">${escapeHtml(note.title[locale])}</h3>
           <p class="heritage-card-text">${escapeHtml(note.text[locale])}</p>
-          ${
-            src
-              ? `<a class="heritage-source-link" href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.name)} ↗</a>`
-              : ""
-          }
+          
         </article>
       `;
     }).join("");
