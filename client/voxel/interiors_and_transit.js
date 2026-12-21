@@ -1128,6 +1128,19 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     }
   };
 
+  // Each lobby has a project-specific exhibit beside the left door.
+  if (project) {
+    block(-1.22, 1.55, -0.65, 1.12, 0.91, 0.08, "trim");
+    for (let i = 0; i < 9; i++) {
+      const height = 0.14 + ((variation >>> (i * 3)) & 7) * 0.077;
+      block(-1.66 + i * 0.11, 1.19 + height / 2, -0.59, 0.085, height, 0.05, i % 3 ? "display" : "accent");
+    }
+    hotspots.push({
+      id: "portfolio-exhibit", kind: "interior_prop", x: -1.22, y: 1.45, z: -0.5,
+      label: project.title + " · " + (project.tech || "Танилцуулга"),
+      onTrigger: () => window.__rainyPortfolioUI?.openView("project", { projectId: project.id }),
+    });
+  }
   for (const [x, label, roomType] of [[-2.6, leftLabel, leftRoom], [2.6, rightLabel, rightRoom]]) {
     const z = -0.8;
     for (const offset of [-1.68, 1.68]) {
