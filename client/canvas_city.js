@@ -1,3 +1,4 @@
+import { bindSound, soundPanel } from "./city_settings.js";
 import { HOME_TX, HOME_TZ, HOME_AZ, HOME_EL, homeZoom } from "./voxel/island_view.js";
 import { createMapBackdrop } from "./island_map.js";
 import { cityAudio } from "./voxel/soundscape.js";
@@ -305,10 +306,40 @@ function hit(x,y){
     if(Math.abs(x-a)<scale*7.2&&y>=top-10&&y<b+scale*3.8)return p;
   }
 }
+// The map has its own camera and no weather or GPU quality controls.
+const mapSettings = document.createElement("dialog");
+mapSettings.className = "map-settings";
+mapSettings.setAttribute("closedby", "any");
+mapSettings.setAttribute("aria-labelledby", "map-settings-title");
+document.body.append(mapSettings);
+function openMapSettings() {
+  const mn = ui.getLocale() === "mn";
+  mapSettings.innerHTML = `
+    <header class="rw-modal-header">
+      <h2 class="rw-modal-title" id="map-settings-title">${mn ? "Тохиргоо" : "Settings"}</h2>
+      <button type="button" class="rw-modal-close" aria-label="${mn ? "Хаах" : "Close"}">&times;</button>
+    </header>
+    <div class="rw-modal-body">
+      <section class="rw-settings-section">
+        <div class="rw-section-label">${mn ? "Газрын зураг" : "Map view"}</div>
+        <div class="rw-opt-grid">${[["out", "−", mn ? "Жижигрүүлэх" : "Zoom out"], ["home", "◎", mn ? "Төвлөх" : "Center"], ["in", "+", mn ? "Томруулах" : "Zoom in"]].map(([key, icon, label]) =>
+          `<button class="rw-opt-btn" data-map-action="${key}"><b aria-hidden="true">${icon}</b> ${label}</button>`).join("")}</div>
+      </section>
+      ${soundPanel(mn, true)}
+    </div>`;
+  mapSettings.querySelector(".rw-modal-close").onclick = () => mapSettings.close();
+  for (const btn of mapSettings.querySelectorAll("[data-map-action]")) btn.onclick = () => {
+    mapSettings.close();
+    const key = btn.dataset.mapAction;
+    if (key === "home") reset(); else zoom(key === "in" ? 1.26 : 1 / 1.26);
+  };
+  bindSound(mapSettings, cityAudio, mn);
+  mapSettings.showModal();
+}
 const ui=createPortfolioUIController({
   dialogEl:document.getElementById("portfolio-dialog"), navRootEl:document.getElementById("portfolio-nav"),
   onFlyToPoint:fly,onRecenter:reset,onEnterBuilding:enterRoom,
-  onNavAction(action){if(action==="contact")ui.openView("contact")},
+  onNavAction(action){if(action==="contact")ui.openView("contact");else if(action==="settings")openMapSettings()},
 });
 window.__rainyPortfolioUI=ui;
 controls.onclick=e=>{

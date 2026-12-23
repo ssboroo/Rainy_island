@@ -1,3 +1,4 @@
+import { bindSound, soundPanel, weatherIcon } from "./city_settings.js";
 import { UB_PARKING, UB_STREETS, TUUL_OUTLINE } from "../src/ub_streets.ts";
 // Улаанбаатар — Minimal HUD: Live Mini-Map, Photo Mode, Tour Hub, Clean Settings & Secret Owner Control Room Panel
 import {
@@ -308,6 +309,11 @@ export function createWorldHudV3({
   function renderSettingsTabs() {
     if (!settingsTabsEl) return;
     const isMn = getLocale() === "mn";
+    const title = isMn ? "Тохиргоо" : "Settings";
+    settingsModal.querySelector(".rw-modal-title").textContent = title;
+    settingsModal.setAttribute("aria-label", title);
+    settingsCloseBtn.setAttribute("aria-label", isMn ? "Хаах" : "Close");
+    settingsTabsEl.setAttribute("aria-label", title);
     const tabs = [
       { id: "environment", label: isMn ? "Орчин" : "Environment" },
       { id: "graphics", label: isMn ? "График ба дуу" : "Graphics & Audio" },
@@ -316,12 +322,23 @@ export function createWorldHudV3({
     settingsTabsEl.innerHTML = tabs
       .map(
         (t) =>
-          `<button type="button" class="rw-tab-btn${t.id === activeSettingsTab ? " is-active" : ""}" data-settings-tab="${t.id}" role="tab" aria-selected="${t.id === activeSettingsTab}" aria-controls="rw-settings-body">${t.label}</button>`,
+          `<button type="button" class="rw-tab-btn${t.id === activeSettingsTab ? " is-active" : ""}" data-settings-tab="${t.id}" role="tab" aria-selected="${t.id === activeSettingsTab}" tabindex="${t.id === activeSettingsTab ? 0 : -1}" aria-controls="rw-settings-body">${t.label}</button>`,
       )
       .join("");
   }
 
   function renderSettingsBody() {
+    const focused = settingsBody?.contains(document.activeElement) ? document.activeElement : null;
+    const focusIndex = focused ? [...settingsBody.querySelectorAll("button,input")].indexOf(focused) : -1;
+    updateSettingsPanel();
+    settingsBody.querySelectorAll("[data-env-time],[data-env-season],[data-env-weather],[data-env-quality]").forEach(btn => {
+      btn.setAttribute("aria-pressed", String(btn.classList.contains("is-active")));
+    });
+    if (focusIndex >= 0) settingsBody.querySelectorAll("button,input")[focusIndex]?.focus({preventScroll:true});
+    else settingsBody.scrollTop = 0;
+  }
+
+  function updateSettingsPanel() {
     if (!settingsBody) return;
     const loc = getLocale();
     const isMn = loc === "mn";
@@ -336,13 +353,13 @@ export function createWorldHudV3({
       const timeBtns = Object.values(TIME_PRESETS)
         .map(
           (p) =>
-            `<button type="button" class="rw-opt-btn${!env.ulaanbaatarSync && env.timeOfDay === p.id ? " is-active" : ""}" data-env-time="${p.id}">${p.label[loc]}</button>`,
+            `<button type="button" class="rw-opt-btn${!env.ulaanbaatarSync && env.timeOfDay === p.id ? " is-active" : ""}" data-env-time="${p.id}"><span aria-hidden="true" class="city-sky" style="--sky:${p.skyTop};--sky-mid:${p.skyMid};--horizon:${p.skyHoriz}"></span>${p.label[loc]}</button>`,
         )
         .join("");
       const weatherBtns = Object.values(WEATHER_PRESETS)
         .map(
           (p) =>
-            `<button type="button" class="rw-opt-btn${env.weather === p.id ? " is-active" : ""}" data-env-weather="${p.id}">${p.label[loc]}</button>`,
+            `<button type="button" class="rw-opt-btn${env.weather === p.id ? " is-active" : ""}" data-env-weather="${p.id}">${weatherIcon(p.id)}${p.label[loc]}</button>`,
         )
         .join("");
       const seasonBtns = Object.values(SEASON_PRESETS)
@@ -358,7 +375,7 @@ export function createWorldHudV3({
             <div class="rw-section-label">${isMn ? "Өдрийн цаг" : "Time of Day"}</div>
             <label class="rw-toggle-inline">
               <input type="checkbox" id="rw-ub-sync" ${env.ulaanbaatarSync ? "checked" : ""} />
-              <span>${isMn ? "Улаанбаатарын цагаар (UTC+8)" : "Sync Ulaanbaatar Time (UTC+8)"}</span>
+              <span>${isMn ? "Улаанбаатарын цагаар" : "Ulaanbaatar time"}</span>
             </label>
           </div>
           <div class="rw-opt-grid">${timeBtns}</div>
@@ -400,7 +417,6 @@ export function createWorldHudV3({
 
     // Tab 2: Graphics & Audio
     const env = world.getEnvironmentState?.() || { quality: "high" };
-    const audio = world.getSoundscape?.()?.getState?.() || { muted: true, volume: 0.42 };
     const qualBtns = Object.values(QUALITY_PRESETS)
       .map(
         (q) =>
@@ -414,15 +430,7 @@ export function createWorldHudV3({
         <div class="rw-section-label">${isMn ? "Графикийн чанар" : "Graphics Quality"}</div>
         <div class="rw-opt-grid">${qualBtns}</div>
       </div>
-      <div class="rw-settings-section" ${controls ? "hidden" : ""}>
-        <div class="rw-section-label">${isMn ? "Хөдөлгөөн, цэс, хаалганы чимээ" : "Movement, menu and door sounds"}</div>
-        <div class="rw-audio-row">
-          <button type="button" class="${audio.muted ? "rw-btn-ghost" : "rw-btn-gold"}" id="rw-audio-toggle">
-            ${audio.muted ? (isMn ? "Дуу нээх" : "Enable Audio") : isMn ? "Дуу хаах" : "Mute Audio"}
-          </button>
-          <input type="range" id="rw-audio-vol" min="0" max="1" step="0.05" value="${Number(audio.volume ?? 0.42).toFixed(2)}" aria-label="${isMn ? "Дууны хэмжээ" : "Volume"}" />
-        </div>
-      </div>
+      ${controls ? "" : soundPanel(isMn)}
       <div class="rw-settings-section" ${controls ? "" : "hidden"}>
         <div class="rw-section-label">${isMn ? "Дэлгэц ба аялал" : "Display & Exploration"}</div>
         <dl class="rw-control-keys">
@@ -447,16 +455,7 @@ export function createWorldHudV3({
         renderSettingsBody();
       });
     });
-    settingsBody.querySelector("#rw-audio-toggle")?.addEventListener("click", () => {
-      const sc = world.getSoundscape?.();
-      if (sc) {
-        sc.setMuted(!sc.getState().muted);
-        renderSettingsBody();
-      }
-    });
-    settingsBody.querySelector("#rw-audio-vol")?.addEventListener("input", (e) => {
-      world.getSoundscape?.()?.setVolume(Number(e.target.value));
-    });
+    if (!controls) bindSound(settingsBody, world.getSoundscape?.(), isMn);
     settingsBody.querySelector("#rw-fullscreen-btn")?.addEventListener("click", () => {
       const fullscreen = document.fullscreenElement
         ? document.exitFullscreen?.()
@@ -509,6 +508,14 @@ export function createWorldHudV3({
     renderSettingsBody();
     settingsTabsEl.querySelector("[aria-selected='true']")?.focus();
   });
+  settingsTabsEl?.addEventListener("keydown", e => {
+    const tabs = [...settingsTabsEl.querySelectorAll("[role=tab]")];
+    const current = tabs.indexOf(e.target);
+    const idx = {ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: tabs.length - 1}[e.key];
+    if (current < 0 || idx === undefined) return;
+    e.preventDefault();
+    tabs[(idx + tabs.length) % tabs.length].click();
+  });
   settingsCloseBtn?.addEventListener("click", closeSettings);
   settingsModal?.addEventListener("click", (e) => {
     if (e.target === settingsModal) closeSettings();
@@ -520,7 +527,7 @@ export function createWorldHudV3({
       closeSettings();
     }
     if (e.key !== "Tab") return;
-    const focusable = [...settingsModal.querySelectorAll("button:not([disabled]), input:not([disabled])")]
+    const focusable = [...settingsModal.querySelectorAll("button:not([disabled]):not([tabindex='-1']), input:not([disabled])")]
       .filter((element) => element.getClientRects().length > 0);
     const first = focusable[0];
     const last = focusable.at(-1);

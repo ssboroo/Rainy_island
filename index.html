@@ -55,12 +55,14 @@
         box-shadow: 0 8px 24px #04152638, inset 0 1px #ffffff0d;
         color: #f3f8ff;
       }
-      #portfolio-nav .portfolio-brand {display:flex;align-items:center;gap:7px;text-transform:none;color:#f7fbff;letter-spacing:.035em}
-      #portfolio-nav .portfolio-brand::before {
-        content:"";width:24px;height:22px;flex:none;
-        background:linear-gradient(#ffe19a,#ffac61);
-        clip-path:polygon(0 100%,0 58%,19% 58%,19% 35%,32% 35%,32% 14%,39% 14%,39% 0,45% 0,45% 14%,52% 14%,52% 82%,59% 82%,59% 43%,79% 20%,79% 64%,100% 64%,100% 100%);
+      #portfolio-nav .portfolio-brand {
+        display:flex;align-items:center;gap:8px;color:#f7fbff;font:750 16px/1.1 var(--font-sans);
+        letter-spacing:-.035em;border-radius:7px;min-height:32px
       }
+      #portfolio-nav .portfolio-brand:hover {color:#ffd499}
+      .boro-mark {flex:none;width:31px;height:32px}
+      .boro-word {display:flex;gap:.26em;align-items:baseline}
+      .boro-word small {color:#b9d6eb;letter-spacing:.015em;font-size:.8em;font-weight:550}
       #portfolio-nav-links button {color:#e4edf7;border-radius:9px;transition:background-color .16s}
       #portfolio-nav-links button::before {display:none}
       #portfolio-nav-links button:hover {background-color:#ffffff19}
@@ -103,7 +105,14 @@
     <!-- Top-Left Boro Portfolio Primary 5-Item Navigation -->
     <header id="portfolio-nav" class="portfolio-nav" aria-label="Boro Portfolio navigation">
       <button type="button" class="portfolio-brand" data-nav-view="home" title="Boro Portfolio">
-        <span data-i18n="brand">Boro Portfolio</span>
+        <svg class="boro-mark" viewBox="0 0 36 36" aria-hidden="true">
+          <defs><linearGradient id="boro-sun" x2=".3" y2="1"><stop stop-color="#fff1bd"/><stop offset="1" stop-color="#ff9f51"/></linearGradient></defs>
+          <path fill="url(#boro-sun)" d="M2 25V12L17 3l8 4.5-5 3L17 9l-9 5v8z"/>
+          <path fill="#72d9ee" d="m19 14 9-5 5 3v12l-15 9-9-5 5-3 4 2.3 9-5.3v-7.5l-8 4.8z"/>
+          <path fill="url(#boro-sun)" d="m10 16 7-4v10l-7 4zm9 5 6-3.5v3.6l-6 3.5z"/>
+          <path fill="#fff6da" d="m29 1 1.2 3.8L34 6l-3.8 1.2L29 11l-1.2-3.8L24 6l3.8-1.2z"/>
+        </svg>
+        <span class="boro-word">Boro <small>Portfolio</small></span>
       </button>
 
       <nav id="portfolio-nav-links" class="portfolio-nav-links" aria-label="Үндсэн цэс">
@@ -546,7 +555,7 @@
       <div class="rw-modal-shell rw-modal-wide">
         <header class="rw-modal-header">
           <div>
-            <h2 class="rw-modal-title">Тохиргоо</h2>
+            <h2 class="rw-modal-title" id="city-settings-title">Тохиргоо</h2>
           </div>
           <button type="button" id="rw-settings-close" class="rw-modal-close" aria-label="Хаах">&times;</button>
         </header>

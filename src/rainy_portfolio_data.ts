@@ -1099,7 +1099,7 @@ const RAW_PROJECTS: RawProjectDef[] = [
     stationMn: "IT үйлчилгээний төв",
     stationEn: "IT Care Station",
     kind: "web",
-    tech: "TypeScript / Service",
+    tech: "AnyDesk / UltraViewer",
     summaryMn:
       "Алсын зайны тусламж, программ суулгалт, компьютерийн алдаа засвар захиалах Монгол үйлчилгээний сайт.",
     summaryEn:

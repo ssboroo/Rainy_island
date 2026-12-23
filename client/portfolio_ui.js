@@ -207,6 +207,7 @@ export function createPortfolioUIController({
   }
 
   function renderTechnology(project) {
+    if (project.id === "itsupport") return "";
     const tech = String(project.tech || "").trim();
     if (!tech) return "";
     return `<div class="project-section" style="margin:8px 0 14px;overflow-wrap:anywhere">
@@ -325,9 +326,29 @@ export function createPortfolioUIController({
     const stationNum = String(listIdx + 1).padStart(2, "0");
     const covers = { "ub-delivery-sim": "delivery.jpg", "rainy-api-hub": "api-hub.svg", "rainy-monitor": "monitor.svg" };
     const cover = Object.hasOwn(covers, project.id) ? covers[project.id] : "";
+    const mn = locale === "mn";
+    const external = '<svg class="out-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M4 4h8v8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></svg>';
     const services = project.id === "itsupport" ? `
-      <p>${locale === "mn" ? "Үйлчилгээгээ сонгоод Telegram дээр холбогдоорой. Нууц үг, код бүү илгээгээрэй." : "Select a service to contact us on Telegram. Never send passwords or verification codes."}</p>
-      <div class="city-services">${IT_SUPPORT_OPTIONS.map(opt => `<a href="${escapeHtml(getSupportTelegramLink(opt[locale]))}" target="_blank" rel="noopener noreferrer">${escapeHtml(opt[locale])}</a>`).join("")}</div>` : "";
+      <section class="remote-apps">
+        <h3>${mn ? "Алсын тусламжийн программ" : "Remote support apps"}</h3>
+        <div class="remote-links">
+          <a href="https://anydesk.com/en" target="_blank" rel="noopener noreferrer">
+            <svg class="remote-logo" viewBox="0 0 40 40" aria-hidden="true">
+              <rect width="40" height="40" rx="10" fill="#ee3d32"/>
+              <path fill="white" d="m4 20 11-11 11 11-11 11zm16-11h5l11 11-11 11h-5l11-11z"/>
+            </svg> AnyDesk ${external}
+          </a>
+          <a href="https://www.ultraviewer.net/en/" target="_blank" rel="noopener noreferrer">
+            <svg class="remote-logo" viewBox="0 0 40 40" aria-hidden="true">
+              <circle cx="20" cy="20" r="20" fill="#297ecc"/>
+              <rect x="9" y="10" width="22" height="16" rx="2.5" fill="none" stroke="white" stroke-width="2.2"/>
+              <path fill="white" d="M11.5 12.5h17l-17 11ZM17 26h6v4h-6z"/><path d="M13 31h14" stroke="white" stroke-width="2.3" stroke-linecap="round"/>
+            </svg> UltraViewer ${external}
+          </a>
+        </div>
+        <h3>${mn ? "Telegram-аар тусламж авах" : "Get support on Telegram"}</h3>
+        <div class="city-services">${IT_SUPPORT_OPTIONS.map(opt => `<a href="${escapeHtml(getSupportTelegramLink(opt[locale]))}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.4 10.8 20.5 3.6q1.9-.7 1.4 1.6l-3.1 14.4q-.3 1.3-1.7.6l-5.5-4.1-2.9 2.7.5-4.4L18 6.8 7 13.2l-4.6-1.3q-1.4-.5 0-1.1"/></svg>${escapeHtml(opt[locale])}</a>`).join("")}</div>
+      </section>` : "";
 
     return `
       <div class="project-hero-banner" style="--proj-accent: ${escapeHtml(project.accentHex)}; --proj-tint: ${escapeHtml(project.colorHex)}">
@@ -353,7 +374,7 @@ export function createPortfolioUIController({
         ${project.id === "rainy-monitor" ? '<small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></small>' : ""}
         <p class="project-lead">${escapeHtml(profile?.detail[locale] ?? project.summary[locale])}</p>
         ${services}
-        <ul class="city-features">${project.features[locale].map(text => `<li>${escapeHtml(text)}</li>`).join("")}</ul>
+        ${services ? "" : `<ul class="city-features">${project.features[locale].map(text => `<li>${escapeHtml(text)}</li>`).join("")}</ul>`}
         ${renderTechnology(project)}
 
         <div class="project-cta-row">
