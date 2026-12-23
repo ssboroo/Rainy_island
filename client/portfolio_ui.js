@@ -1,5 +1,6 @@
 import { UB_FOUNTAINS, UB_PARKING, UB_RIVER, UB_STREETS } from "../src/ub_streets.ts";
-import { getCityProjectProfile, } from "../src/city_project_profiles.ts";
+import { LATEST_IDS } from "../src/latest_projects.ts";
+import { getCityProjectProfile, IT_SUPPORT_OPTIONS, getSupportTelegramLink } from "../src/city_project_profiles.ts";
 import {
   RAINY_CAMP_COORDS,
   RAINY_DISTRICTS,
@@ -8,7 +9,6 @@ import {
   RAINY_I18N,
   RAINY_LANDMARK_IDS,
   RAINY_PROFILE,
-  RAINY_PROJECTS,
   filterProjectsByDistrict,
   getAllPortfolioProjects,
   getDistrictById,
@@ -215,7 +215,13 @@ export function createPortfolioUIController({
   }
 
   function renderWorksCardsHtml() {
-    const list = filterProjectsByDistrict(activeFilter, searchQuery);
+    const recent = activeFilter === "latest";
+    const list = filterProjectsByDistrict(recent ? "all" : activeFilter, searchQuery)
+      .filter(p => !recent || LATEST_IDS.includes(p.id))
+      .sort((a,b) => {
+        const rank = p => LATEST_IDS.includes(p.id) ? LATEST_IDS.indexOf(p.id) : LATEST_IDS.length;
+        return rank(a) - rank(b);
+      });
     if (list.length === 0) {
       return `<div class="works-empty">${escapeHtml(t("emptySearch"))}</div>`;
     }
@@ -233,6 +239,7 @@ export function createPortfolioUIController({
               </div>
               <div class="work-card-heading">
                 <div class="work-card-meta">
+                  ${LATEST_IDS.includes(p.id) ? `<b class="city-new">${locale === "mn" ? "Шинэ" : "New"}</b>` : ""}
                   <span class="tabular-nums">${idxStr}</span>
                   <span aria-hidden="true">·</span>
                   <span class="work-card-district">
@@ -281,6 +288,9 @@ export function createPortfolioUIController({
           <button type="button" role="tab" aria-selected="${activeFilter === "all"}" class="folio-filter-btn ${activeFilter === "all" ? "is-active" : ""}" data-folio-filter="all">
             ${escapeHtml(t("all"))} <span class="tabular-nums">(${allProjects.length})</span>
           </button>
+          <button type="button" role="tab" aria-selected="${activeFilter === 'latest'}" class="folio-filter-btn ${activeFilter === 'latest' ? 'is-active' : ''}" data-folio-filter="latest">
+            ${locale === "mn" ? "Шинэ" : "Latest"} (${LATEST_IDS.length})
+          </button>
           ${districtTabsHtml}
         </div>
         <div class="folio-search-wrap">
@@ -313,6 +323,11 @@ export function createPortfolioUIController({
     const archLabel = profile?.building[locale] ?? (locale === "mn" ? "Хотын барилга" : "City building");
 
     const stationNum = String(listIdx + 1).padStart(2, "0");
+    const covers = { "ub-delivery-sim": "delivery.jpg", "rainy-api-hub": "api-hub.svg", "rainy-monitor": "monitor.svg" };
+    const cover = Object.hasOwn(covers, project.id) ? covers[project.id] : "";
+    const services = project.id === "itsupport" ? `
+      <p>${locale === "mn" ? "Үйлчилгээгээ сонгоод Telegram дээр холбогдоорой. Нууц үг, код бүү илгээгээрэй." : "Select a service to contact us on Telegram. Never send passwords or verification codes."}</p>
+      <div class="city-services">${IT_SUPPORT_OPTIONS.map(opt => `<a href="${escapeHtml(getSupportTelegramLink(opt[locale]))}" target="_blank" rel="noopener noreferrer">${escapeHtml(opt[locale])}</a>`).join("")}</div>` : "";
 
     return `
       <div class="project-hero-banner" style="--proj-accent: ${escapeHtml(project.accentHex)}; --proj-tint: ${escapeHtml(project.colorHex)}">
@@ -334,7 +349,11 @@ export function createPortfolioUIController({
         </button>
       </div>
       <div class="folio-body">
+        ${cover ? `<img class="city-cover" src="/${cover}" alt="">` : ""}
+        ${project.id === "rainy-monitor" ? '<small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.geoboundaries.org/">geoBoundaries</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a></small>' : ""}
         <p class="project-lead">${escapeHtml(profile?.detail[locale] ?? project.summary[locale])}</p>
+        ${services}
+        <ul class="city-features">${project.features[locale].map(text => `<li>${escapeHtml(text)}</li>`).join("")}</ul>
         ${renderTechnology(project)}
 
         <div class="project-cta-row">
@@ -352,10 +371,10 @@ export function createPortfolioUIController({
 
         <div class="project-pager">
           <button type="button" class="folio-pager-btn" data-folio-action="open-project" data-project-id="${escapeHtml(prevProj.id)}">
-            ← ${escapeHtml(t("prevStation"))}: ${escapeHtml(prevProj.title)}
+            ${escapeHtml(t("prevStation"))}: ${escapeHtml(prevProj.title)}
           </button>
           <button type="button" class="folio-pager-btn" data-folio-action="open-project" data-project-id="${escapeHtml(nextProj.id)}">
-            ${escapeHtml(t("nextStation"))}: ${escapeHtml(nextProj.title)} →
+            ${escapeHtml(t("nextStation"))}: ${escapeHtml(nextProj.title)}
           </button>
         </div>
       </div>
@@ -464,8 +483,8 @@ export function createPortfolioUIController({
   }
 
   function renderMapView() {
-    // Map world [-100..100] onto SVG viewBox [0..380]
-    const toSvg = (val) => (190 + val * 1.78).toFixed(1);
+    // Leave room for the outer project pins at ±105.
+    const toSvg = (val) => (190 + val * 1.61).toFixed(1);
 
     const pinsSvg = getAllPortfolioProjects()
       .map((p) => {
@@ -602,6 +621,7 @@ export function createPortfolioUIController({
     const grid = dialogEl.querySelector("#works-grid-root");
     if (grid) {
       grid.innerHTML = renderWorksCardsHtml();
+      grid.parentElement.scrollTop = 0;
     }
   });
 
@@ -614,7 +634,12 @@ export function createPortfolioUIController({
     const filterBtn = e.target.closest?.("[data-folio-filter]");
     if (filterBtn) {
       activeFilter = filterBtn.getAttribute("data-folio-filter") || "all";
-      renderDialog();
+      dialogEl.querySelectorAll("[data-folio-filter]").forEach(tab => {
+        tab.setAttribute("aria-selected", String(tab === filterBtn));
+        tab.classList.toggle("is-active",tab === filterBtn);
+      });
+      dialogEl.querySelector("#works-grid-root").innerHTML = renderWorksCardsHtml();
+      dialogEl.querySelector(".folio-body").scrollTop = 0;
       return;
     }
     const actionEl = e.target.closest?.("[data-folio-action]");
@@ -625,7 +650,6 @@ export function createPortfolioUIController({
     if (action === "close") {
       closeDialog();
     } else if (action === "open-works") {
-      activeFilter = "all";
       openView("works");
     } else if (action === "open-district") {
       activeFilter = actionEl.getAttribute("data-district-id") || "all";
@@ -717,6 +741,7 @@ export function createPortfolioUIController({
       onRecenter?.();
       return;
     }
+    if (view === "works") { activeFilter = "all"; searchQuery = ""; }
     if (view === "support") {
       openView("project", { projectId: "itsupport" });
       return;

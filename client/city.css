@@ -1,0 +1,53 @@
+body {background:#102032}
+body.canvas-city :is(#cam-controls,#rw-minimap-wrap,.bottom-dock,[data-nav-view="settings"],[data-nav-view="character"]) {display:none!important}
+.city-tools{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));display:grid;overflow:hidden;background:#12273af5;box-shadow:0 5px 24px #09182344;border-radius:15px;border:1px solid #ffffff47}
+.city-tools button{display:grid;place-items:center;width:46px;height:46px;border:0;background:none;color:white;font:500 24px/1 system-ui;cursor:pointer}
+.city-tools button+button{border-top:1px solid #ffffff26}
+.city-tools button:hover,.city-tools button:focus-visible{color:#ffcb85;background:#ffffff1e}
+.canvas-city #world-canvas{touch-action:none}
+.canvas-city #world-canvas:active{cursor:grabbing}
+#portfolio-dialog{--paper:#f4f7fc;--paper-soft:#e8edf5;--ink:#17293b;--ink-muted:#465d72;--ink-subtle:#576d83;--meadow-accent:#116087;--font-serif:var(--font-sans)}
+#portfolio-dialog::backdrop{background:#0716278c;backdrop-filter:blur(5px)}
+#portfolio-dialog .folio-header{background:linear-gradient(110deg,#102338,#214563);color:white}
+#portfolio-dialog .folio-title{color:white;font-size:1.45rem}
+#portfolio-dialog .folio-subtitle{color:#cedeef;font-size:.94rem}
+#portfolio-dialog .folio-body {min-height:0;overscroll-behavior:contain}
+#portfolio-dialog .work-card-summary,#portfolio-dialog .folio-search-input{font-size:1rem}
+#portfolio-dialog .work-card {gap:8px;border-color:#ced9e5;box-shadow:0 4px 8px #0a294308}
+#portfolio-dialog .work-card .project-section{font-size:.9rem;margin:0 0 5px!important}
+#portfolio-dialog .work-card .project-section-label{display:none}
+#portfolio-dialog .folio-filter-btn,#portfolio-dialog .folio-btn{font-size:.88rem}
+#portfolio-dialog .folio-filter-btn.is-active,#portfolio-dialog .folio-btn-primary {background:#143755;color:#fff}
+#portfolio-dialog .folio-btn-primary:hover{background:#245374}
+#portfolio-dialog :focus-visible{outline:3px solid #5296d2;outline-offset:2px}
+#portfolio-dialog .city-new{border-radius:5px;background:#ffe5c3;color:#793707;padding:2px 6px;font-size:.78rem}
+#portfolio-dialog .project-hero-kicker {flex-wrap:wrap}
+.city-cover{width:100%;display:block;max-height:228px;object-fit:cover;border-radius:14px;margin-bottom:10px}
+.city-features{padding-left:22px;line-height:1.7}
+.city-services{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.city-services a{background:#e3edf8;color:#0a426b;border-radius:10px;padding:12px;text-decoration:none}
+.city-services a:hover{background:#cedff4}
+@media(max-width:760px){
+  .canvas-city #city-hud{top:calc(var(--mobile-hud-top) + 60px)}
+  .canvas-city #portfolio-nav.is-menu-open + #city-hud{display:none}
+  #portfolio-dialog .folio-filter-tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-block:3px}
+  #portfolio-dialog .folio-header{padding:15px 16px}
+  #portfolio-dialog .folio-subtitle{display:none}
+  #portfolio-dialog .folio-title{font-size:1.1rem}
+  #portfolio-dialog .folio-filter-bar{padding:10px 14px}
+  #portfolio-dialog .project-hero-banner{padding:13px}
+  #portfolio-dialog .project-hero-title{font-size:1.18rem}
+  #portfolio-dialog .project-hero-emblem{display:none}
+  .city-services{grid-template-columns:1fr}
+}
+.inside-cutaway :is(#city-hud,#portfolio-nav,.city-tools){display:none!important}
+.room-view:not([hidden]){position:fixed;inset:0;z-index:40;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1rem;padding:clamp(12px,3vw,32px);padding-bottom:max(22px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 46% 40%,#476579 0%,#1d3448 57%,#101e31);font-family:var(--font-sans);color:#fff}
+.room-view header,.room-controls{display:flex;align-items:center;gap:8px;justify-content:center}
+.room-view h2{margin:0 auto;font:700 clamp(15px,2.4vw,24px)/1.15 var(--font-sans);text-align:center;overflow-wrap:anywhere}
+.room-view button{border:1px solid #c4def633;cursor:pointer;color:#f3f7ff;background:#0d2136db;min-height:44px;font:600 clamp(13px,1.3vw,16px)/1.3 var(--font-sans);border-radius:12px;padding:10px clamp(8px,2.4vw,24px)}
+.room-view header button{flex:none}
+.room-view button:hover,.room-view button:focus-visible{border-color:#ffe5a6}
+.room-view button[aria-pressed=true]{background:#ffcf88;color:#182b40}
+.room-model{display:flex;align-items:center;justify-content:center;min-height:0;min-width:0}
+.room-model canvas{display:block;width:100%;height:100%;max-width:1250px;object-fit:contain;filter:drop-shadow(0 20px 22px #06172d75)}
+@media(max-width:600px){.room-controls{gap:5px;align-items:stretch}.room-controls button{flex:1;padding:9px 4px}}

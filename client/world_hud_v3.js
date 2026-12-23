@@ -407,7 +407,7 @@ export function createWorldHudV3({
         <div class="rw-opt-grid">${qualBtns}</div>
       </div>
       <div class="rw-settings-section" ${controls ? "hidden" : ""}>
-        <div class="rw-section-label">${isMn ? "Орчны дуу" : "Ambient audio"}</div>
+        <div class="rw-section-label">${isMn ? "Хөдөлгөөн, цэс, хаалганы чимээ" : "Movement, menu and door sounds"}</div>
         <div class="rw-audio-row">
           <button type="button" class="${audio.muted ? "rw-btn-ghost" : "rw-btn-gold"}" id="rw-audio-toggle">
             ${audio.muted ? (isMn ? "Дуу нээх" : "Enable Audio") : isMn ? "Дуу хаах" : "Mute Audio"}

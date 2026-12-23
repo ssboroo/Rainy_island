@@ -1,0 +1,23 @@
+<svg viewBox="0 0 660 300" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="sky"><stop stop-color="#6a49c6"/><stop offset="1" stop-color="#201653"/></radialGradient>
+ <linearGradient id="rim" x2="1" y2="1"><stop stop-color="#cfbfff"/><stop offset=".5" stop-color="#8c72ff"/><stop offset="1" stop-color="#5641d8"/></linearGradient>
+ <linearGradient id="wall"><stop stop-color="#4330aa"/><stop offset=".5" stop-color="#9a6cff"/><stop offset=".51" stop-color="#4936c0"/><stop offset="1" stop-color="#21116b"/></linearGradient>
+ <pattern id="grid" width="84" height="44" patternUnits="userSpaceOnUse"><path d="M0 22 42 0 84 22 42 44Z" fill="none" stroke="#b482ff" opacity=".2"/><circle cx="42" r="2" fill="#ceb6ff" opacity=".6"/></pattern>
+ <g id="chip" stroke-linejoin="round" stroke-width="3">
+  <path d="M234 112v22l96 50 96-50v-22Z" fill="url(#wall)" stroke="#ac89ff"/>
+  <path d="m234 112 96-50 96 50-96 50Z" fill="url(#rim)" stroke="#ece4ff"/>
+  <path d="m247 130 24 13m6 3 6 3" stroke="#84f4ff"/>
+ </g>
+ <g id="dot"><ellipse rx="15" ry="8" fill="#988cff" opacity=".3"/><ellipse rx="8" ry="4" fill="#87e5ff"/><circle cy="-3" r="5" fill="white"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h660v300H0z"/>
+<path fill="url(#grid)" d="M0 0h660v300H0z"/>
+<g stroke="#bc9cff" stroke-width="3" fill="none">
+ <path d="m55 254 130-68 50 25 70-36M0 176l88-46 78 41 85-45M60 44l129 69 60-33 46 24M605 246l-130-68-50 25-70-36M660 166l-88-46-78 41-85-45M600 44l-129 69-60-33-46 24"/>
+ <path d="m84 291 132-69 42 22 70-36 68 36 48-24 150 78" stroke="#73c7ff"/>
+</g>
+<use href="#chip" y="60"/><use href="#chip" y="30"/><use href="#chip"/>
+<path d="M311 103l-20 10 20 10m38-20 20 10-20 10m-11-28-16 35" stroke="white" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<use href="#dot" x="88" y="130"/><use href="#dot" x="189" y="113"/><use href="#dot" x="185" y="186"/><use href="#dot" x="572" y="120"/><use href="#dot" x="475" y="178"/><use href="#dot" x="600" y="44"/><use href="#dot" x="258" y="244"/><use href="#dot" x="396" y="244"/>
+</svg>

@@ -1,3 +1,5 @@
+import { cityVenue } from "../../src/city_venues.ts";
+import { cityAudio } from "./soundscape.js";
 // GeminIsland — Procedural Voxel Building Interiors, Rideable Transit & Contextual Seating/Interactions.
 // Pure micro-voxel rooms cached high above the island at INTERIOR_ORIGIN (y = 520) so multiplayer peers
 // inside the same creation ID share the exact same physical room with zero exterior light/shadow cost.
@@ -71,75 +73,6 @@ const MINI_GAME_PLAY_KINDS = new Set([
   "slot_machine",
 ]);
 
-// ─── WebAudio Micro-Synth for Interior Props & Transit Chimes ────────────────
-let interiorAudioCtx = null;
-
-function ensureAudio() {
-  if (typeof window === "undefined") return null;
-  const Ctor = window.AudioContext || window.webkitAudioContext;
-  if (!Ctor) return null;
-  if (!interiorAudioCtx) {
-    try {
-      interiorAudioCtx = new Ctor();
-    } catch {
-      return null;
-    }
-  }
-  if (interiorAudioCtx.state === "suspended") {
-    interiorAudioCtx.resume().catch(() => {});
-  }
-  return interiorAudioCtx;
-}
-
-function playChime(freqs, stepSec = 0.065, dur = 0.16, type = "triangle", peak = 0.055) {
-  const ctx = ensureAudio();
-  if (!ctx || ctx.state !== "running") return;
-  try {
-    freqs.forEach((freq, idx) => {
-      const t0 = ctx.currentTime + idx * stepSec;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(Math.max(50, freq), t0);
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.02);
-    });
-  } catch {
-    // Ignore audio context edge errors
-  }
-}
-
-function playSoftNoise(dur = 0.18, peak = 0.035) {
-  const ctx = ensureAudio();
-  if (!ctx || ctx.state !== "running") return;
-  try {
-    const sr = ctx.sampleRate;
-    const len = Math.max(256, Math.floor(sr * dur));
-    const buf = ctx.createBuffer(1, len, sr);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      ch[i] = (Math.random() * 2 - 1) * Math.exp((-i / len) * 3.4);
-    }
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const gain = ctx.createGain();
-    const t0 = ctx.currentTime;
-    gain.gain.setValueAtTime(peak, t0);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(gain);
-    gain.connect(ctx.destination);
-    src.start(t0);
-  } catch {
-    // Ignore
-  }
-}
-
-// ─── Math & Naming Helpers ───────────────────────────────────────────────────
 function wrapPi(rad) {
   let a = Number(rad) || 0;
   while (a > Math.PI) a -= Math.PI * 2;
@@ -880,8 +813,6 @@ function buildMongolianGerRoom(creation, { onOpenOwnerPanel } = {}) {
       z: -4.65,
       onTrigger: () => {
         roomMeta.secretDoorOpen = !roomMeta.secretDoorOpen;
-        playSoftNoise(0.28, 0.04);
-        playChime(roomMeta.secretDoorOpen ? [293.66, 392.0, 587.33] : [392.0, 293.66], 0.06, 0.16, "triangle", 0.05);
       },
     });
 
@@ -896,7 +827,6 @@ function buildMongolianGerRoom(creation, { onOpenOwnerPanel } = {}) {
       y: 1.05,
       z: -7.05,
       onTrigger: () => {
-        playChime([440, 554.37, 659.25], 0.05, 0.12, "triangle", 0.045);
         onOpenOwnerPanel?.();
       },
     });
@@ -949,11 +879,12 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
   const hotspots = [];
   const meshes = [];
   const movable = new Set();
+  const box = new THREE.BoxGeometry(1,1,1);
   const id = creation.id;
   const project = getProjectByCreationId(id);
   const civic = id === "rainy-home-ger";
   const programs = {
-    cinema: ["Кино танхим", "Үүдний танхим", "theater", "reception"],
+    cinema: ["Кино танхим", "Тасалбарын хэсэг", "theater", "reception"],
     service: ["Засварын өрөө", "Үйлчлүүлэгчийн өрөө", "workbench", "lounge"],
     civic: ["Ажлын өрөө", "Хурлын танхим", "library", "meeting"],
     studio: ["Бичлэгийн өрөө", "Эвлүүлгийн өрөө", "studio", "workbench"],
@@ -966,21 +897,8 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     office: ["Ажлын өрөө", "Уулзалтын өрөө", "workbench", "meeting"],
   };
   const key = project?.id || id.replace(/^rainy-proj-/, "");
-  const groups = {
-    cinema: "rainy-movie cinema3d reelshort",
-    studio: "voice video borodub rainyvid oneliveub studio",
-    lab: "llm kuber borosec cipher1 earth-signal carbon-esg chatbot boro-ocr apex-cluster teamsai",
-    arcade: "morinuraldaan ubdelivery suuder mongolz rainyking rainymine",
-    retail: "beauty socialtool rainy-market suhsug",
-    clinic: "pharmacy",
-    classroom: "teacher openwatch pdf rainyaioffice",
-    service: "itsupport ithelpdesk pc-health downloader rainyqr",
-    residence: "proptech backhere taro bindrune",
-    gallery: "rainy-island rainy-portfolio jisheesite toirog mobile",
-  };
   programs.gallery = ["Үзэсгэлэн", "Загварын студи", "gallery", "studio"];
-  const program = civic ? "civic" : Object.keys(groups).find(k => groups[k].split(" ").includes(key)) ||
-    (project?.kind === "ai" ? "lab" : project?.kind === "game" ? "arcade" : "office");
+  const program = civic ? "civic" : cityVenue(key,project?.kind);
   const [leftLabel, rightLabel, leftRoom, rightRoom] = programs[program];
   const variation = hashString(id);
   // Wall, floor, timber, upholstery, second fabric, metal, practical lighting.
@@ -1013,6 +931,7 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     display: new THREE.MeshStandardMaterial({ color: "#7ec9db", emissive: "#397986", emissiveIntensity: 0.6 }),
     wood: new THREE.MeshStandardMaterial({ color: timber }),
     linen: new THREE.MeshStandardMaterial({ color: "#f0e5ce" }),
+    sage: new THREE.MeshStandardMaterial({color:"#98bd6e"}),
     leaves: new THREE.MeshStandardMaterial({ color: "#467952" }),
     glass: new THREE.MeshStandardMaterial({ color: "#759ba8" }),
     brass: new THREE.MeshStandardMaterial({ color: metal, metalness: 0.28, roughness: 0.55 }),
@@ -1022,7 +941,8 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     lamp: new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: 0.38 }),
   };
   const block = (x, y, z, w, h, d, material, solid = false) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), materials[material]);
+    const mesh = new THREE.Mesh(box, materials[material]);
+    mesh.scale.set(w,h,d);
     mesh.position.set(x, y, z);
     group.add(mesh);
     meshes.push(mesh);
@@ -1056,6 +976,11 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
   }
   function plant(x, z) {
     block(x, 0.20, z, 0.48, 0.40, 0.48, "terracotta", true);
+    block(x,.1,z,.49,.05,.49,"brass");
+    for(let i=0;i<7;i++){
+      const t=i*2.4;
+      block(x+Math.cos(t)*.24,.86+(i%3)*.14,z+Math.sin(t)*.24,.16,.32,.18,i%3?"leaves":"sage");
+    }
     block(x, 0.43, z, 0.52, 0.09, 0.52, "wood");
     block(x, 0.69, z, 0.11, 0.51, 0.11, "wood");
     for (const [dx, dy, dz] of [[0, 1.03, 0], [-0.17, 0.89, 0.04], [0.18, 0.81, -0.09]]) {
@@ -1069,90 +994,210 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     block(x + 0.225, y + 0.08, z + 0.08, 0.32, 0.32, 0.025, "navy");
   }
   const furnish = (x, type) => {
-    const item = (dx, y, z, w, h, d, material, solid = false) =>
-      block(x + dx, y, z, w, h, d, material, solid);
-    const desk = (z = -3.85, width = 2.5) => {
-      item(0, 0.44, z, width, 0.88, 0.77, "wood", true);
-      item(-0.48, 0.21, z + 1.05, 0.57, 0.42, 0.51, "accent", true);
+    const item = (dx,y,z,w,h,d,m,solid=false) => block(x+dx,y,z,w,h,d,m,solid);
+    const seat = (dx,z,dir,cloth="accent",w=.59) => {
+      item(dx,.39,z,w,.10,.54,"trim",true);
+      item(dx,.47,z,w,.12,.54,cloth);
+      item(dx,.73,z+dir*.24,w,.48,.10,cloth);
+      item(dx,.96,z+dir*.24,w,.05,.12,"brass");
+      for (const side of [-1,1]) {
+        for(const dz of [-.2,.2]) item(dx+side*(w/2-.07),.19,z+dz,.056,.36,.056,"trim");
+        item(dx+side*(w/2-.04),.58,z,.06,.18,.38,"wood");
+      }
     };
-    const screen = (xOffset, z, width = 0.86) => item(xOffset, 1.23, z, width, 0.47, 0.12, "display");
-    switch (type) {
+    function desk(z=-3.72,w=2.8,d=.88) {
+      item(0,.77,z,w,.09,d,"wood",true);
+      item(0,.705,z,w-.05,.04,d-.06,"brass");
+      for(const side of [-1,1]) {
+        for(const corner of [-1,1]) item(side*(w/2-.12),.35,z+corner*(d/2-.1),.08,.69,.08,"trim");
+        item(side*(w/2-.12),.09,z,.1,.08,d-.1,"trim");
+      }
+    }
+    function monitor(dx,z,w=1.12) {
+      item(dx,.85,z,.35,.055,.23,"navy");
+      item(dx,1.01,z,.09,.28,.09,"brass");
+      item(dx,1.31,z,w,.63,.095,"navy");
+      item(dx,1.31,z+.05,w-.08,.54,.026,"glass");
+      for(let i=0;i<5;i++) {
+        const len=w*(.29+.09*((variation+i)%5));
+        item(dx-w*.41+len/2,1.48-.074*i,z+.068,len,.034,.02,i%2?"lamp":"display");
+      }
+      item(dx,.836,z+.42,.60,.04,.21,"navy");
+      for(let i=0;i<3;i++) item(dx,.86,z+.36+.06*i,.51,.01,.025,"linen");
+    }
+    // Timber ribs, recessed light and a deep view across the skyline.
+    item(0,1.87,-5.035,3.95,1.9,.11,"trim");
+    item(0,1.87,-4.962,3.77,1.7,.049,"glass");
+    for(let k=0;k<17;k++) {
+      const h=.29+((variation>>>(k%12))%10)*.073;
+      const dx=(k-8)*.219;
+      item(dx,1.02+h/2,-4.93,.225,h,.038,k%3?"navy":"accent");
+      if (k%2===0) item(dx,.94+h,-4.9,.12,.044,.025,"lamp");
+    }
+    for(const side of [-1,1]) {
+      item(side*.84,1.85,-4.89,.052,1.77,.095,"trim");
+      for(let i=0;i<4;i++) item(side*(2.02+.115*i),1.52,-5,.076,2.98,.16,i%3?"wood":"brass");
+      item(side*1.77,2.73,-3.68,.035,.64,.035,"brass");
+      item(side*1.77,2.4,-3.68,.31,.12,.31,"brass");
+      item(side*1.77,2.28,-3.68,.24,.16,.24,"lamp");
+      item(side*1.61,.056,-3.21,.035,.012,2.94,"linen");
+      item(0,.056,-3.21+side*1.45,3.22,.012,.035,"linen");
+    }
+    switch(type) {
       case "theater":
-      case "classroom":
-        item(0, 1.96, -5.02, 3.5, 1.55, 0.1, "display");
-        for (const row of [-2.15, -3.15]) {
-          for (const dx of [-1.69, -0.98, 0.75, 1.45]) {
-            item(dx, 0.26, row, 0.48, 0.52, 0.54, "accent", true);
-            item(dx, 0.59, row + 0.22, 0.48, 0.57, 0.14, "accent");
+      case "classroom": {
+        const film=type==="theater";
+        item(0,1.92,-4.8,3.77,1.79,.13,"navy");
+        item(0,1.92,-4.71,3.57,1.58,.06,film?"glass":"leaves");
+        if(film) {
+          // Pixel-art sunset above a skyline, flanked by folded velvet drapes.
+          item(.81,2.18,-4.64,.54,.54,.04,"lamp");
+          for(let i=0;i<22;i++){
+            const h=.19+.09*((variation+i*i)%8);
+            item(-1.68+i*.16,1.14+h/2,-4.6,.164,h,.04,i%3?"trim":"navy");
           }
+          for(const d of [-1,1])for(let i=0;i<4;i++)item(d*(1.82+i*.134),1.53,-4.68,.14,2.89,i%2?.25:.36,i%2?"accent":"navy");
+        } else {
+          for(let i=0;i<6;i++) item(-.82,2.48-i*.2,-4.65,.87+(i%3)*.3,.034,.04,"cream");
+          for(let i=0;i<5;i++)item(.42+i*.25,1.49+i*.09,-4.65,.18,.19+i*.18,.04,i%2?"linen":"brass");
+        }
+        for(const row of [-2.10,-3.29]) {
+          if(!film)for(const side of [-1,1]){
+            item(side*1.22,.71,row-.36,1.39,.075,.39,"wood",true);
+            for(const d of [-1,1]) item(side*1.22+d*.59,.37,row-.36,.063,.7,.26,"trim");
+            item(side*1.2,.77,row-.36,.34,.06,.27,"linen");
+          }
+          for(const dx of [-1.62,-.92,.92,1.62])seat(dx,row,1,film?"accent":"navy");
         }
         break;
-      case "lounge":
-        item(0, 0.34, -4.56, 3, 0.68, 0.74, "accent", true);
-        item(0, 0.72, -4.89, 3, 0.72, 0.2, "accent");
-        item(0, 0.22, -2.85, 1.38, 0.44, 0.72, "wood", true);
-        for (const side of [-1, 1]) item(side * 1.25, 0.50, -4.41, .47, .39, .36, "linen");
-        item(-0.20, .48, -2.83, .47, .08, .32, "navy");
-        item(.40, .54, -2.83, .18, .18, .18, "cream");
-        item(0.42, 0.49, -2.72, 0.26, 0.10, 0.31, "linen");
+      }
+      case "lounge": {
+        item(0,.26,-4.15,3.31,.31,.92,"wood",true);
+        for(let i=-1;i<2;i++){
+          item(i*.947,.48,-4.12,.916,.23,.78,"navy");
+          item(i*.947,.81,-4.48,.93,.87,.22,"navy");
+          item(i*1.16,.8,-4.26,.46,.46,.19,i?"linen":"accent");
+        }
+        for(const d of [-1,1]) item(1.54*d,.57,-4.16,.23,.57,.89,"navy");
+        item(0,.25,-2.73,.98,.44,.49,"wood",true);
+        item(0,.51,-2.73,1.61,.1,.81,"cream");
+        for(let j=0;j<3;j++)item(-.28,.59+.053*j,-2.75,.52-.05*j,.05,.37,bookColors[j]);
+        item(.43,.69,-2.72,.21,.25,.22,"terracotta");
+        item(.43,.93,-2.72,.34,.28,.32,"leaves");
         break;
-      case "kitchen":
+      }
       case "clinic":
-        item(0, 0.46, -4.65, 3.9, 0.92, 0.8, "linen", true);
-        item(-1.65, 1.63, -4.68, 0.78, 2.5, 0.73, "trim", true);
-        item(0.86, 0.95, -4.56, 0.68, 0.08, 0.41, "display");
-        item(1.74, 1.9, -4.98, 0.48, 0.7, 0.18, "accent");
+      case "kitchen":
+        item(0,.47,-4.38,3.94,.94,.78,"wood",true);
+        item(0,.99,-4.38,4.07,.105,.92,"cream");
+        for(let i=-2;i<=2;i++) {
+          item(i*.767,.51,-3.967,.733,.79,.054,"linen");
+          item(i*.767,.78,-3.915,.27,.036,.05,"brass");
+          item(i*.767,2.31,-4.65,.735,.81,.49,"wood");
+          item(i*.767,2.28,-4.37,.69,.69,.065,"navy");
+          item(i*.767,1.89,-4.46,.71,.047,.17,"lamp");
+          if(type==="clinic"){
+            item(i*.75,1.2,-4.4,.24,.34,.23,i%2?"display":"cream");
+            item(i*.75,1.41,-4.4,.18,.08,.18,"accent");
+          }
+        }
+        if(type==="kitchen"){
+          item(-.75,1.05,-4.27,.84,.032,.49,"navy");
+          item(-.75,1.21,-4.59,.05,.32,.05,"brass");
+          item(-.75,1.37,-4.5,.05,.05,.21,"brass");
+          for(const dx of [.86,1.36]) item(dx,1.05,-4.4,.39,.033,.39,"trim");
+        }else{
+          item(0,2.31,-4.30,.52,.12,.08,"display");
+          item(0,2.31,-4.30,.12,.52,.08,"display");
+        }
         break;
       case "gallery":
       case "library":
-        for (const side of [-1, 1]) {
-          item(side * 1.33, 1.0, -4.76, 1.23, 2, 0.51, "wood", true);
-          for (const y of [0.56, 1.13, 1.69]) {
-            item(side * 1.33, y, -4.46, 0.91, 0.34, 0.15, y > 1 ? "linen" : "accent");
+        for(const side of [-1,1]) {
+          if(type==="library") shelf(x+side*1.36,-4.36,1.39,2.09);
+          else {
+            item(side*1.38,.48,-3.73,.84,.96,.84,"cream",true);
+            item(side*1.38,.99,-3.73,.88,.069,.88,"brass");
+            for(let j=0;j<7;j++)item(side*1.38+.21*Math.sin(j*.91),1.13+.18*j,-3.7,.36,.19,.36,bookColors[(j+variation)%5]);
           }
         }
-        item(0, 0.35, -2.8, 1.3, 0.7, 0.75, "trim", true);
+        desk(-2.82,1.57,.72);
+        item(-.24,.855,-2.79,.42,.08,.34,"navy");
+        item(.21,.86,-2.79,.45,.088,.33,"linen");
         break;
       case "meeting":
-        item(0, 0.42, -3.26, 2.48, 0.84, 1.1, "wood", true);
-        for (const dx of [-0.81, 0.81]) {
-          item(dx, 0.33, -2.25, 0.52, 0.66, 0.52, "accent", true);
-          item(dx, 0.33, -4.31, 0.52, 0.66, 0.52, "accent", true);
+        desk(-3.35,2.68,1.19);
+        for (const dx of [-.78,.78]) {
+          seat(dx,-2.38,1,"navy");seat(dx,-4.32,-1,"navy");
+          item(dx,.836,-3.17,.34,.039,.25,"cream");
+          item(dx+.29,.915,-3.2,.14,.19,.14,"glass");
         }
+        item(0,.90,-3.36,.46,.18,.26,"brass");
+        item(0,1.05,-3.36,.58,.18,.39,"leaves");
         break;
       case "arcade":
       case "lab":
-        for (const dx of [-1.36, 0, 1.36]) {
-          item(dx, 0.69, -4.63, 0.96, 1.38, 0.79, "trim", true);
-          item(dx, 1.39, -4.23, 0.62, 0.74, 0.14, "display");
-          item(dx, 0.67, -4.14, 0.79, 0.18, 0.30, "accent");
+        for (const dx of [-1.35,0,1.35]){
+          item(dx,.97,-4.3,1.07,1.94,.92,"trim",true);
+          item(dx,2.04,-4.3,1.11,.22,1.05,"accent");
+          item(dx,2.04,-3.74,.86,.09,.055,"lamp");
+          item(dx,1.4,-3.8,.9,.77,.1,"navy");
+          for(let j=0;j<7;j++) {
+            const h=.09+.058*((variation+j*j+Math.round(dx*5)+12)%9);
+            item(dx+(j-3)*.113,1.1+h/2,-3.74,.079,h,.033,j%3?"display":"accent");
+          }
+          item(dx,.94,-3.74,1.08,.127,.48,"brass");
+          for(let j=0;j<4;j++) item(dx+.14*j-.06,1.02,-3.61,.085,.063,.1,bookColors[j]);
+          if(type==="arcade"){
+            item(dx-.34,1.1,-3.64,.065,.24,.065,"trim");
+            item(dx-.34,1.24,-3.64,.145,.14,.145,"accent");
+          } else {
+            for(let i=0;i<6;i++)item(dx,.22+.1*i,-3.82,.82,.05,.04,"glass");
+          }
         }
         break;
-      case "studio":
-        desk(-4.34, 3.05);
-        screen(-0.62, -4.35);
-        screen(0.62, -4.35);
-        for (const dx of [-1.82, 1.82]) item(dx, 1.62, -4.98, 0.49, 1.34, 0.22, "trim");
-        break;
-      case "reception":
-        desk(-3.85, 3.45);
-        item(0, 0.72, -3.37, 2.5, 0.13, 0.18, "accent");
-        screen(0.68, -3.94);
-        break;
-      default:
-        desk();
-        screen(variation % 2 ? -0.58 : 0.54, -3.92);
-        item(1.76, 0.63, -4.66, 0.54, 1.26, 0.58, "trim", true);
+      default: {
+        const studio=type==="studio", front=type==="reception";
+        const z=front?-3.03:-3.92;
+        desk(z,studio||front?3.67:2.85,1.04);
+        seat(0,z+(front?-.92:.91),front?-1:1,"navy",.68);
+        if (studio) {
+          for (const d of [-1,1]){
+            monitor(d*.62,z-.19);
+            item(d*1.51,1.34,z-.18,.43,1.06,.53,"navy");
+            for(const y of [1.12,1.55]) {
+              item(d*1.51,y,z+.11,.31,.31,.068,"brass");
+              item(d*1.51,y,z+.16,.23,.23,.07,"trim");
+            }
+          }
+        } else {
+          monitor(front?.89:-.25,z-.19);
+          item(-1.11,.97,z+.01,.29,.32,.29,"terracotta");
+          item(-1.11,1.29,z+.01,.42,.38,.38,"leaves");
+          if(front) for(let i=-9;i<=9;i++) item(i*.18,.41,z+.484,.145,.73,.094,i%4?"wood":"accent");
+          else {
+            item(.9,.38,z,.7,.70,.75,"wood");
+            for(let j=0;j<3;j++){
+              item(.9,.18+.2*j,z+.39,.64,.18,.08,"navy");
+              item(.9,.18+.2*j,z+.46,.21,.035,.08,"brass");
+            }
+          }
+        }
+      }
     }
-    const side = variation % 2 ? -1 : 1;
-    plant(x + side * 1.88, -1.65);
-    if (type !== "theater" && type !== "classroom" && type !== "arcade" && type !== "lab") {
-      picture(x + side * 1.25, 1.9, -4.98, "terracotta");
-      item(-side * 1.96, 0.75, -2.10, 0.07, 1.48, 0.07, "brass");
-      item(-side * 1.96, 1.46, -2.10, 0.38, 0.31, 0.38, "lamp");
-    }
+    plant(x+(variation%2?-1:1)*1.95,-1.69);
   };
-
+  // Staggered floorboards, cut brass threshold and twin glass exit panels.
+  for(let j=-9;j<=9;j++) {
+    block(j*.52,.003,0,.012,.006,10.15,"wood");
+    for(let k=-1;k<=1;k++) block(j*.52+.26,.003,k*3.12+(j%2)*.87,.51,.006,.012,"wood");
+  }
+  for(const side of [-1,1]){
+    block(side*.32,1.15,4.98,.58,1.92,.046,"glass");
+    block(side*.11,.94,4.9,.044,.47,.11,"brass");
+    block(side*1.19,1.72,4.97,.14,.86,.11,"lamp");
+  }
+  block(0,2.42,4.99,1.37,.13,.14,"lamp");
   // Each lobby has a project-specific exhibit between the doors.
   if (project) {
     hotspots.push({
@@ -1169,6 +1214,16 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     block(x, 2.67, z, 1.52, 0.84, 0.22, "trim");
     const door = block(x, 1.11, z, 1.46, 2.22, 0.16, "door", true);
     movable.add(door.mesh);
+    const panel=new THREE.Group();
+    group.add(panel);
+    for(const dir of [-1,1]) {
+      const face=z+dir*.095;
+      panel.add(block(x,1.54,face,1.12,1.06,.04,"trim").mesh);
+      panel.add(block(x,1.54,face+dir*.025,1,.95,.025,"glass").mesh);
+      for(const offset of [-.28,0,.28])panel.add(block(x+offset,1.54,face+dir*.05,.036,.98,.025,"brass").mesh);
+      panel.add(block(x+.475,.83,face+dir*.1,.064,.31,.12,"brass").mesh);
+      panel.add(block(x,.38,face,1.15,.47,.041,"wood").mesh);
+    }
     let open = false;
     hotspots.push({
       id: x < 0 ? "office-door" : "meeting-door",
@@ -1177,13 +1232,13 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
       getLabel: () => open ? `${label} · Хаах` : `${label} · Орох`,
       onTrigger() {
         open = !open;
-        door.mesh.visible = !open;
+        panel.visible = door.mesh.visible = !open;
         door.bounds.inactive = open;
       },
     });
     block(x, 0.025, -3.25, 3.5, 0.05, 3.1, "accent");
     block(x, 2.45, -0.64, 0.86, 0.13, 0.07, "display");
-    block(x, 2.14, -5.06, 3.06, 1.24, 0.10, "glass");
+
     furnish(x, roomType);
   }
   block(0, 1.54, civic ? -2.20 : -3.05, 0.18, 3.1, civic ? 2.8 : 4.35, "wall", true);
@@ -1336,9 +1391,27 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     const h=.14+((variation >>> (j*3))&7)*.077;
     block(-.44+j*.11,1.19+h/2,-.46,.085,h,.05,j%3?"display":"accent");
   }
+  // Backlit room signs are visible from the lobby before walking up to a door.
+  const signs=[];
+  function sign(text,x) {
+    const face=document.createElement("canvas");
+    face.width=512;face.height=88;
+    const ctx=face.getContext("2d");
+    if(!ctx)return;
+    ctx.fillStyle="#"+ink.getHexString();
+    ctx.fillRect(0,0,512,88);
+    ctx.textAlign="center";ctx.fillStyle="#"+glow.getHexString();ctx.font="600 46px sans-serif";
+    ctx.fillText(text,256,60,485);
+    const map=new THREE.CanvasTexture(face);
+    map.colorSpace=THREE.SRGBColorSpace;
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.47,.252),new THREE.MeshBasicMaterial({map}));
+    panel.position.set(x,2.52,-.589);
+    group.add(panel);signs.push(panel);
+  }
   // A project title above the lobby display, readable from the entrance.
   let plaque;
   if(typeof document!=="undefined"){
+    sign(leftLabel,-2.6);sign(rightLabel,2.6);
     const canvas=document.createElement("canvas");
     canvas.width=1024;canvas.height=192;
     const ctx=canvas.getContext("2d");
@@ -1407,33 +1480,29 @@ export function buildCityRoom(creation, { onOpenOwnerPanel } = {}) {
     batch.push(mesh);
     staticByMaterial.set(mesh.material, batch);
   }
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const transform = new THREE.Object3D();
+
   for (const [material, blocks] of staticByMaterial) {
     const batch = new THREE.InstancedMesh(box, material, blocks.length);
     blocks.forEach((mesh, index) => {
-      const { width, height, depth } = mesh.geometry.parameters;
-      transform.position.copy(mesh.position);
-      transform.scale.set(width, height, depth);
-      transform.updateMatrix();
-      batch.setMatrixAt(index, transform.matrix);
+      mesh.updateMatrix();
+      batch.setMatrixAt(index,mesh.matrix);
       group.remove(mesh);
-      mesh.geometry.dispose();
     });
     batch.computeBoundingSphere();
     group.add(batch);
   }
   return {
-    roomId: creation.id, theme: "city_room", group, boxObstacles, circleObstacles: [], hotspots,
+    roomId: creation.id, theme: "city_room", program, leftLabel, rightLabel, leftRoom, rightRoom, group, boxObstacles, circleObstacles: [], hotspots,
     hasSecretRoom: civic,
     get secretDoorOpen() { return secretOpen; },
     sig: `${creation.id}:${creation.name || ""}:${Object.values(creation.blueprint?.palette || {}).join(",")}`,
     step() {},
     dispose() {
-      if(plaque){plaque.material.map.dispose();plaque.material.dispose();plaque.geometry.dispose();}
+      if(plaque)signs.push(plaque);
+      for(const item of signs){item.material.map.dispose();item.material.dispose();item.geometry.dispose();}
       for(const child of group.children) if(child.isInstancedMesh) child.dispose();
       box.dispose();
-      for (const mesh of meshes) if (mesh.parent) mesh.geometry.dispose();
+
       for (const material of Object.values(materials)) material.dispose();
     },
   };
@@ -1675,8 +1744,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -2.75,
       onTrigger: () => {
         ovenStokeBoost = 1.0;
-        playSoftNoise(0.22, 0.045);
-        playChime([330, 440, 554.37], 0.06, 0.16, "triangle", 0.05);
       },
     });
     animHooks.push((dt, t) => {
@@ -1720,8 +1787,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -2.2,
       onTrigger: () => {
         brewTimer = 2.8;
-        playSoftNoise(0.28, 0.04);
-        playChime([523.25, 659.25, 783.99], 0.07, 0.18, "sine", 0.055);
       },
     });
     animHooks.push((dt, t) => {
@@ -1804,7 +1869,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -3.15,
       onTrigger: () => {
         jukePartySec = 5.5;
-        playChime([392, 493.88, 587.33, 783.99, 659.25], 0.085, 0.2, "square", 0.045);
       },
     });
     animHooks.push((dt, t) => {
@@ -1886,7 +1950,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -0.35,
       onTrigger: () => {
         pulseBoost = 1.0;
-        playChime([523.25, 783.99, 1046.5, 1318.5], 0.055, 0.16, "sine", 0.055);
       },
     });
     animHooks.push((dt, t) => {
@@ -1954,7 +2017,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -15 * s,
       onTrigger: () => {
         bellBounce = 1.0;
-        playChime([1046.5, 1318.5], 0.07, 0.28, "sine", 0.065);
       },
     });
     animHooks.push((dt, t) => {
@@ -2028,7 +2090,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -20 * s,
       onTrigger: () => {
         stBellRing = 1.0;
-        playChime([783.99, 987.77, 1174.66], 0.08, 0.25, "triangle", 0.06);
       },
     });
     animHooks.push((dt, t) => {
@@ -2096,7 +2157,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -10 * s,
       onTrigger: () => {
         spinBoost = 1.0;
-        playChime([587.33, 880, 1174.66], 0.065, 0.22, "sine", 0.055);
       },
     });
     animHooks.push((dt, t) => {
@@ -2141,8 +2201,6 @@ function buildProceduralRoom(creation, opts = {}) {
       z: -3.5,
       onTrigger: () => {
         hearthStoke = 1.0;
-        playSoftNoise(0.24, 0.045);
-        playChime([329.63, 440, 523.25], 0.07, 0.18, "triangle", 0.05);
       },
     });
     animHooks.push((dt, t) => {
@@ -2207,7 +2265,6 @@ function buildProceduralRoom(creation, opts = {}) {
       mainLight.intensity = lampsLit ? 2.35 : 0.42;
       lampShadeMesh.scale.setScalar(lampsLit ? 1.0 : 0.86);
       for (const b of pendantBulbs) b.visible = lampsLit;
-      playChime(lampsLit ? [523.25, 659.25] : [659.25, 440], 0.055, 0.12, "triangle", 0.05);
     },
   });
 
@@ -2462,8 +2519,8 @@ export function createInteriorAndTransitSystem({
     interiorGroup.visible = true;
     doorwayBeaconsGroup.visible = false;
 
-    playChime([440, 554.37, 659.25], 0.055, 0.14, "triangle", 0.05);
 
+    cityAudio.playSfx("door");
     const spawnLocal = {
       x: 0,
       y: 0,
@@ -2508,7 +2565,7 @@ export function createInteriorAndTransitSystem({
       }
     }
 
-    playChime([659.25, 523.25], 0.055, 0.14, "triangle", 0.05);
+    cityAudio.playSfx("door");
     return { ok: true, exteriorPose };
   }
 
@@ -2733,7 +2790,6 @@ export function createInteriorAndTransitSystem({
     };
 
     const pose = computePassengerPose(resolved.canonicalRideId, seat);
-    playChime([392, 523.25, 659.25], 0.055, 0.14, "triangle", 0.05);
     return {
       ok: true,
       rideId: resolved.canonicalRideId,
@@ -2786,7 +2842,6 @@ export function createInteriorAndTransitSystem({
 
     const [outX, outZ] = bestSpot || safeResolveExterior(vx + rightX * 3.0, vz + rightZ * 3.0);
     const lookYaw = computeVehicleHeadingFpYaw(vYaw);
-    playChime([587.33, 440], 0.055, 0.13, "triangle", 0.045);
 
     return {
       ok: true,
@@ -2841,7 +2896,6 @@ export function createInteriorAndTransitSystem({
       standX: Number.isFinite(seatTarget.standX) ? seatTarget.standX : sx - Math.sin(yaw) * 0.85,
       standZ: Number.isFinite(seatTarget.standZ) ? seatTarget.standZ : sz - Math.cos(yaw) * 0.85,
     };
-    playChime([440, 523.25], 0.05, 0.11, "sine", 0.04);
     return { ok: true, pose: getSeatPose() };
   }
 
@@ -3079,6 +3133,7 @@ export function createInteriorAndTransitSystem({
               if (hs.kind === "sit" && hs.seatTarget) {
                 return sitAt(hs.seatTarget);
               }
+              if (hs.id.endsWith("-door")) cityAudio.playSfx("door");
               hs.onTrigger?.();
               return { ok: true, id: hs.id, label };
             },

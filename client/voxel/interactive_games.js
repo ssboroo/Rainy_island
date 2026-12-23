@@ -1,5 +1,5 @@
 // GeminIsland — In-World 3D Voxel Mini-Games & Interactive Contraptions Engine.
-// Pure 3D micro-voxel boards, game pieces, physics arcs, AI opponents, and WebAudio synthesis.
+// Pure 3D micro-voxel boards, game pieces, physics arcs, AI opponents and visual effects.
 // All invisible raycast hit-boxes live exclusively on Three.js Layer 2 so GTAO / ShadowMap / RenderPass
 // never draw phantom shadows or extra draw calls.
 
@@ -7,74 +7,6 @@ import * as THREE from "three";
 import { Vox, buildVoxelMesh } from "./vox.js";
 
 export const INTERACTIVE_HIT_LAYER = 2;
-
-// ─── Procedural WebAudio Micro-Synth (unlocked only on user gesture) ──────────
-let audioCtx = null;
-
-function ensureAudio() {
-  if (typeof window === "undefined") return null;
-  const Ctor = window.AudioContext || window.webkitAudioContext;
-  if (!Ctor) return null;
-  if (!audioCtx) {
-    try {
-      audioCtx = new Ctor();
-    } catch {
-      return null;
-    }
-  }
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
-}
-
-function playTone(freq = 440, dur = 0.14, type = "triangle", gainPeak = 0.075, delaySec = 0) {
-  if (!audioCtx || audioCtx.state !== "running") return;
-  try {
-    const t0 = audioCtx.currentTime + delaySec;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(40, freq), t0);
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.02);
-  } catch {
-    // Ignore audio context edge errors
-  }
-}
-
-function playArpeggio(freqs, stepSec = 0.075, dur = 0.18, type = "triangle", gainPeak = 0.07) {
-  freqs.forEach((f, idx) => playTone(f, dur, type, gainPeak, idx * stepSec));
-}
-
-function playBurstNoise(dur = 0.16, gainPeak = 0.055, delaySec = 0) {
-  if (!audioCtx || audioCtx.state !== "running") return;
-  try {
-    const sr = audioCtx.sampleRate;
-    const len = Math.max(256, Math.floor(sr * dur));
-    const buf = audioCtx.createBuffer(1, len, sr);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      ch[i] = (Math.random() * 2 - 1) * Math.exp((-i / len) * 3.2);
-    }
-    const src = audioCtx.createBufferSource();
-    src.buffer = buf;
-    const gain = audioCtx.createGain();
-    const t0 = audioCtx.currentTime + delaySec;
-    gain.gain.setValueAtTime(gainPeak, t0);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(gain);
-    gain.connect(audioCtx.destination);
-    src.start(t0);
-  } catch {
-    // Ignore
-  }
-}
 
 // ─── Shared Invisible Raycast Hit Material (Layer 2 Only) ────────────────────
 const sharedHitMat = new THREE.MeshBasicMaterial({
@@ -398,20 +330,16 @@ function createTicTacToeController(creation, group, onEvent) {
       if (outcome.winner === 1) {
         playerWins++;
         rebuildTally();
-        playArpeggio([523.25, 659.25, 783.99, 1046.5], 0.075, 0.22, "triangle", 0.085);
         return `Naughts & Crosses — You beat Gemini Flash-Lite! (${playerWins}–${cpuWins})`;
       } else if (outcome.winner === 2) {
         cpuWins++;
         rebuildTally();
-        playArpeggio([440, 392, 329.63], 0.09, 0.22, "sawtooth", 0.055);
         return `Naughts & Crosses — Gemini Flash-Lite wins! (${playerWins}–${cpuWins})${quipSuffix}`;
       } else {
-        playArpeggio([440, 523.25, 440], 0.08, 0.18, "triangle", 0.065);
         return `Naughts & Crosses — Draw vs Gemini Flash-Lite!${quipSuffix}`;
       }
     }
     syncBoardMeshes();
-    playTone(who === 1 ? 587.33 : 440, 0.11, "triangle", 0.075);
     return quip ? `Gemini Flash-Lite — "${quip}"` : null;
   }
 
@@ -461,7 +389,6 @@ function createTicTacToeController(creation, group, onEvent) {
       }
     },
     trigger(action) {
-      ensureAudio();
       const idx = typeof action?.cell === "number" ? action.cell : -1;
       if (gameOver) {
         if (gameOver.age < 0.45) return null;
@@ -654,7 +581,6 @@ function createConnectFourController(creation, group, onEvent) {
       settled: false,
       isWin: false,
     });
-    playTone(who === 1 ? 523.25 : 392.0, 0.09, "triangle", 0.065);
 
     const outcome = checkConnectFourWin(grid);
     if (outcome) {
@@ -668,11 +594,9 @@ function createConnectFourController(creation, group, onEvent) {
       }
       const quipSuffix = quip ? ` · "${quip}"` : "";
       if (outcome.winner === 1) {
-        playArpeggio([523.25, 659.25, 783.99, 1046.5], 0.08, 0.24, "triangle", 0.085);
         return "Connect Four — Four in a row! You beat Gemini Flash-Lite!";
       }
       if (outcome.winner === 2) {
-        playArpeggio([440, 349.23, 293.66], 0.09, 0.24, "sawtooth", 0.055);
         return `Connect Four — Gemini Flash-Lite connected four!${quipSuffix}`;
       }
       return `Connect Four — Full frame draw vs Gemini Flash-Lite!${quipSuffix}`;
@@ -724,7 +648,6 @@ function createConnectFourController(creation, group, onEvent) {
       }
     },
     trigger(action) {
-      ensureAudio();
       const c = typeof action?.col === "number" ? action.col : -1;
       if (gameOver) {
         if (gameOver.age < 0.5) return null;
@@ -758,7 +681,6 @@ function createConnectFourController(creation, group, onEvent) {
             d.y = d.targetY;
             if (Math.abs(d.vy) > 1.2) {
               d.vy = -d.vy * 0.28;
-              playTone(220 + d.row * 35, 0.05, "sine", 0.045);
             } else {
               d.vy = 0;
               d.settled = true;
@@ -930,7 +852,6 @@ function createWhackAMoleController(creation, group) {
     extraRadius,
     setHovered() {},
     trigger(action) {
-      ensureAudio();
       const idx = typeof action?.hole === "number" ? action.hole : -1;
       const startingFresh = activeRoundSec <= 0;
       if (startingFresh) {
@@ -939,7 +860,6 @@ function createWhackAMoleController(creation, group) {
         rebuildScoreTower();
         timerBar.visible = true;
         spawnCooldown = 0.12;
-        playArpeggio([392, 523.25, 659.25], 0.06, 0.14, "square", 0.055);
       }
       if (idx >= 0 && idx < 9) {
         const h = holes[idx];
@@ -950,10 +870,8 @@ function createWhackAMoleController(creation, group) {
           score += h.golden ? 3 : 1;
           rebuildScoreTower();
           spawnBonkSparks(h.hx, h.hz);
-          playArpeggio(h.golden ? [659.25, 880, 1174.66] : [587.33, 880], 0.045, 0.12, "triangle", 0.08);
           return null;
         } else if (!startingFresh) {
-          playTone(190, 0.07, "sine", 0.045);
         }
       }
       return startingFresh ? "Whack-a-Mole — 22s round started! Bonk the critters!" : null;
@@ -970,7 +888,6 @@ function createWhackAMoleController(creation, group) {
         }
         if (activeRoundSec <= 0) {
           timerBar.visible = false;
-          playArpeggio([523.25, 659.25, 783.99, 1046.5], 0.08, 0.2, "triangle", 0.07);
         }
       } else {
         // Gentle idle peek every ~3.4s so the garden cabinet looks alive in the world
@@ -1133,8 +1050,6 @@ function createFloorPianoController(creation, group) {
     k.glowSec = 0.32;
     k.mesh.geometry = k.litGeo;
     if (withSound) {
-      playTone(PIANO_FREQS[idx], 0.36, "triangle", 0.085);
-      playTone(PIANO_FREQS[idx] * 2, 0.22, "sine", 0.03);
     }
     const nm = new THREE.Mesh(noteProto.geometry, noteProto.material);
     nm.position.set(k.kx, baseY + 0.28, 0);
@@ -1151,7 +1066,6 @@ function createFloorPianoController(creation, group) {
       riffBtn.scale.setScalar(action?.riff ? 1.18 : 1.0);
     },
     trigger(action) {
-      ensureAudio();
       if (action?.riff) {
         riffStep = 0;
         riffTimer = 0.01;
@@ -1185,7 +1099,6 @@ function createFloorPianoController(creation, group) {
           const kIdx = Math.max(0, Math.min(7, Math.floor(lx / keyW + 4)));
           if (kIdx !== lastWalkKey) {
             lastWalkKey = kIdx;
-            ensureAudio();
             strikeKey(kIdx, true);
           }
         } else {
@@ -1294,7 +1207,6 @@ function createSimonSynthController(creation, group) {
     const p = pads[idx];
     p.litTimer = dur;
     p.mesh.geometry = p.litGeo;
-    playTone(p.cfg.freq, dur, "triangle", 0.085);
   }
 
   function nextRound() {
@@ -1311,7 +1223,6 @@ function createSimonSynthController(creation, group) {
     extraRadius,
     setHovered() {},
     trigger(action) {
-      ensureAudio();
       const idx = typeof action?.pad === "number" ? action.pad : -1;
       if (sequence.length === 0) {
         nextRound();
@@ -1331,7 +1242,6 @@ function createSimonSynthController(creation, group) {
         const reached = Math.max(0, sequence.length - 1);
         sequence = [];
         rebuildSpire(0);
-        playArpeggio([220, 164.81], 0.12, 0.26, "sawtooth", 0.065);
         return `Simon Memory — Missed! Reached level ${reached}. Click to play again`;
       }
     },
@@ -1460,10 +1370,8 @@ function createLightsOutController(creation, group) {
     extraRadius,
     setHovered() {},
     trigger(action) {
-      ensureAudio();
       if (solved) {
         scrambleSolvable();
-        playTone(440, 0.12, "triangle", 0.07);
         return null;
       }
       const idx = typeof action?.rune === "number" ? action.rune : -1;
@@ -1471,11 +1379,9 @@ function createLightsOutController(creation, group) {
       toggleAt(idx);
       syncRunes();
       const litCount = state.filter(Boolean).length;
-      playTone(330 + litCount * 55, 0.14, "sine", 0.075);
       if (litCount === 9) {
         solved = true;
         capstone.visible = true;
-        playArpeggio([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.075, 0.28, "triangle", 0.085);
         return "Rune Shrine — All 9 bioluminescent runes ignited!";
       }
       return null;
@@ -1571,7 +1477,7 @@ function createStepSequencerController(creation, group) {
   playhead.position.z = 0.09;
   consoleGroup.add(playhead);
 
-  let playingAudio = false;
+  let paused = false;
   let stepAccum = 0;
   let curStep = 0;
 
@@ -1581,22 +1487,18 @@ function createStepSequencerController(creation, group) {
     extraRadius,
     setHovered() {},
     trigger(action) {
-      ensureAudio();
-      const wasSilent = !playingAudio;
-      playingAudio = true;
+      paused = !paused;
       if (typeof action?.row === "number" && typeof action?.step === "number") {
         const { row, step } = action;
         pattern[row][step] = !pattern[row][step];
         cells[row][step].geometry = pattern[row][step] ? rowGeos[row] : offGeo;
-        if (pattern[row][step]) {
-          playTone(SEQ_NOTES[row], 0.14, "triangle", 0.075);
-        }
-        return wasSilent ? "Step Sequencer — Live synth loop unmuted!" : null;
+        paused = false;
+        return null;
       }
-      playingAudio = !wasSilent;
-      return playingAudio ? "Step Sequencer — Playing 8-step voxel groove!" : "Step Sequencer — Muted";
+      return paused ? "Paused" : "Playing";
     },
     step(dt) {
+      if (paused) return;
       stepAccum += dt;
       if (stepAccum >= 0.22) {
         stepAccum -= 0.22;
@@ -1606,9 +1508,7 @@ function createStepSequencerController(creation, group) {
           for (let s = 0; s < 8; s++) {
             cells[r][s].position.z = s === curStep && pattern[r][s] ? 0.075 : 0.02;
           }
-          if (playingAudio && pattern[r][curStep]) {
-            playTone(SEQ_NOTES[r], 0.16, r === 0 ? "triangle" : "sine", 0.055);
-          }
+
         }
       }
     },
@@ -1691,7 +1591,6 @@ function createBasketballController(creation, group) {
     const m = new THREE.Mesh(ballProto.geometry, ballProto.material);
     m.position.copy(start);
     root.add(m);
-    playTone(310, 0.09, "triangle", 0.07);
     activeShots.push({ mesh: m, vx, vy, vz, g, age: 0, flightT, swish, pts: sp.pts, resolved: false });
   }
 
@@ -1703,11 +1602,9 @@ function createBasketballController(creation, group) {
       spotBalls.forEach((bm, i) => bm.scale.setScalar(action?.spot === i ? 1.24 : 1.0));
     },
     onInspectFocus() {
-      ensureAudio();
       launchShot(0);
     },
     trigger(action) {
-      ensureAudio();
       const idx = typeof action?.spot === "number" ? action.spot : Math.floor(Math.random() * 3);
       launchShot(idx);
       return null;
@@ -1733,8 +1630,6 @@ function createBasketballController(creation, group) {
             s.vx *= 0.15;
             s.vz *= 0.15;
             rimMesh.scale.set(1.06, 0.86, 1.06);
-            playBurstNoise(0.14, 0.05);
-            playArpeggio(s.pts === 3 ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 783.99], 0.06, 0.18, "triangle", 0.075);
             while (scoreGroup.children.length) scoreGroup.remove(scoreGroup.children[0]);
             for (let p = 0; p < Math.min(18, totalPoints); p++) {
               const pip = buildTallyPipMesh("#ff7426", 1.4);
@@ -1745,7 +1640,6 @@ function createBasketballController(creation, group) {
             s.vy = 2.8;
             s.vx = (Math.random() - 0.5) * 2.6;
             s.vz = 2.2;
-            playTone(185, 0.11, "square", 0.05);
           }
         }
         if (s.mesh.position.y <= 0.18 && s.vy < 0) {
@@ -1841,7 +1735,6 @@ function createSlotMachineController(creation, group) {
       r.spinningSec = 0.72 + idx * 0.42;
     });
     pendingOutcome = faces;
-    playArpeggio([330, 440, 554.37], 0.045, 0.1, "square", 0.055);
     return null;
   }
 
@@ -1853,11 +1746,9 @@ function createSlotMachineController(creation, group) {
       leverMesh.scale.setScalar(action?.spin ? 1.12 : 1.0);
     },
     onInspectFocus() {
-      ensureAudio();
       pullHandle();
     },
     trigger() {
-      ensureAudio();
       return pullHandle();
     },
     step(dt) {
@@ -1871,7 +1762,6 @@ function createSlotMachineController(creation, group) {
           r.spinningSec -= dt;
           if (r.spinningSec <= 0) {
             r.angle = r.targetAngle;
-            playTone(587.33, 0.08, "triangle", 0.07);
           } else {
             r.angle += (r.targetAngle - r.angle) * Math.min(1, dt * 6.5);
           }
@@ -1884,13 +1774,6 @@ function createSlotMachineController(creation, group) {
         pendingOutcome = null;
         const burstCount = a === bSym && bSym === c ? 18 : a === bSym || bSym === c || a === c ? 7 : 0;
         if (burstCount > 0) {
-          playArpeggio(
-            burstCount >= 18 ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99],
-            0.07,
-            0.22,
-            "triangle",
-            0.085,
-          );
           for (let i = 0; i < burstCount; i++) {
             const cm = new THREE.Mesh(coinProto.geometry, coinProto.material);
             cm.position.set((Math.random() - 0.5) * 0.4, Math.max(0.25, reelY - 0.45), frontZ + 0.08);
@@ -1967,7 +1850,7 @@ function createFireworksController(creation, group) {
   const particles = [];
   let idleSalvoTimer = 9.0 + (creation.id.charCodeAt(3) % 7);
 
-  function launchSalvo(count = 3, withAudio = true) {
+  function launchSalvo(count = 3) {
     for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(sparkGeos[(i * 2) % sparkGeos.length], sparkMat);
       m.position.set((i - (count - 1) * 0.5) * 0.35, launchY, 0);
@@ -1981,11 +1864,7 @@ function createFireworksController(creation, group) {
         vz: (Math.random() - 0.5) * 1.6,
         fuse: 0.92 + Math.random() * 0.18,
         palIdx: i % FW_PALETTES.length,
-        withAudio,
       });
-    }
-    if (withAudio) {
-      playTone(380, 0.25, "sine", 0.05);
     }
   }
 
@@ -1995,11 +1874,9 @@ function createFireworksController(creation, group) {
     extraRadius: 0,
     setHovered() {},
     onInspectFocus() {
-      ensureAudio();
       launchSalvo(3, true);
     },
     trigger() {
-      ensureAudio();
       launchSalvo(3, true);
       return "Fireworks Mortar — Salvo launched!";
     },
@@ -2026,10 +1903,6 @@ function createFireworksController(creation, group) {
           const origin = sh.mesh.position.clone();
           root.remove(sh.mesh);
           shells.splice(i, 1);
-          if (sh.withAudio) {
-            playBurstNoise(0.22, 0.065);
-            playArpeggio([783.99, 1046.5], 0.06, 0.2, "triangle", 0.045);
-          }
           for (let k = 0; k < 28; k++) {
             const theta = Math.random() * Math.PI * 2;
             const phi = Math.acos(2 * Math.random() - 1);
@@ -2126,16 +1999,10 @@ function createTeslaCoilController(creation, group) {
     extraRadius: 0,
     setHovered() {},
     onInspectFocus() {
-      ensureAudio();
       energizedSec = 5.5;
-      playBurstNoise(0.18, 0.05);
-      playArpeggio([110, 220, 440], 0.04, 0.25, "sawtooth", 0.045);
     },
     trigger() {
-      ensureAudio();
       energizedSec = 5.5;
-      playBurstNoise(0.2, 0.055);
-      playArpeggio([146.83, 293.66, 587.33], 0.04, 0.26, "sawtooth", 0.05);
       return "Tesla Coil — 500,000V voxel arc discharge!";
     },
     step(dt, t) {
@@ -2196,14 +2063,10 @@ function createGravityInverterController(creation, group) {
     extraRadius: 0,
     setHovered() {},
     onInspectFocus() {
-      ensureAudio();
       inverted = !inverted;
-      playArpeggio(inverted ? [261.63, 392, 523.25, 783.99] : [783.99, 523.25, 392, 261.63], 0.06, 0.2, "sine", 0.065);
     },
     trigger() {
-      ensureAudio();
       inverted = !inverted;
-      playArpeggio(inverted ? [261.63, 392, 523.25, 783.99] : [783.99, 523.25, 392, 261.63], 0.06, 0.2, "sine", 0.065);
       return inverted ? "Gravity Inverter — Flipped upside-down!" : "Gravity Inverter — Gravity restored!";
     },
     getPoseOffset(t) {
@@ -2254,7 +2117,7 @@ function createMarbleRunController(creation, group) {
   const chimeNotes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
   let autoTimer = 6.0;
 
-  function dropCascade(count = 5, withAudio = true) {
+  function dropCascade(count = 5) {
     for (let i = 0; i < count; i++) {
       const proto = marbleProtos[i % marbleProtos.length];
       const m = new THREE.Mesh(proto.geometry, proto.material);
@@ -2265,7 +2128,6 @@ function createMarbleRunController(creation, group) {
         delay: i * 0.24,
         u: 0,
         lastTier: 0,
-        withAudio,
       });
     }
   }
@@ -2276,11 +2138,9 @@ function createMarbleRunController(creation, group) {
     extraRadius: 0,
     setHovered() {},
     onInspectFocus() {
-      ensureAudio();
       dropCascade(5, true);
     },
     trigger() {
-      ensureAudio();
       dropCascade(6, true);
       return "Marble Run — Cascading glowing voxel marbles!";
     },
@@ -2312,9 +2172,6 @@ function createMarbleRunController(creation, group) {
         const tier = Math.floor(mb.u * 6);
         if (tier > mb.lastTier) {
           mb.lastTier = tier;
-          if (mb.withAudio) {
-            playTone(chimeNotes[tier % chimeNotes.length], 0.12, "sine", 0.055);
-          }
         }
       }
     },

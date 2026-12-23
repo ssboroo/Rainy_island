@@ -1,3 +1,4 @@
+import { cityVenue } from "./city_venues";
 import { UB_CITY_LAYOUT, UB_PARKING, UB_STREETS } from "./ub_streets";
 import { getCityProjectProfile } from "./city_project_profiles";
 import { RAINY_LANDMARK_IDS, RAINY_PROJECTS } from "./rainy_portfolio_data";
@@ -6,6 +7,11 @@ import { normalizeAndGroundBlueprint } from "./voxel_dsl";
 
 const palette = {
   stone: "#c5bdad",
+  copper: "#d48a51",
+  ice: "#a1e1ea",
+  midnight: "#243651",
+  pine: "#327867",
+  leaf: "#8ebc58",
   trim: "#e4dfd1",
   concrete: "#878e95",
   glass: "#3d6983",
@@ -41,90 +47,100 @@ function civicHall(): VoxelOp[] {
   for (const x of [-12, -8, -4, 3, 7, 11]) {
     ops.push(box(x, 2, 10, x + 1, 12, 11, "trim"));
   }
+  for(let j=0;j<4;j++) ops.push(box(-12+j*2,20+j,-9+j,12-j*2,21+j,9-j,j%2?"dark":"copper"));
+  for(const dir of [-1,1]){
+    for(let j=0;j<5;j++) {
+      const x=dir*(14+2*j);
+      ops.push(box(x,2,8,x+1,14,10,"trim"));
+    }
+    ops.push(box(dir*22-1,16,-8,dir*22+1,19,7,"copper"));
+  }
   return ops;
 }
 
-function cityBuilding(index: number, ring: number): { ops: VoxelOp[]; roof: number } {
-  const tower = ring === 0 || (ring === 1 && index % 3 === 0);
-  const podium = box(-13, 0, -9, 13, 2, 10, "concrete");
-  const entrance = box(-3, 2, 8, 3, 7, 10, "dark");
-
-  if (index === 0) {
-    // The curved, sloping profile of Blue Sky Tower, stepped in voxels.
-    const ops = [podium];
-    for (let y = 2; y < 54; y += 3) {
-      const left = -10 + Math.floor(y / 7);
-      const right = 13 - Math.floor(y / 4);
-      ops.push(box(left, y, -7, right, y + 3, 8, "glass"));
-      ops.push(box(left, y + 2, 8, right, y + 3, 9, "clear"));
-      ops.push(box(left, y, 8, left + 1, y + 2, 9, "dark"));
-    }
-    ops.push(entrance);
-    return { ops, roof: 55 };
-  }
-
-  const floors = tower ? 6 + index % 5 : 2 + (index * 3 + Math.floor(index / 4)) % 5;
-  const roof = 5 + floors * 4;
-  const variant = index % 8;
-  const wall = tower ? "glass" : "facade";
-  const profile = [7, 11, 9, 10, 8, 11, 8, 10][variant];
-  const warmWall = variant % 3 === 0 ? "brick" : "facadeShade";
+function cityBuilding(index: number, ring: number, venue: string): { ops: VoxelOp[]; roof: number } {
+  // Every storefront faces the entry trigger on +Z. Stay inside each block and
+  // within the 96-operation blueprint limit, including the highest towers.
+  const tower = index === 0 || ring === 0 || (ring === 1 && index%3 === 0);
+  const glass = tower || venue === "lab" || venue === "office";
+  const floors = tower ? 6 + index%5 : 2 + (index*3 + Math.floor(index/4))%4;
+  const roof = 9 + floors*4;
+  const width = 9 + index%4;
+  const body = venue==="studio" ? "brick" : venue==="arcade" ? "dark" : glass ? "glass" : "facade";
   const ops = [
-    podium,
-    box(-11, 2, -8, 11, tower ? 9 : roof, 8, wall),
-    box(-profile, 8, -7, profile, roof, 7, wall),
-    box(-profile - 1, roof - 1, -8, profile + 1, roof + 1, 8, tower ? "dark" : "concrete"),
-    entrance,
-    box(-11, 5, 8, -4, 7, 9, "glass"),
-    box(4, 5, 8, 11, 7, 9, "glass"),
-    box(-12, 8, 7, 12, 9, 10, "accent"),
+    box(-14,0,-10,14,2,11,"concrete"),
+    box(-13,2,-9,13,9,9,"dark"),
+    box(-14,8,-10,14,9,10,"trim"),
+    box(-11,3,9,11,7,10,"glass"),
+    box(-3,2,9,3,8,11,"dark"),
+    box(-2,2,11,2,7,12,"clear"),
+    box(0,2,12,1,7,13,"dark"),
+    box(-5,7,9,5,8,14,"copper"),
+    box(-4,7,13,4,8,14,"light"),
+    box(-4,1,10,4,2,14,"stone"),
+    box(-5,0,10,5,1,15,"trim"),
   ];
-  if (!tower) {
-    ops.push(box(-17, 0, -10, 17, 1, 11, "stone"));
-    const wingX = variant % 2 === 0 ? -16 : 12;
-    ops.push(box(wingX, 1, -10, wingX + 4, 11, 10, warmWall));
-    ops.push(box(wingX - 1, 11, -11, wingX + 5, 12, 11, "trim"));
-    ops.push(box(-10, 2, 7, 10, 5, 9, "glass"));
-    for (const x of [-10, -4, 3, 9]) {
-      ops.push(box(x, 4, 8, x + 1, 6, 9, warmWall));
+  for (const x of [-12,-8,-4,3,7,11]) ops.push(box(x,2,9,x+1,8,11,"facadeShade"));
+  for (const x of [-12,7]) {
+    ops.push(box(x,2,10,x+5,3,13,"stone"),box(x,3,10,x+5,4,13,"pine"),box(x+1,4,11,x+4,5,12,"leaf"));
+  }
+  if (index===0) {
+    // Asymmetric curved sail, pearl edge, blue glass ribbons.
+    for(let row=0;row<16;row++) {
+      const a=-11+Math.floor(row*row/26), b=12-Math.floor(row*row/19), y=9+row*3;
+      ops.push(box(a,y,-8,b,y+3,8,"glass"),box(a,y+2,-8,b,y+3,9,"clear"),
+        box(a,y,-8,a+1,y+3,9,"trim"),box(b-1,y,-8,b,y+3,8,"midnight"));
     }
+    return {ops, roof:57};
   }
-  if (variant === 4) {
-    for (const x of [-10, -5, 4, 9]) ops.push(box(x, 8, 8, x + 1, roof + 1, 9, "accent"));
-  } else if (variant === 5) {
-    ops.push(box(-10, roof, -7, 10, roof + 2, 7, "trim"));
-    ops.push(box(-8, roof + 2, -6, 8, roof + 3, 6, "glass"));
-  } else if (variant === 6) {
-    ops.push(box(-13, 7, -4, -9, roof - 1, 5, "accent"));
-    ops.push(box(9, 7, -4, 13, roof - 1, 5, "facadeShade"));
-  } else if (variant === 7) {
-    ops.push(box(-9, roof, -6, 0, roof + 5, 5, "trim"));
-    ops.push(box(-7, roof + 4, -5, -2, roof + 6, 4, "accent"));
-  }
-  if (tower) {
-    if (variant === 0) {
-      ops.push(box(-8, 8, -6, -6, roof + 3, 6, "clear"), box(6, 12, -6, 8, roof + 3, 6, "trim"));
-    } else if (variant === 1) {
-      ops.push(box(-12, 9, -5, -10, roof, 5, "trim"), box(-5, roof, -5, 6, roof + 6, 5, "glass"));
+  const terrace = venue==="residence" || venue==="gallery" || index%4===2;
+  const split = venue==="lab" || venue==="arcade";
+  const sash = venue==="studio" ? "copper" : glass ? "midnight" : "trim";
+  const skyline = venue==="studio" ? 4 : terrace ? 3 : split ? 5 : 2;
+  for (let j=0;j<floors;j++) {
+    const y=9+4*j;
+    const w=width-(terrace && j>=floors-2 ? 2 : 0);
+    ops.push(box(-w,y,-8,w,y+4,8,body),box(-w-1,y,-9,w+1,y+1,9,sash));
+    if (glass) {
+      ops.push(box(-w+1,y+1,8,w-1,y+3,9,j%3===0?"ice":"clear"),
+        box(w,y+1,-7,w+1,y+3,7,"clear"),box(-w-1,y+1,-7,-w,y+3,7,"clear"),
+        box(-w+1,y+1,-9,w-1,y+3,-8,"clear"));
     } else {
-      ops.push(box(-3, roof, -3, 4, roof + 3, 3, "concrete"));
+      for (let k=-3;k<=3;k+=2) {
+        const x=Math.round(k*w/4);
+        ops.push(box(x-1,y+1,8,x+1,y+3,9,(index+k+j)%6===0?"light":"glass"));
+      }
+      ops.push(box(w,y+1,-6,w+1,y+3,6,"glass"),box(-w-1,y+1,-6,-w,y+3,6,"glass"),
+        box(-w+1,y+1,-9,w-1,y+3,-8,"glass"));
+    }
+    if(terrace) ops.push(box(-w,y+1,9,0,y+2,10,j%2?"leaf":"pine"));
+  }
+  const w=width-(terrace?2:0);
+  ops.push(box(-w-1,roof,-9,w+1,roof+1,9,"trim"));
+  if(split) {
+    ops.push(box(-3,9,8,3,roof+3,10,"midnight"),box(-1,10,10,1,roof+2,11,"accent"),
+      box(-4,roof,-5,4,roof+5,5,"dark"),box(-4,roof+3,-5,4,roof+4,5,"ice"));
+  } else if(venue==="studio") {
+    for(const x of [-6,0,6]) {
+      ops.push(box(x-2,roof+1,-6,x+2,roof+2,6,"copper"),box(x-2,roof+2,-6,x,roof+4,6,"ice"));
+    }
+  } else if(terrace) {
+    ops.push(box(-w,roof+1,-8,w,roof+2,8,"pine"),box(-w+1,roof+2,-7,w-1,roof+3,-4,"leaf"),
+      box(-3,roof+1,-3,4,roof+3,4,"facade"));
+  } else {
+    ops.push(box(-w+1,roof+1,-7,w-1,roof+2,6,"midnight"));
+    for(const x of [-6,-2,2,6])ops.push(box(x-1,roof+2,-5,x+1,roof+3,4,"clear"));
+  }
+  if (venue==="retail" || venue==="arcade") {
+    for(let i=-4;i<=4;i++) ops.push(box(i*3-1,7,10,i*3+2,8,13,i%2?"accent":"trim"));
+  } else if(venue==="clinic") {
+    ops.push(box(-3,11,9,3,13,10,"pine"),box(-1,9,9,1,15,10,"pine"));
+  } else {
+    for(const x of [-w,-Math.floor(w/2),Math.floor(w/2),w]) {
+      ops.push(box(x-1,9,9,x,roof+1,10,index%2?"copper":split?"ice":"trim"));
     }
   }
-  for (let y = 10; y < roof - 1; y += 4) {
-    for (let x = -profile + 2; x < profile - 1; x += 5) {
-      const window = (x + y + index) % 7 === 0 ? "light" : tower ? "clear" : "glass";
-      ops.push(box(x, y, 7, x + 2, y + 2, 8, window));
-      ops.push(box(x, y, -8, x + 2, y + 2, -7, window));
-    }
-    if (!tower && variant % 2 === 0) {
-      ops.push(box(-profile + 1, y - 1, 8, -1, y, 10, "concrete"));
-      ops.push(box(1, y - 1, 8, profile - 1, y, 10, "concrete"));
-    } else {
-      ops.push(box(-profile - 1, y, -5, -profile, y + 2, 5, "clear"));
-      ops.push(box(profile, y, -5, profile + 1, y + 2, 5, "clear"));
-    }
-  }
-  return { ops, roof: roof + (variant === 7 || (tower && variant === 1) ? 6 : tower || variant === 5 ? 3 : 1) };
+  return {ops, roof:roof+skyline+1};
 }
 
 function storefront(cinema: boolean): { ops: VoxelOp[]; roof: number } {
@@ -149,7 +165,21 @@ function storefront(cinema: boolean): { ops: VoxelOp[]; roof: number } {
   } else {
     ops.push(box(-1, 10, 8, 1, 14, 9, "accent"), box(-3, 11, 8, 3, 13, 9, "accent"));
   }
-  return { ops, roof: cinema ? 18 : height };
+  // Framed lobby doors, deep marquee, illuminated piers and roof garden.
+  ops.push(box(-2,2,8,2,7,9,"glass"), box(0,2,9,1,7,10,"copper"),
+    box(-5,0,8,5,1,13,"trim"),box(-4,1,8,4,2,12,"stone"),
+    box(-width+1,height,-6,width-1,height+1,6,"pine"),
+    box(-width+2,height+1,-5,width-2,height+2,-3,"leaf"));
+  for (const dir of [-1,1]) {
+    const x=dir*(width-2);
+    ops.push(box(x-1,2,8,x+1,height+2,9,"copper"),box(x,3,9,x+1,height+1,10,"light"),
+      box(x-2,2,10,x+2,3,12,"stone"),box(x-2,3,10,x+2,4,12,"leaf"));
+  }
+  if(cinema) {
+    for(let j=0;j<4;j++)ops.push(box(-8+j*2,16+j,-4,8-j*2,17+j,5,j%2?"copper":"dark"));
+    for(let j=-3;j<=3;j++)ops.push(box(j*2,12,8,j*2+1,14,9,"accent"));
+  }
+  return { ops, roof: cinema ? 20 : height+2 };
 }
 
 function mixFacadeColor(a: string, b: string, fraction: number): string {
@@ -328,10 +358,10 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
       if (!entry) return creation;
       const { project, index } = entry;
       const profile = getCityProjectProfile(project.id);
-      const isCinema = project.id === "rainy-movie" || project.id === "cinema3d";
+      const isCinema = cityVenue(project.id,project.kind) === "cinema";
       const isStorefront = isCinema || project.id === "itsupport";
-      const { ops, roof } = isStorefront ? storefront(isCinema) : cityBuilding(index, project.ring);
-      if (profile && !isStorefront) ops.push(box(-8, 4, 9, 8, 5, 10, "accent"));
+      const { ops, roof } = isStorefront ? storefront(isCinema) : cityBuilding(index, project.ring, cityVenue(project.id,project.kind));
+      if (profile && !isStorefront) ops.push(box(-4, 8, 10, 4, 9, 11, "accent"));
       const accent = profile?.accent ?? project.accentHex;
       const tints = ["#dbd3c1", "#b4c4c5", "#d1ae92", "#c7c8b2", "#d3c2bd", "#b6bdce"];
       const facade = mixFacadeColor(tints[(index * 5 + Math.floor(index / 7)) % tints.length], project.colorHex, 0.21 + (index % 9) * 0.024);
@@ -362,6 +392,6 @@ export function applyUlaanbaatarLayout(seed: Omit<WorldStateSnapshot, "myCreatio
           id: `ub-street-light-${x}-${z}`, kind: "lamp_post" as const, x, z, yaw: 0,
         }))),
     ],
-    lastWeaveNote: "BORO ISLAND · Улаанбаатар — хотын 6 бүс, 55 бүтээл, 80 явган зорчигч.",
+    lastWeaveNote: `Boro Portfolio · Улаанбаатар — хотын 6 бүс, ${RAINY_PROJECTS.length} бүтээл, 80 явган зорчигч.`,
   };
 }

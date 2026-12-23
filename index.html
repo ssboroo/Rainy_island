@@ -31,7 +31,7 @@
     <meta name="twitter:title" content="Boro Portfolio" />
     <meta
       name="twitter:description"
-      content="Улаанбаатарын төрх, хотын хөдөлгөөн, 55 бүтээлийг нэгтгэсэн 3D воксел портфолио."
+      content="Улаанбаатарын төрх, хотын хөдөлгөөн, 60 бүтээлийг нэгтгэсэн 3D воксел портфолио."
     />
 
     <!-- Apple Web App -->
@@ -221,9 +221,9 @@
         type="button"
         id="cam-audio-btn"
         class="cam-recenter-btn cam-icon-only-btn"
-        aria-label="Toggle Mongolian soundscape"
+        aria-label="Дууны эффект / Toggle sound effects"
         aria-pressed="false"
-        title="Морин хуур ба байгалийн дуу / Soundscape"
+        title="Хөдөлгөөн, цэс, хаалганы чимээ / Sound effects"
       >
         <svg id="cam-audio-icon-on" class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -570,18 +570,9 @@
       </div>
     </div>
 
-    <!-- Lightweight WebGL Fallback Portfolio View (shown only if WebGL is unavailable) -->
-    <section id="rw-webgl-fallback" class="rw-webgl-fallback" hidden aria-label="Boro Portfolio">
-      <div class="rw-fallback-inner">
-        <h1>Boro Portfolio</h1>
-        <p>Миний бүтээлүүд. Миний ертөнц. (Таны төхөөрөмж 3D WebGL дэмжээгүй тул бүтээлүүдийн цэгцтэй жагсаалтыг харуулж байна.)</p>
-        <div id="rw-webgl-fallback-grid" class="rw-fallback-grid"></div>
-      </div>
-    </section>
-
     <dialog id="avatar-dialog" class="avatar-dialog" closedby="any" aria-label="Character customizer"></dialog>
     <dialog id="portfolio-dialog" class="portfolio-dialog" closedby="any" aria-label="Boro Portfolio"></dialog>
 
-    <script type="module" src="/client/app.js"></script>
+    <script type="module" src="/client/entry.js"></script>
   </body>
 </html>

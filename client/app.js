@@ -1,4 +1,4 @@
-import "./city-hud.js";
+import { loadCity } from "./city_data.js";
 import { createMeadowWorldEngine } from "./voxel/meadow_engine.js";
 import { createCharacterBuilderController } from "./character_builder.js";
 import { createMultiplayerClient } from "./multiplayer_client.js";
@@ -9,7 +9,6 @@ import { createWorldHudV3 } from "./world_hud_v3.js";
 import {
   RAINY_I18N,
   RAINY_PROFILE,
-  getAllPortfolioProjects,
   safePublicUrl,
 } from "../src/rainy_portfolio_data.ts";
 
@@ -461,28 +460,6 @@ async function reportTrafficIncidentToObserver(incident) {
   }
 }
 
-function showWebglFallback() {
-  const fb = document.getElementById("rw-webgl-fallback");
-  const grid = document.getElementById("rw-webgl-fallback-grid");
-  if (!fb) return;
-  if (grid) {
-    const projects = getAllPortfolioProjects();
-    grid.innerHTML = projects
-      .map((p) => {
-        
-        return `
-          <article class="rw-fallback-card">
-            <h3>${escapeOverlayHtml(p.title)}</h3>
-            <p>${escapeOverlayHtml(p.summary?.mn || "")}</p>
-            <div class="rw-fallback-meta">Ашигласан технологи · ${escapeOverlayHtml(p.tech || "—")}</div>
-          </article>
-        `;
-      })
-      .join("");
-  }
-  fb.hidden = false;
-}
-
 try {
   engine = createMeadowWorldEngine(
     worldCanvas,
@@ -616,8 +593,7 @@ try {
     { ogMode: isOgCapture },
   );
 } catch (err) {
-  console.error("WebGL initialization failed; rendering fallback portfolio:", err);
-  showWebglFallback();
+  throw new Error("WebGL initialization failed", { cause: err });
 }
 
 window.__geminIslandCam = () => engine?.getCameraState?.();
@@ -743,7 +719,6 @@ window.__rainyPortfolioUI = portfolioUI;
 
 miniGames = createMongolianMiniGamesController({
   getLocale: () => portfolioUI?.getLocale?.() || "mn",
-  getSoundscape: () => engine?.getSoundscape?.(),
   onVisitDistrictProject(project) {
     if (!project) return;
     hoverCard.hidden = true;
@@ -916,15 +891,16 @@ camAudioBtn?.addEventListener("click", () => {
     snd.isMuted()
       ? portfolioUI?.getLocale?.() === "mn"
         ? "Дуу хаагдлаа"
-        : "Soundscape muted"
+        : "Sound effects muted"
       : portfolioUI?.getLocale?.() === "mn"
-        ? "Морин хуур ба талын салхи аслаа"
-        : "Mongolian morin khuur & steppe wind enabled",
+        ? "Хөдөлгөөн, цэс, хаалганы чимээг нээлээ"
+        : "Movement, menu and door sounds enabled",
     2400,
   );
   camAudioBtn.blur();
 });
 syncAudioButtonUI();
+document.addEventListener("city-audio-change", syncAudioButtonUI);
 
 recenterBtn?.addEventListener("click", () => {
   if (engine?.isHorseRiding?.()) engine.setHorseRiding(false);
@@ -1534,7 +1510,7 @@ function handleWorldMessage(msg) {
   }
 }
 
-if (!isOgCapture) {
+function connectToWorld() {
   mpClient = createMultiplayerClient({
     multiplayerEnabled: !isOgCapture,
     getLocalPose: () => engine?.getLocalMultiplayerPose?.(),
@@ -1574,46 +1550,47 @@ if (!isOgCapture) {
   });
 }
 
-window.__geminIslandMp = mpClient;
-
 async function initWorld() {
   try {
-    const res = await fetch("/api/world", {
-      headers: buildVisitorHeaders(),
-    });
-    if (res.ok) {
-      worldData = await res.json();
-      if (worldData?.visitorToken) storeVisitorToken(worldData.visitorToken);
-      myCreationId = worldData.myCreationId || myCreationId || null;
-      engine?.applyWorldSnapshot?.(worldData);
-      if (!isOgCapture) {
-        if (myCreationId) {
-          uiState = "placed";
-          syncDockUI();
-        } else if (worldData.myActiveJob) {
-          startTrackingJob(worldData.myActiveJob);
-        } else {
-          uiState = "idle";
-          syncDockUI();
-        }
+    const { world, live } = await loadCity(buildVisitorHeaders());
+    worldData = world;
+    if (world.visitorToken) storeVisitorToken(world.visitorToken);
+    myCreationId = world.myCreationId || null;
+    engine.applyWorldSnapshot(world);
+    const destination = urlParams.get("project");
+    if (destination) {
+      const place = world.creations.find(c => c.id === "rainy-proj-" + destination);
+      if (place) engine.focusOn(place.x, place.z, 1.65);
+    }
+    if (!isOgCapture) {
+      if (myCreationId) {
+        uiState = "placed";
+        syncDockUI();
+      } else if (world.myActiveJob) {
+        startTrackingJob(world.myActiveJob);
+      } else {
+        uiState = "idle";
+        syncDockUI();
       }
     }
-  } catch (err) {
-    console.error("Failed to fetch initial world:", err);
-  }
-
-  hideLoadingIndicator();
-
-  // Direct 3D entry into BORO ISLAND plaza — no blocking start screen or auto-intro
-  document.body.dataset.introState = "direct";
-  if (urlParams.get("owner") === "1") {
-    worldHudV3?.openOwnerAuth?.();
-  }
-
-  refreshLiveFeeds();
-  if (!isOgCapture) {
-    setInterval(refreshLiveFeeds, 90_000);
-    setInterval(refreshDailyEligibility, 10 * 60_000);
+    document.body.dataset.introState = "direct";
+    if (!live) {
+      showToast(portfolioUI.getLocale() === "mn" ? "Хотын хадгалсан хувилбар" : "Exploring a saved city", 4800);
+      return;
+    }
+    if (urlParams.get("owner") === "1") worldHudV3?.openOwnerAuth?.();
+    refreshLiveFeeds();
+    if (!isOgCapture) {
+      connectToWorld();
+      window.__geminIslandMp = mpClient;
+      setInterval(refreshLiveFeeds, 90_000);
+      setInterval(refreshDailyEligibility, 10 * 60_000);
+    }
+  } catch (error) {
+    console.error("Could not load the city", error);
+    location.replace("/?view=map");
+  } finally {
+    hideLoadingIndicator();
   }
 }
 

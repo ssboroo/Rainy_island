@@ -1,3 +1,4 @@
+import { cityAdditions } from "./latest_projects";
 import { UB_LOTS } from "./ub_streets";
 import { getCityProjectProfile } from "./city_project_profiles";
 
@@ -405,7 +406,7 @@ interface RawProjectDef {
 }
 
 const RAW_PROJECTS: RawProjectDef[] = [
-  // ===================== RING 0: 10 FLAGSHIP GERS (1–10) =====================
+  // ===================== RING 0: 10 FLAGSHIP GERS =====================
   {
     id: "studio",
     repoName: "rainy.studio",
@@ -470,17 +471,17 @@ const RAW_PROJECTS: RawProjectDef[] = [
   {
     id: "rainy-island",
     repoName: "Rainy_island",
-    title: "RAINY Island",
-    stationMn: "Арлын өргөө",
-    stationEn: "Voxel Island Hub",
+    title: "Boro Portfolio",
+    stationMn: "Бүтээлийн хот",
+    stationEn: "City of projects",
     kind: "game",
     tech: "TypeScript / 3D",
     summaryMn:
-      "RAINY-ийн бүтээлүүдийг 3D воксель арал, нүүдлийн гэр бууц болгон амилуулсан интерактив ертөнц.",
+      "Улаанбаатараас сэдэвлэсэн 3D хотод алхаж, машин жолоодож, төслийн барилгуудаар зочлоорой.",
     summaryEn:
-      "An interactive 3D voxel island transforming RAINY's portfolio into a living Mongolian ger camp.",
-    featuresMn: ["3D воксель гэр бууц", "Хамтын орон зай", "Монгол / English хөтөч"],
-    featuresEn: ["3D voxel ger camp", "Shared live world", "Bilingual MN / EN guide"],
+      "Explore projects by walking or driving through a voxel city inspired by Ulaanbaatar.",
+    featuresMn: ["Хотын газрын зураг", "Барилга доторх үзэсгэлэн", "Хоёр хэлтэй танилцуулга"],
+    featuresEn: ["Interactive street map", "Indoor exhibits", "Bilingual MN / EN guide"],
     statusMn: "3D Портфолио ертөнц",
     statusEn: "3D Portfolio world",
     colorHex: "#95c9a3",
@@ -607,7 +608,7 @@ const RAW_PROJECTS: RawProjectDef[] = [
     emblem: "pharmacy",
   },
 
-  // ===================== RING 1: 18 CORE PLATFORMS & STUDIOS (11–28) =====================
+  // ===================== RING 1: 18 CORE PLATFORMS & STUDIOS =====================
   {
     id: "chatbot",
     repoName: "Rainychatbot",
@@ -968,7 +969,7 @@ const RAW_PROJECTS: RawProjectDef[] = [
     emblem: "leaf",
   },
 
-  // ===================== RING 2: 26 SPECIALIZED TOOLS & EXPERIMENTS (29–54) =====================
+  // ===================== RING 2: 26 SPECIALIZED TOOLS & EXPERIMENTS =====================
   {
     id: "vyron",
     repoName: "VYRON",
@@ -1659,7 +1660,7 @@ export const RAINY_PROJECTS: RainyProject[] = [
   ...existingProjects,
   {
     id: "rainy-movie",
-    repoName: "Rainy-movie",
+    repoName: "Rainy_movie",
     creationId: "rainy-proj-rainy-movie",
     title: "KINOMON · Rainy Movie",
     stationName: { mn: "Кино төв", en: "Cinema" },
@@ -1685,6 +1686,7 @@ export const RAINY_PROJECTS: RainyProject[] = [
     ring: 0,
     ...UB_LOTS[2],
   },
+  ...cityAdditions(existingProjects.length + 1),
 ];
 
 export function getDistrictById(id: RainyDistrictId): RainyDistrictDef {
@@ -1710,6 +1712,7 @@ export function filterProjectsByDistrict(
       p.stationName.en,
       p.summary.mn,
       p.summary.en,
+      ...p.features.mn, ...p.features.en,
       distDef.name.mn,
       distDef.name.en,
       cityProfile?.building.mn ?? "",
@@ -1739,6 +1742,7 @@ export function filterProjectsByKind(
       p.stationName.en,
       p.summary.mn,
       p.summary.en,
+      ...p.features.mn, ...p.features.en,
     ]
       .join(" ")
       .toLowerCase();
@@ -1870,9 +1874,9 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     mapMailbox: "Өртөөний шуудан · Холбоо",
     mapOvoo: "Алтан Овоо · Өв соёл",
     mapHerds: "Машины зогсоол",
-    mapRing1: "1-р цагираг · Төвийн барилгууд (1–10)",
-    mapRing2: "2-р цагираг · Хотын бүсүүд (11–28)",
-    mapRing3: "3-р цагираг · Өртөө ба урлангууд (29–54)",
+    mapRing1: "1-р цагираг · Төвийн барилгууд",
+    mapRing2: "2-р цагираг · Хотын бүсүүд",
+    mapRing3: "3-р цагираг · Өртөө ба урлангууд",
     contactTitle: "Boro Portfolio · Холбоо барих",
     contactIntro:
       "Хамтын ажиллагаа, төслийн санал болон холбогдох баталгаатай сувгууд.",
@@ -1981,9 +1985,9 @@ export const RAINY_I18N: Record<Locale, Record<string, string>> = {
     mapMailbox: "Örtöö Post · Contact",
     mapOvoo: "Sacred Ovoo · Heritage",
     mapHerds: "Parking",
-    mapRing1: "Ring 1 · Central Squares (1–10)",
-    mapRing2: "Ring 2 · City Quarters (11–28)",
-    mapRing3: "Ring 3 · Relays & Workshops (29–54)",
+    mapRing1: "Ring 1 · Central Squares",
+    mapRing2: "Ring 2 · City Quarters",
+    mapRing3: "Ring 3 · Relays & Workshops",
     contactTitle: "Boro Portfolio · Contact",
     contactIntro:
       "Reach out for partnerships, collaborations, or software projects via the verified channels below.",

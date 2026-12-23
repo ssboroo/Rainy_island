@@ -18,7 +18,7 @@ import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { buildMongolianArchitectureV2Group } from "./mongolian_architecture_v2.js";
 import { createWorldAtmosphere } from "./world_atmosphere.js";
-import { createMongolianSoundscape } from "./soundscape.js";
+import { cityAudio as soundscape } from "./soundscape.js";
 import { VillagerAgent, buildBatchedWorldProps, buildWorldPropMesh } from "./villagers.js";
 import {
   RemotePlayerManager,
@@ -3367,7 +3367,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   scene.add(skyDome);
 
   // RAINY WORLD V3 — Dynamic Time-of-Day, Ulaanbaatar Sync, Weather, Seasons, Quality & Soundscape
-  const soundscape = createMongolianSoundscape();
+
   const worldAtmosphere = createWorldAtmosphere({
     scene,
     renderer,
@@ -6566,7 +6566,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           refreshInteractionTarget();
           return;
         }
-        if (fp.jumpY <= 0.002) {
+        if (!horseRiding && fp.jumpY <= 0.002 && fp.jumpVy <= 0) {
+          soundscape.playSfx("jump");
           fp.jumpVy = 5.2;
         }
       }
@@ -7110,6 +7111,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             fp.jumpY += fp.jumpVy * dt;
             fp.jumpVy -= 15.5 * dt;
             if (fp.jumpY <= 0) {
+              soundscape.playSfx("land");
               fp.jumpY = 0;
               fp.jumpVy = 0;
             }
@@ -7273,6 +7275,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           fp.jumpY += fp.jumpVy * dt;
           fp.jumpVy -= 15.5 * dt;
           if (fp.jumpY <= 0) {
+            soundscape.playSfx("land");
             fp.jumpY = 0;
             fp.jumpVy = 0;
           }
@@ -7679,6 +7682,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       }
     }
 
+    const moving = fp.active && !ogMode && !interiorSystem.isRiding() && !interiorSystem.isSitting();
+    soundscape.motion(moving ? fp.horizSpeed : 0, dt, horseRiding, fp.jumpY > 0);
     // 4. Step remote multiplayer peers & contextual [E] interaction scanner
     remotePlayers.group.visible = !ogMode;
     if (!ogMode) {
@@ -7783,7 +7788,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       if (parked) parked.group.visible = !horseRiding;
     }
     playerCar.visible = horseRiding && fp.active;
-    if (horseRiding) soundscape.playSfx("chime");
+    soundscape.motion(0,0,false,false);
     return horseRiding;
   }
 
@@ -7909,7 +7914,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     setCameraPreset,
     setEnvironmentState: (patch, instant = false) => {
       const next = worldAtmosphere.setState(patch, instant);
-      soundscape.setWeather(next.weather);
+
       return next;
     },
     getEnvironmentState: () => worldAtmosphere.getState(),

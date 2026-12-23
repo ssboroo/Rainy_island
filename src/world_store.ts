@@ -342,7 +342,15 @@ export class WorldStore {
           for (const dc of disk.creations) {
             if (!dc || typeof dc.id !== "string") continue;
             if (migratedCityLayout && dc.isSeed) continue;
-            byId.set(dc.id, dc);
+            // Refresh only bundled architecture. Keep saved placements, owner edits
+            // to other creations, vehicles and all community builds intact.
+            const bundled = byId.get(dc.id);
+            if (dc.isSeed && bundled?.isSeed && bundled.architecture === "urban" &&
+                bundled.category === "building" && !dc.blueprint?.palette?.midnight) {
+              byId.set(dc.id, { ...dc, blueprint: bundled.blueprint });
+            } else {
+              byId.set(dc.id, dc);
+            }
           }
           this.creations = [...byId.values()].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
         }

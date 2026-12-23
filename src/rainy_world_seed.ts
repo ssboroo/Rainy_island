@@ -391,7 +391,7 @@ function buildProjectEmblemPart(kind: ProjectEmblemKind): VoxelPart {
 }
 
 /**
- * Builds one of RAINY Khanate's 54 unique authentic Mongolian architectural landmarks
+ * Builds one of RAINY Khanate's unique authentic Mongolian architectural landmarks
  * (11 distinct Mongolian archetypes: Royal Gers, Creative Palaces, Royal Sound Towers,
  * Silk Road Trading Complexes, Imperial Marketplaces, Technology Academies,
  * Eternal Sky Intelligence Palaces, Merchant HQs, Imperial Admin Complexes,
@@ -1339,7 +1339,7 @@ export function buildHeritageSeedWorld(): Omit<WorldStateSnapshot, "myCreationId
     isSeed: true,
   });
 
-  // 2. All 54 RAINY Product Landmarks arranged across 6 Imperial Districts & 3 Concentric Rings
+  // 2. All RAINY Product Landmarks arranged across 6 Imperial Districts & 3 Concentric Rings
   RAINY_PROJECTS.forEach((proj, idx) => {
     creations.push({
       id: proj.creationId,
@@ -2128,6 +2128,6 @@ export function buildHeritageSeedWorld(): Omit<WorldStateSnapshot, "myCreationId
     contributorCount: RAINY_PROJECTS.length,
     contributionCount: RAINY_PROJECTS.length,
     lastWeaveNote:
-      "BORO ISLAND — 13th-century Mongolian digital world: BORO ISLAND · Төв өргөө, 6 districts, 54 real creations & 20 steppe horses.",
+      "BORO ISLAND — 13th-century Mongolian digital world: BORO ISLAND · Төв өргөө, 6 districts, 60 real creations & 20 steppe horses.",
   };
 }

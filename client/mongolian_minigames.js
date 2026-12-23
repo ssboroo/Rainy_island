@@ -23,7 +23,6 @@ const SHAGAI_GLYPHS = {
 
 export function createMongolianMiniGamesController({
   getLocale,
-  getSoundscape,
   onVisitDistrictProject,
 }) {
   const modal = document.getElementById("rainy-games-modal");
@@ -167,7 +166,6 @@ export function createMongolianMiniGamesController({
       race.phase = "racing";
       raceNote = "";
       lastRaceTs = 0;
-      getSoundscape?.()?.playSfx("fanfare");
       startRaceLoop();
     });
     bodyEl.querySelector("#rw-race-spur")?.addEventListener("click", triggerRaceSpur);
@@ -183,7 +181,6 @@ export function createMongolianMiniGamesController({
     if (race.phase !== "racing") return;
     const isMn = getLocale() === "mn";
     const { quality } = spurPlayerHorse(race);
-    getSoundscape?.()?.playSfx("hoof");
     raceNote =
       quality === "perfect"
         ? isMn ? "Төгс хэмнэл! Хурд нэмэгдлээ!" : "Perfect rhythm! Speed surge!"
@@ -204,7 +201,6 @@ export function createMongolianMiniGamesController({
       if (race.phase === "racing") {
         raceRaf = requestAnimationFrame(tick);
       } else {
-        getSoundscape?.()?.playSfx("fanfare");
       }
     };
     raceRaf = requestAnimationFrame(tick);
@@ -270,7 +266,6 @@ export function createMongolianMiniGamesController({
       shagaiScore += res.points;
       shagaiBest = Math.max(shagaiBest, shagaiScore);
       shagaiHistory.push(res);
-      getSoundscape?.()?.playSfx(res.combo === "dorvon_berkh" ? "fanfare" : "shagai");
       renderShagai();
     });
 
@@ -417,7 +412,6 @@ export function createMongolianMiniGamesController({
       archScore += res.points;
       archBest = Math.max(archBest, archScore);
       archWind = Math.round(((Math.random() * 1.4) - 0.7) * 10) / 10;
-      getSoundscape?.()?.playSfx(res.ring === "bullseye" ? "fanfare" : "bow");
       renderArchery();
     });
 
@@ -504,7 +498,6 @@ export function createMongolianMiniGamesController({
         const distId = btn.dataset.questDist;
         const projId = btn.dataset.questProj;
         recordDistrictVisit(distId);
-        getSoundscape?.()?.playSfx("fanfare");
         close();
         if (projId) onVisitDistrictProject?.(projId);
       });

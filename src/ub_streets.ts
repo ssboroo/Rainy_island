@@ -4,7 +4,9 @@ const blockX = [-105, -85, -65, -45, -25, 25, 45, 65, 85, 105];
 const blockZ = [-80, -54, -28, 28, 54, 80];
 
 export const UB_LOTS = blockZ.flatMap((z) => blockX.map((x) => ({ x, z, yaw: 0 })))
-  .sort((a, b) => Math.abs(a.x) + Math.abs(a.z) - Math.abs(b.x) - Math.abs(b.z));
+  .sort((a, b) => Math.abs(a.x) + Math.abs(a.z) - Math.abs(b.x) - Math.abs(b.z))
+  // The north-west corner needs an inland setback. Keep the historic indices fixed.
+  .map(lot => lot.x === -105 && lot.z === -80 ? { ...lot, x: -101, z: -74 } : lot);
 
 export const UB_STREETS: WorldPath[] = [
   ...[-93, -67, -41, 41, 67, 93].map((z, i): WorldPath => ({
