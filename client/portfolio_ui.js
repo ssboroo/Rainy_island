@@ -1,4 +1,4 @@
-import { UB_FOUNTAINS, UB_PARKING, UB_RIVER, UB_STREETS } from "../src/ub_streets.ts";
+import { UB_FOUNTAINS, UB_PARKING, TUUL_OUTLINE, UB_STREETS } from "../src/ub_streets.ts";
 import { LATEST_IDS } from "../src/latest_projects.ts";
 import { getCityProjectProfile, IT_SUPPORT_OPTIONS, getSupportTelegramLink } from "../src/city_project_profiles.ts";
 import {
@@ -484,7 +484,7 @@ export function createPortfolioUIController({
 
   function renderMapView() {
     // Leave room for the outer project pins at ±105.
-    const toSvg = (val) => (190 + val * 1.61).toFixed(1);
+    const toSvg = (val) => (190 + val * 1.30).toFixed(1);
 
     const pinsSvg = getAllPortfolioProjects()
       .map((p) => {
@@ -519,8 +519,9 @@ export function createPortfolioUIController({
       <div class="folio-body map-layout">
         <div class="map-canvas-panel">
           <svg class="camp-map-svg" viewBox="0 0 380 380" aria-label="${escapeHtml(t("mapTitle"))}">
-            <rect x="26" y="47" width="328" height="286" rx="12" fill="#e2e8db" stroke="#c2cdbe"/>
-            <rect x="${toSvg(-116)}" y="${toSvg(UB_RIVER.northBank)}" width="${Number(toSvg(116)) - Number(toSvg(-116))}" height="${Number(toSvg(UB_RIVER.southBank)) - Number(toSvg(UB_RIVER.northBank))}" fill="#528e9d" />
+            <rect x="18" y="56" width="344" height="319" rx="25" fill="#e2e8db" stroke="#c2cdbe"/>
+            <polygon points="${TUUL_OUTLINE.map(([x,z]) => `${toSvg(x)},${toSvg(z)}`).join(" ")}" fill="#528e9d"/>
+            <path d="M190 330 V364" stroke="#cf883c" stroke-width="4"/>
             ${UB_FOUNTAINS.map(({ x, z }) => `<circle cx="${toSvg(x)}" cy="${toSvg(z)}" r="3.3" fill="#40a6bd" stroke="#f0ede2" stroke-width="1"/>`).join("")}
             ${UB_STREETS.map((road) => `<polyline points="${road.points.map(([x, z]) => `${toSvg(x)},${toSvg(z)}`).join(" ")}" fill="none" stroke="#8b9299" stroke-width="4"/>`).join("")}
             <g class="map-svg-pin" data-folio-action="fly-gate" role="button" tabindex="0" aria-label="${escapeHtml(t("mapGate"))}">

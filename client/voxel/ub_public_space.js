@@ -1,5 +1,7 @@
+import { createLandscape } from "./island_landscape.js";
+import { createIslandLights } from "./island_lighting.js";
 import * as THREE from "three";
-import { UB_FOUNTAINS, UB_LOTS, UB_RIVER } from "../../src/ub_streets.ts";
+import { UB_FOUNTAINS, UB_LOTS } from "../../src/ub_streets.ts";
 
 function buildBatch(items, { water = false } = {}) {
   const geometry = new THREE.BoxGeometry();
@@ -9,7 +11,8 @@ function buildBatch(items, { water = false } = {}) {
   const mesh = new THREE.InstancedMesh(geometry, material, items.length);
   const transform = new THREE.Object3D();
   const tint = new THREE.Color();
-  items.forEach(([x, y, z, width, height, depth, color], index) => {
+  items.forEach(([x, y, z, width, height, depth, color, yaw=0], index) => {
+    transform.rotation.y=yaw;
     transform.position.set(x, y, z);
     transform.scale.set(width, height, depth);
     transform.updateMatrix();
@@ -23,25 +26,10 @@ function buildBatch(items, { water = false } = {}) {
 export function createUlaanbaatarPublicSpace() {
   const group = new THREE.Group();
   group.name = "Ulaanbaatar parks and Tuul river";
-  const stone = [];
-  const water = [];
-  const jets = [];
-  const { northBank, southBank, bridgeX, bridgeHalfWidth } = UB_RIVER;
-  for (let x = -126; x < 126; x += 6) {
-    const waterColor = ["#347f95", "#418b9d", "#3a8499"][(x + 126) / 6 % 3];
-    water.push([x + 3, 0.015, (northBank + southBank) / 2, 6.02, 0.055, southBank - northBank, waterColor]);
-    if (Math.abs(x + 3 - bridgeX) > 7) {
-      stone.push([x + 3, 0.10, northBank - 0.45, 6, 0.28, 0.9, "#a9a79a"]);
-      stone.push([x + 3, 0.075, northBank - 2.45, 6, 0.14, 3.2, "#d0c9b8"]);
-    }
-  }
-
-  stone.push([bridgeX, 0.06, 120, bridgeHalfWidth * 2, 0.13, 27, "#555b63"]);
-  for (const side of [-1, 1]) {
-    const x = bridgeX + side * bridgeHalfWidth;
-    stone.push([x, 0.29, 120, 0.3, 0.42, 23, "#c4bfb1"]);
-    for (let z = 109; z <= 131; z += 2) stone.push([x, 0.52, z, 0.48, 0.77, 0.43, "#e3ded2"]);
-  }
+  const landscape=createLandscape();
+  const {solid: stone,water}=landscape;
+  const jets=[];
+  const lighting=createIslandLights(group,landscape,UB_LOTS,buildBatch);
 
   UB_LOTS.forEach(({ x, z }, index) => {
     const turf = ["#779957", "#81a463", "#6f9557"][index % 3];
@@ -192,21 +180,28 @@ export function createUlaanbaatarPublicSpace() {
     }
     if(f===0) add(x,1,54,4,2,7,bronze);
   }
-  // Bogd Khan skyline and Zaisan memorial beyond the Tuul.
-  for(let i=-28;i<=28;i++) {
-    const h=14+Math.round(6*Math.cos(i*.39)+3*Math.sin(i*.87));
-    add(i*6,h/2-2,166,6.05,h+4,19,"#465f5e");
-    add(i*6,h*.29-2,153,6.05,h*.58+4,9,"#54765d");
-    if(h>18) add(i*6,h+.32,166,6,.64,18,"#e2ece5");
+  // Blue copper roof and illuminated colonnade around the central square.
+  for(let k=0;k<4;k++){
+    add(0,7+k*.47,-29,20-2*k,.48,8.8-k*1.45,k===0?cream:"#28608d");
   }
-  for(let k=0;k<8;k++) add(37,k+.5,140,20-k*1.75,1,16-k*1.25,"#75865d");
-  for(let i=0;i<26;i++){
-    const angle=i*.21;
-    const x=37+3.2*Math.cos(angle),z=140+3.2*Math.sin(angle);
-    add(x,10,z,.8,1.5,.8,i%4?cream:bronze);
-    if(i%5===0)add(x,8.8,z,.4,1.7,.4,cream);
+  for(let k=-8;k<9;k+=2) {
+    landscape.lights.push([k+.38,3.38,-26.71,.62,3.55,.14,"#ffd990"]);
   }
-  add(34,11,138,.65,7,.65,cream);
+  for(let x=-12;x<=12;x+=2){
+    add(x,.084,9,.054,.02,55,"#bfa994");
+  }
+  for(let z=-17;z<=36;z+=2)add(0,.082,z,24,.022,.055,"#bfa994");
+  add(0,.035,9,24,.07,55,"#d7c6af");
+  // Illuminated recesses behind the colonnade of the main civic hall.
+  for(let i=-20;i<=20;i+=4){
+    if(Math.abs(i)<5)continue;
+    landscape.lights.push([(i+1)*.43,3.65,3.48,.74,1.93,.1,"#ffd994"]);
+  }
+  add(0,11.54,0,.11,3,.11,cream);
+  ["#ca353b","#2870b5","#ca353b"].forEach((c,i)=>add(.32+i*.62,12.55,0,.62,.95,.09,c));
+  const lanterns=buildBatch(landscape.lights);
+  lanterns.material.emissive.set("#ffad38");
+  group.add(lanterns);
   const windows=buildBatch(lit);
   windows.material.emissive.set("#ffc786");
   group.add(windows);
@@ -237,9 +232,13 @@ export function createUlaanbaatarPublicSpace() {
   const bus=vehicle(true),taxi=vehicle(false);
   const sprays = buildBatch(jets, { water: true });
   group.add(buildBatch(stone), buildBatch(water, { water: true }), sprays, ...kioskSigns);
-  return { group, step: (time, environment = {}) => {
+  return { group, syncBuildings: lighting.syncBuildings, step: (time, environment = {}) => {
     const night=environment.timeOfDay==="moonlit_night";
-    windows.material.emissiveIntensity=night?1.3:environment.timeOfDay==="sunset" ? .55:.03;
+    const intensity=night||environment.timeOfDay==="dusk" ? 1 : environment.timeOfDay==="sunset" ? .84 :
+      environment.timeOfDay==="golden_hour"||environment.timeOfDay==="sunrise" ? .6 : .19;
+    lighting.step(time,intensity);
+    lanterns.material.emissiveIntensity=2.75*intensity;
+    windows.material.emissiveIntensity=.87*intensity;
     const phase=time%16;
     stop.visible=phase>=12;go.visible=!stop.visible;
     // Travel between stop lines. Wrap only beyond the west/east limits.

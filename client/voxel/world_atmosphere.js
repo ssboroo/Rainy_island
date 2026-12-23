@@ -107,6 +107,14 @@ export const TIME_PRESETS = Object.freeze({
     moonOpacity: 0.42,
     ambientNight: 0.25,
   },
+  dusk: {
+    id: "dusk", label: { mn: "Хотын үдэш", en: "Blue hour" },
+    sunDir: [.52,.65,.58], sunColor: 0xffedd8, sunIntensity: 2.31,
+    hemiSky: 0xc4dfff, hemiGround: 0x9299ad, hemiIntensity: 1.43,
+    rimColor: 0x85caff, rimIntensity: .58, exposure: 1.02,
+    fogColor: 0x6290b8, fogDensity: .00069, skyTop: "#10274a",
+    skyMid: "#4177a9", skyHoriz: "#f3b276", starOpacity:.28, moonOpacity:.55, ambientNight:.52,
+  },
   moonlit_night: {
     id: "moonlit_night",
     label: { mn: "Сартай шөнө", en: "Moonlit Night" },
@@ -131,7 +139,7 @@ export const TIME_PRESETS = Object.freeze({
 });
 
 export const WEATHER_PRESETS = Object.freeze({
-  clear: { id: "clear", label: { mn: "Цэлмэг", en: "Clear Sky" }, fogMult: 0.48, cloudAlpha: 0.10, dim: 1.0, wind: 0.35 },
+  clear: { id: "clear", label: { mn: "Цэлмэг", en: "Clear Sky" }, fogMult: 0.48, cloudAlpha: 0, dim: 1.0, wind: 0.35 },
   clouds: { id: "clouds", label: { mn: "Үүлэрхэг", en: "Clouds" }, fogMult: 1.32, cloudAlpha: 0.78, dim: 0.86, wind: 0.65 },
   wind: { id: "wind", label: { mn: "Талын салхи", en: "Steppe Wind" }, fogMult: 1.38, cloudAlpha: 0.52, dim: 0.92, wind: 1.75 },
   rain: { id: "rain", label: { mn: "Зөөлөн бороо", en: "Gentle Rain" }, fogMult: 1.85, cloudAlpha: 0.85, dim: 0.74, wind: 1.1 },
@@ -162,7 +170,8 @@ export function getUlaanbaatarTimePreset(date = new Date()) {
   if (ubHour >= 8 && ubHour < 11.5) return "morning";
   if (ubHour >= 11.5 && ubHour < 16.5) return "midday";
   if (ubHour >= 16.5 && ubHour < 19) return "golden_hour";
-  if (ubHour >= 19 && ubHour < 21) return "sunset";
+  if (ubHour >= 19 && ubHour < 20) return "sunset";
+  if (ubHour >= 20 && ubHour < 21) return "dusk";
   return "moonlit_night";
 }
 
@@ -199,13 +208,11 @@ export function createWorldAtmosphere({
   smaaPass = null,
   onPostProcessingChange = null,
 }) {
-  const month = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Ulaanbaatar", month: "numeric" }).format(new Date()));
-  const winter = month >= 11 || month <= 2;
   const state = {
-    timeOfDay: getUlaanbaatarTimePreset(),
-    weather: winter ? "snow" : "clear",
-    season: winter ? "winter" : "summer",
-    ulaanbaatarSync: true,
+    timeOfDay: "dusk",
+    weather: "clear",
+    season: "summer",
+    ulaanbaatarSync: false,
     quality: isSoftwareGpu ? "low" : "high",
   };
 
@@ -534,6 +541,7 @@ export function createWorldAtmosphere({
     celestialGroup.position.set(focusX, 0, focusZ);
 
     // Drift steppe clouds smoothly
+    cloudsGroup.visible = targetCloudAlpha > 0 || cloudMat.opacity > .005;
     cloudMat.opacity += (targetCloudAlpha - cloudMat.opacity) * k;
     cloudMat.color.lerp(
       state.timeOfDay === "sunset"

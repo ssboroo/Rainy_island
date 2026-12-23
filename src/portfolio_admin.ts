@@ -50,7 +50,7 @@ interface AdminPersistedState {
 }
 
 const DEFAULT_WORLD_SETTINGS: AdminWorldSettings = {
-  timeOfDay: "midday",
+  timeOfDay: "dusk",
   weather: "clear",
   season: "summer",
   ulaanbaatarSync: false,

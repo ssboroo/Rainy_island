@@ -47,13 +47,15 @@ function civicHall(): VoxelOp[] {
   for (const x of [-12, -8, -4, 3, 7, 11]) {
     ops.push(box(x, 2, 10, x + 1, 12, 11, "trim"));
   }
-  for(let j=0;j<4;j++) ops.push(box(-12+j*2,20+j,-9+j,12-j*2,21+j,9-j,j%2?"dark":"copper"));
+  for(let j=0;j<4;j++) ops.push(box(-12+j*2,20+j,-9+j,12-j*2,21+j,9-j,j===0?"trim":"midnight"));
   for(const dir of [-1,1]){
     for(let j=0;j<5;j++) {
       const x=dir*(14+2*j);
       ops.push(box(x,2,8,x+1,14,10,"trim"));
     }
-    ops.push(box(dir*22-1,16,-8,dir*22+1,19,7,"copper"));
+    const left=dir<0?-23:12;
+    ops.push(box(left,16,-9,left+11,17,7,"midnight"));
+    ops.push(box(left+1,17,-8,left+10,18,6,"glass"));
   }
   return ops;
 }
@@ -263,13 +265,21 @@ function monument(): VoxelOp[] {
     box(-7, 0, -5, 7, 2, 5, "concrete"),
     box(-5, 2, -4, 5, 8, 4, "stone"),
     box(-6, 8, -5, 6, 9, 5, "trim"),
-    box(-3, 9, -3, -1, 14, -1, "dark"),
+    // Bronze rider with a raised foreleg, reins, mane and stepped tail.
+    box(-4, 9, -2, -3, 14, -1, "dark"),
+    box(-3, 9, 1, -2, 14, 2, "dark"),
+    box(3, 12, -2, 6, 14, -1, "dark"),
+    box(5, 11, -2, 6, 13, -1, "dark"),
+    box(-5, 14, -1, -3, 16, 1, "dark"),
+    box(-6, 11, -1, -5, 15, 1, "dark"),
     box(2, 9, 1, 4, 14, 3, "dark"),
-    box(-3, 13, -3, 4, 16, 3, "dark"),
+    box(-4, 13, -2, 4, 16, 2, "dark"),
     box(2, 15, -2, 4, 19, 2, "dark"),
     box(3, 18, -2, 6, 20, 2, "dark"),
-    box(-2, 16, -1, 1, 20, 1, "concrete"),
-    box(-2, 20, -1, 1, 22, 1, "concrete"),
+    box(-2, 16, -1, 1, 20, 1, "midnight"),
+    box(-1, 18, 0, 4, 19, 1, "dark"),
+    box(-1, 15, 1, 1, 18, 3, "midnight"),
+    box(-2, 20, -1, 1, 22, 1, "dark"),
   ];
 }
 

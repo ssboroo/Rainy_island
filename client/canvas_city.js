@@ -1,3 +1,5 @@
+import { HOME_TX, HOME_TZ, HOME_AZ, HOME_EL, homeZoom } from "./voxel/island_view.js";
+import { createMapBackdrop } from "./island_map.js";
 import { cityAudio } from "./voxel/soundscape.js";
 import { buildingImage } from "./axonometric.js";
 // Orthographic city renderer for browsers without a WebGL 2 context.
@@ -35,14 +37,14 @@ fetch("/city.json").then(res=>res.json()).then(({creations})=>{
   for(const c of creations) if(c.architecture==="urban" && c.category==="building") models.set(c.id,{blueprint:c.blueprint});
   drawSoon();
 }).catch(()=>{});
-const focus = {x:0,z:0,zoom:1};
+const focus = {x:HOME_TX,z:HOME_TZ,zoom:1};
 let width, height, scale, hovered, selected, drag, frame;
 let targets=[];
-const c=.887, s=.462, depth=.59;
+const c=Math.cos(HOME_AZ), s=Math.sin(HOME_AZ), depth=Math.sin(HOME_EL);
 const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
 const project = (x,z,y=0)=>[
   width/2+scale*(c*(x-focus.x)-s*(z-focus.z)),
-  height*.51+scale*(depth*(s*(x-focus.x)+c*(z-focus.z))-y*.81),
+  height*.5+scale*(depth*(s*(x-focus.x)+c*(z-focus.z))-y*Math.cos(HOME_EL)),
 ];
 function at(dx,dz) {
   const a=dx/scale, b=dz/(scale*depth);
@@ -116,7 +118,7 @@ function building(p) {
   const active=p.id===hovered || p.id===selected;
   const model=models.get(p.creationId);
   if(model) {
-    model.image ??= buildingImage(model.blueprint);
+    model.image ??= buildingImage(model.blueprint,HOME_AZ,depth);
     const img=model.image;
     if(img) {
       if(active) rect(x,z,14.8,17,.2,"#ffe68b");
@@ -162,36 +164,27 @@ function label(x,y,text,highlight) {
   g.fillStyle=highlight?"#182b3b":"#fff7ed";
   g.textAlign="center";g.fillText(text,x,y+4);
 }
+const backdrop=createMapBackdrop(g,project);
 function paint() {
   frame=null;
   const projects=getAllPortfolioProjects();
-  scale=Math.max(4.2,Math.min(width/186,height/115))*focus.zoom;
-  g.fillStyle="#9abe7e";g.fillRect(0,0,width,height);
+  scale=height/68*homeZoom(width/height)*focus.zoom;
+  backdrop.ground(width,height);
   let seed=17;
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  for(let i=0;i<950;i++) {
-    const x=rand()*560-280,z=rand()*460-230;
-    if(Math.abs(x)>120 || Math.abs(z)>99) tree(x,z,2+rand()*5,i%3);
-  }
-  rect(0,0,240,191,0,"#cfddab");
-  rect(0,121,560,17,0,"#54aabd");
-  rect(0,120,560,12,0,"#3797b2");
   for(const street of UB_STREETS)road(street.points,"#eee3ce",9);
   for(const street of UB_STREETS)road(street.points,"#627382",5.9);
   for(const street of UB_STREETS)road(street.points,"#f8dda5",.26,[1.7,1.3]);
   rect(0,7,24,54,0,"#eee1c9");
   for(let x=-10;x<=10;x+=2)rect(x,14,.11,35,0,"#d4c8b4");
   for(let z=0;z<32;z+=2)rect(0,z,24,.11,0,"#d4c8b4");
+  backdrop.scenery(scale);
   const items=[{x:0,z:1,paint:palace}];
   for(const p of projects){
     rect(p.x,p.z,14.7,17.8,0,"#dedac9");
     rect(p.x-1.2,p.z+1.6,13,11,.08,"#39536d48");
     for(const sign of [-1,1])items.push({x:p.x+6*sign,z:p.z+7.8,paint:()=>tree(p.x+6*sign,p.z+7.8,4+(p.index%2),p.index%4)});
     items.push({x:p.x,z:p.z,paint:()=>building(p)});
-  }
-  for(let x=-110;x<=110;x+=5) {
-    if(Math.abs(x)<15)continue;
-    for(const z of [-8,8,100])items.push({x,z,paint:()=>tree(x,z,5,Math.abs(x+z)%4)});
   }
   for(let i=0;i<95;i++){
     const street=UB_STREETS[i%UB_STREETS.length];
@@ -214,10 +207,6 @@ function paint() {
   }
   const target=targets.find(item=>item.p.id===(hovered||selected));
   if(target) label(target.a,target.top-22,target.p.title,true);
-  else {
-    const [x,y]=project(0,0,12);
-    if(x>60&&x<width-60&&y>90&&y<height-46)label(x,y-22,ui.getLocale()==="mn"?"Төв талбай":"Central Square",false);
-  }
 }
 function drawSoon(){if(!frame)frame=requestAnimationFrame(paint)}
 function resize(){
@@ -228,16 +217,16 @@ function resize(){
 }
 function reset(){
   exitRoom();
-  Object.assign(focus,{x:0,z:0,zoom:1});selected=hovered=null;drawSoon();
+  Object.assign(focus,{x:HOME_TX,z:HOME_TZ,zoom:1});selected=hovered=null;drawSoon();
 }
 function zoom(factor) {
-  focus.zoom=clamp(focus.zoom*factor,.58,2.8);drawSoon();
+  focus.zoom=clamp(focus.zoom*factor,.32,5);drawSoon();
 }
 function fly(x,z){
   exitRoom();
   selected=getAllPortfolioProjects().find(p=>p.x===x&&p.z===z)?.id;
   hovered=null;
-  Object.assign(focus,{x,z:z-6,zoom:1.6});drawSoon();
+  Object.assign(focus,{x,z:z-6,zoom:2.45});drawSoon();
 }
 let room,entryToken=0;
 const roomEl=document.createElement("section");

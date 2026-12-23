@@ -51,3 +51,29 @@ body.canvas-city :is(#cam-controls,#rw-minimap-wrap,.bottom-dock,[data-nav-view=
 .room-model{display:flex;align-items:center;justify-content:center;min-height:0;min-width:0}
 .room-model canvas{display:block;width:100%;height:100%;max-width:1250px;object-fit:contain;filter:drop-shadow(0 20px 22px #06172d75)}
 @media(max-width:600px){.room-controls{gap:5px;align-items:stretch}.room-controls button{flex:1;padding:9px 4px}}
+
+/* The city stays full-bleed. Collapse labels before the toolbars can meet. */
+#world-canvas {height:100dvh}
+#portfolio-nav, .cam-mode-group, #city-hud, .rw-minimap-wrap {
+  background-color:rgba(6,24,43,.94);
+  border-color:#b7daf328;
+  box-shadow:0 4px 16px #03203f35;
+}
+#city-hud {min-width:0}
+@media(min-width:761px) {
+  #portfolio-nav {top:10px;left:12px;padding:4px 6px 4px 10px;gap:10px}
+  #cam-controls {top:10px;right:12px;gap:6px}
+  .portfolio-nav-links {gap:6px}
+  #portfolio-nav .portfolio-nav-link {padding-inline:9px}
+  #city-hud {top:64px;right:12px;padding:9px 11px;border-radius:12px}
+  #rw-minimap-wrap {bottom:12px;left:12px;padding:7px}
+  #rw-minimap-canvas {width:clamp(86px,7.8vw,130px);height:auto}
+}
+@media(min-width:761px) and (max-width:1360px){
+  #cam-controls :is(#cam-pan-label,#cam-orbit-label,#cam-walk-label,#cam-horse-label) {display:none}
+  #portfolio-nav .portfolio-nav-link {padding-inline:6px;font-size:.76rem}
+}
+@media(min-width:761px) and (max-width:1070px){
+  #cam-controls {top:58px}
+  #city-hud {top:106px}
+}

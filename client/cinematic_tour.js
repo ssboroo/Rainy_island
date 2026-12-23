@@ -176,10 +176,10 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
         x: 0, z: 54, zoom: .55, az: 2.82, el: .62, duration: 7, timeOfDay: "moonlit_night",
       },
       {
-        title: isMn ? "Туул гол ба Зайсан" : "Tuul River and Zaisan",
-        subtitle: isMn ? "Богд хан уул" : "Bogd Khan Mountain",
-        text: isMn ? "Туулын гүүрнээс Зайсангийн дурсгалын цогцолборыг хараарай." : "Look toward Zaisan from the bridge.",
-        x: 40, z: 129, zoom: .55, az: 3.07, el: .47, duration: 7, timeOfDay: "morning",
+        title: isMn ? "Туул голын эрэг" : "Tuul River embankment",
+        subtitle: isMn ? "Алтан гүүр" : "Golden bridge",
+        text: isMn ? "Нуман гүүрээр алхаад завины зогсоол руу очоорой." : "Walk across the arch bridge and follow the shore to the marina.",
+        x: 20, z: 121, zoom: .86, az: .44, el: .47, duration: 7, timeOfDay: "dusk",
       },
       {
         title: isMn ? "Улаанбаатар · Чөлөөт аялал" : "Улаанбаатар · Explore Freely",

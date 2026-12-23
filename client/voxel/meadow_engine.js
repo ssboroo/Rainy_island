@@ -1,5 +1,5 @@
 import { createUlaanbaatarPublicSpace } from "./ub_public_space.js";
-import { UB_CITY_LAYOUT, UB_FOUNTAINS, UB_PARKING, UB_RIVER } from "../../src/ub_streets.ts";
+import { UB_CITY_LAYOUT, UB_FOUNTAINS, UB_PARKING, bridgeHeight, riverBarrier } from "../../src/ub_streets.ts";
 // GeminIsland — Endless Sunlit Voxel World Engine.
 // Features:
 //  - Multi-biome voxel turf ground shader (clover meadow, sandy shore, misty moss, volcanic basalt w/ glowing magma cracks, snow frost, stone plaza, autumn grove, desert mesa) — 0 extra draw calls, 0 Z-fighting
@@ -52,78 +52,14 @@ import {
   stepWorldVehiclePhysicsPass,
 } from "./vehicle_physics.js";
 
+import { getIslandInlandMargin, getIslandGroundHeight, clampPointToIsland } from "./island_surface.js";
+export * from "./island_surface.js";
+import { orbitBounds, homeZoom, HOME_TX, HOME_AZ, HOME_EL, HOME_TZ } from "./island_view.js";
+import { ridgeHeight, LANDMARKS } from "./island_landscape.js";
+
 const CITY_SIGN_POS = [9.0, -22.5];
 const CITY_SIGN_YAW = 0.42;
 const MAX_SHADER_ZONES = 28;
-
-export const ISLAND_HALF_EXTENT = 163.5;
-export const ISLAND_SUPERELLIPSE_EXP = 3.1;
-
-export function getIslandCoastWarp(theta) {
-  return (
-    9.2 * Math.cos(2 * theta + 1.55) +
-    7.8 * Math.sin(3 * theta + 0.75) +
-    5.6 * Math.cos(4 * theta + 3.08) +
-    4.1 * Math.sin(5 * theta - 0.85) +
-    2.6 * Math.cos(7 * theta + 0.4)
-  );
-}
-
-export function getIslandCliffFactor(theta) {
-  return Math.max(
-    0,
-    Math.min(1, 0.48 + 0.58 * Math.sin(3 * theta - 0.4) + 0.34 * Math.cos(5 * theta + 1.1)),
-  );
-}
-
-/**
- * Signed distance (in meters) inward from the flat buildable GeminIsland plateau rim.
- * `> 0` is on the flat buildable island plateau (`y = 0`); `0` is the coastal crest;
- * `< 0` slopes down through sandy beaches & terraced coastal cliffs into the ocean.
- */
-export function getIslandInlandMargin(x, z) {
-  const ax = Math.abs(x) / ISLAND_HALF_EXTENT;
-  const az = Math.abs(z) / ISLAND_HALF_EXTENT;
-  const superDist =
-    Math.pow(
-      Math.pow(ax, ISLAND_SUPERELLIPSE_EXP) + Math.pow(az, ISLAND_SUPERELLIPSE_EXP),
-      1 / ISLAND_SUPERELLIPSE_EXP,
-    ) * ISLAND_HALF_EXTENT;
-  const theta = Math.atan2(z, x);
-  return ISLAND_HALF_EXTENT + getIslandCoastWarp(theta) - superDist;
-}
-
-export function clampPointToIsland(x, z, minInlandMargin = 3.0) {
-  if (getIslandInlandMargin(x, z) >= minInlandMargin) return [x, z];
-  const r = Math.hypot(x, z);
-  if (r < 0.001) return [0, 0];
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 12; i++) {
-    const mid = (lo + hi) * 0.5;
-    if (getIslandInlandMargin(x * mid, z * mid) >= minInlandMargin) {
-      lo = mid;
-    } else {
-      hi = mid;
-    }
-  }
-  return [x * lo, z * lo];
-}
-
-export function getIslandGroundHeight(x, z) {
-  const m = getIslandInlandMargin(x, z);
-  if (m >= 0) return 0;
-  const theta = Math.atan2(z, x);
-  const cliff = getIslandCliffFactor(theta);
-  const out = -m; // meters beyond plateau crest
-  // Gentle sandy beach slope (waterline y = -0.56 sits around out ~ 6.2m)
-  const tBeach = Math.min(1, out / 22.0);
-  const beachY = -2.95 * Math.pow(tBeach, 1.12);
-  // Voxel-terraced coastal cliff drop-off on headlands
-  const rawCliff = -3.2 * Math.pow(Math.min(1, out / 13.5), 0.82);
-  const terracedCliff = Math.round(rawCliff / 0.42) * 0.42;
-  return beachY * (1 - cliff * 0.72) + terracedCliff * (cliff * 0.72);
-}
 
 const BIOME_IDS = {
   meadow_clover: 1,
@@ -245,7 +181,7 @@ function buildFirstPersonSkyDome(uTimeUniform) {
         vec3 dir = normalize(vLocalDir);
         float h = clamp(dir.y, 0.0, 1.0);
 
-        vec3 cHorizonMist = srgb2lin(188.0, 224.0, 245.0);
+        vec3 cHorizonMist = srgb2lin(81.0, 139.0, 181.0);
         vec3 cLowHaze     = srgb2lin(216.0, 238.0, 251.0);
         vec3 cPaleSky     = srgb2lin(192.0, 225.0, 246.0);
         vec3 cMidSky      = srgb2lin(134.0, 192.0, 240.0);
@@ -441,321 +377,6 @@ function createContributorSignboard(maxAniso = 4) {
   return { group, updateCount, setTargetCount, stepCount };
 }
 
-const SKY_BANNER_GLYPHS = {
-  G: [
-    ".#####.",
-    "#######",
-    "##...##",
-    "##.....",
-    "##.....",
-    "##..###",
-    "##..###",
-    "##...##",
-    "##...##",
-    "#######",
-    ".#####.",
-  ],
-  E: [
-    "#######",
-    "#######",
-    "##.....",
-    "##.....",
-    "######.",
-    "######.",
-    "##.....",
-    "##.....",
-    "##.....",
-    "#######",
-    "#######",
-  ],
-  M: [
-    "##.....##",
-    "###...###",
-    "####.####",
-    "#########",
-    "##.###.##",
-    "##..#..##",
-    "##.....##",
-    "##.....##",
-    "##.....##",
-    "##.....##",
-    "##.....##",
-  ],
-  I: [
-    "######",
-    "######",
-    "..##..",
-    "..##..",
-    "..##..",
-    "..##..",
-    "..##..",
-    "..##..",
-    "..##..",
-    "######",
-    "######",
-  ],
-  N: [
-    "##....##",
-    "###...##",
-    "####..##",
-    "####..##",
-    "##.##.##",
-    "##.##.##",
-    "##.##.##",
-    "##..####",
-    "##..####",
-    "##...###",
-    "##....##",
-  ],
-  S: [
-    ".#####.",
-    "#######",
-    "##...##",
-    "###....",
-    ".####..",
-    ".#####.",
-    "..####.",
-    "....###",
-    "##...##",
-    "#######",
-    ".#####.",
-  ],
-  L: [
-    "##.....",
-    "##.....",
-    "##.....",
-    "##.....",
-    "##.....",
-    "##.....",
-    "##.....",
-    "##.....",
-    "##.....",
-    "#######",
-    "#######",
-  ],
-  A: [
-    "..####..",
-    ".######.",
-    "##....##",
-    "##....##",
-    "##....##",
-    "########",
-    "########",
-    "##....##",
-    "##....##",
-    "##....##",
-    "##....##",
-  ],
-  D: [
-    "#####..",
-    "######.",
-    "##...##",
-    "##...##",
-    "##...##",
-    "##...##",
-    "##...##",
-    "##...##",
-    "##...##",
-    "######.",
-    "#####..",
-  ],
-  R: [
-    "######.",
-    "#######",
-    "##...##",
-    "##...##",
-    "#######",
-    "######.",
-    "##..##.",
-    "##...##",
-    "##...##",
-    "##...##",
-    "##...##",
-  ],
-  Y: [
-    "##...##",
-    "##...##",
-    "##...##",
-    ".##.##.",
-    "..###..",
-    "..###..",
-    "..###..",
-    "..###..",
-    "..###..",
-    "..###..",
-    "..###..",
-  ],
-  " ": [
-    "...",
-    "...",
-    "...",
-    "...",
-    "...",
-    "...",
-    "...",
-    "...",
-    "...",
-    "...",
-    "...",
-  ],
-};
-
-function createFloatingSkyBanner() {
-  const group = new THREE.Group();
-  const text = "RAINY ISLAND";
-  const voxScale = 0.56;
-  const letterGapCols = 2.0;
-
-  // Curated Hollywood-sign-meets-sky-whimsy vertical & depth stagger per letter
-  const staggerOffsetsY = [0.72, -0.78, 1.02, -0.54, 0.84, 0, 0.66, -0.78, 1.08, -0.58, 0.82, -0.62];
-  const staggerOffsetsZ = [0.35, -0.4, 0.46, -0.28, 0.36, 0, 0.32, -0.38, 0.44, -0.32, 0.36, -0.3];
-  const baseRolls = [-0.036, 0.03, -0.025, 0.038, -0.03, 0, 0.034, -0.032, 0.028, -0.034, 0.03, -0.028];
-  const baseYaws = [0.04, -0.025, 0.03, -0.032, 0.024, 0, -0.028, 0.032, -0.024, 0.028, -0.03, 0.034];
-
-  const chars = text.split("");
-  let totalCols = 0;
-  for (let i = 0; i < chars.length; i++) {
-    const rows = SKY_BANNER_GLYPHS[chars[i]] || SKY_BANNER_GLYPHS[" "];
-    totalCols += rows[0].length + (i < chars.length - 1 ? letterGapCols : 0);
-  }
-
-  const letters = [];
-  let cursorCol = -totalCols * 0.5;
-
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i];
-    const rows = SKY_BANNER_GLYPHS[ch] || SKY_BANNER_GLYPHS[" "];
-    const hRows = rows.length;
-    const wCols = rows[0].length;
-    if (ch === " ") {
-      cursorCol += wCols + letterGapCols;
-      continue;
-    }
-    const v = new Vox(1700 + i * 37);
-
-    const xOff = -wCols * 0.5;
-    const yOff = -hRows * 0.5;
-
-    for (let r = 0; r < hRows; r++) {
-      const rowStr = rows[r];
-      const vy = Math.round(yOff + (hRows - 1 - r));
-      const isTopCap = r === 0 || (r > 0 && rows[r - 1] !== undefined);
-      for (let c = 0; c < wCols; c++) {
-        if (rowStr[c] !== "#") continue;
-        const vx = Math.round(xOff + c);
-        const openAbove = r === 0 || rows[r - 1][c] !== "#";
-        const faceCol = openAbove ? "snow" : r >= hRows - 2 ? "cream" : "white";
-        v.put(vx, vy, 1, faceCol, openAbove ? 0.08 : 0.03);
-        v.put(vx, vy, 0, "gold", openAbove && isTopCap ? 0.14 : 0.04);
-        v.put(vx, vy, -1, "marble", 0.02);
-      }
-    }
-
-    const mesh = buildVoxelMesh(v, {
-      scale: voxScale,
-      jitter: 0.024,
-      castShadow: false,
-      receiveShadow: false,
-    });
-    mesh.raycast = () => {};
-
-    const holder = new THREE.Group();
-    holder.add(mesh);
-
-    const centerCol = cursorCol + wCols * 0.5;
-    cursorCol += wCols + letterGapCols;
-
-    const u = chars.length > 1 ? (i / (chars.length - 1)) * 2 - 1 : 0;
-    const archY = (1 - u * u) * 1.15;
-    const archZ = -u * u * 1.35;
-    const baseX = centerCol * voxScale;
-    const baseY = archY + staggerOffsetsY[i % staggerOffsetsY.length];
-    const baseZ = archZ + staggerOffsetsZ[i % staggerOffsetsZ.length];
-    const baseRoll = baseRolls[i % baseRolls.length];
-    const baseYaw = baseYaws[i % baseYaws.length] - u * 0.055;
-
-    holder.position.set(baseX, baseY, baseZ);
-    holder.rotation.set(0, baseYaw, baseRoll);
-    group.add(holder);
-
-    letters.push({
-      holder,
-      baseX,
-      baseY,
-      baseZ,
-      baseRoll,
-      baseYaw,
-      phase: i * 0.78 + (i % 3) * 0.42,
-    });
-  }
-
-  // Subtle whimsical drifting voxel cloudlet puffs accompanying the sky banner
-  const cloudSeeds = [
-    { x: -27.5, y: -3.7, z: 1.6, scale: 0.46, phase: 0.4 },
-    { x: -13.2, y: -4.2, z: -1.8, scale: 0.4, phase: 2.1 },
-    { x: 1.4, y: -3.9, z: 1.7, scale: 0.48, phase: 3.7 },
-    { x: 15.8, y: -4.1, z: -1.5, scale: 0.42, phase: 5.0 },
-    { x: 28.0, y: -3.6, z: 1.4, scale: 0.45, phase: 1.3 },
-  ];
-  const clouds = [];
-  cloudSeeds.forEach((cs, idx) => {
-    const cv = new Vox(1920 + idx * 29);
-    cv.sphere(0, 0, 0, 4.2, 2.0, 2.4, "white", 0.04);
-    cv.sphere(-2.6, -0.3, 0.3, 2.8, 1.5, 1.9, "snow", 0.04);
-    cv.sphere(2.7, -0.2, -0.2, 3.0, 1.6, 2.0, "cream", 0.03);
-    cv.clear(-9, -5, -6, 9, -1, 6);
-    const cMesh = buildVoxelMesh(cv, {
-      scale: cs.scale,
-      jitter: 0.04,
-      castShadow: false,
-      receiveShadow: false,
-    });
-    cMesh.raycast = () => {};
-    cMesh.position.set(cs.x, cs.y, cs.z);
-    group.add(cMesh);
-    clouds.push({ mesh: cMesh, ...cs });
-  });
-
-  const anchorX = -48;
-  const anchorY = 31.5;
-  const anchorZ = -95;
-  const anchorYaw = 0.55;
-
-  group.position.set(anchorX, anchorY, anchorZ);
-  group.rotation.y = anchorYaw;
-
-  function step(t) {
-    // Gentle slow island-sky drift on the whole banner + independent subtle letter float
-    group.position.x = anchorX + Math.sin(t * 0.13) * 0.95;
-    group.position.y = anchorY + Math.cos(t * 0.17) * 0.42;
-    group.position.z = anchorZ + Math.sin(t * 0.11 + 1.2) * 0.65;
-
-    for (let i = 0; i < letters.length; i++) {
-      const L = letters[i];
-      const ph = L.phase;
-      const dy = Math.sin(t * 0.58 + ph) * 0.48 + Math.sin(t * 0.29 + ph * 1.6) * 0.22;
-      const dx = Math.cos(t * 0.36 + ph * 0.9) * 0.14;
-      const dz = Math.sin(t * 0.33 + ph * 1.15) * 0.2;
-      L.holder.position.set(L.baseX + dx, L.baseY + dy, L.baseZ + dz);
-      L.holder.rotation.set(
-        Math.cos(t * 0.41 + ph) * 0.026,
-        L.baseYaw + Math.sin(t * 0.31 + ph * 0.8) * 0.032,
-        L.baseRoll + Math.sin(t * 0.46 + ph * 1.1) * 0.03,
-      );
-    }
-
-    for (let i = 0; i < clouds.length; i++) {
-      const C = clouds[i];
-      C.mesh.position.set(
-        C.x + Math.sin(t * 0.24 + C.phase) * 0.75,
-        C.y + Math.cos(t * 0.42 + C.phase) * 0.34,
-        C.z + Math.sin(t * 0.28 + C.phase * 1.3) * 0.3,
-      );
-    }
-  }
-
-  return { group, step };
-}
 
 function buildPlotMarkerGroup() {
   const group = new THREE.Group();
@@ -1309,13 +930,13 @@ function buildIslandOceanMaterial(uniforms) {
         float offshore = max(0.0, -coastM - 5.2);
 
         // Shallow turquoise lagoon -> sunlit aquamarine shelf -> deep cobalt sea
-        vec3 cShallow = srgb2lin(66.0, 208.0, 212.0);
-        vec3 cLagoon  = srgb2lin(38.0, 166.0, 204.0);
-        vec3 cShelf   = srgb2lin(26.0, 122.0, 184.0);
-        vec3 cDeep    = srgb2lin(19.0, 86.0, 152.0);
+        vec3 cShallow = srgb2lin(39.0, 162.0, 167.0);
+        vec3 cLagoon  = srgb2lin(18.0, 106.0, 148.0);
+        vec3 cShelf   = srgb2lin(13.0, 68.0, 114.0);
+        vec3 cDeep    = srgb2lin(12.0, 51.0, 94.0);
 
-        vec3 waterCol = mix(cShallow, cLagoon, smoothstep(0.0, 9.5, offshore));
-        waterCol = mix(waterCol, cShelf, smoothstep(8.0, 28.0, offshore));
+        vec3 waterCol = mix(cShallow, cLagoon, smoothstep(0.0, 5.5, offshore));
+        waterCol = mix(waterCol, cShelf, smoothstep(4.0, 16.0, offshore));
         waterCol = mix(waterCol, cDeep, smoothstep(26.0, 82.0, offshore));
 
         // Blocky voxel water swell & shallow reef caustics
@@ -1329,8 +950,8 @@ function buildIslandOceanMaterial(uniforms) {
         // Animated lapping shoreline surf & voxel seafoam bands
         float wavePhase1 = offshore * 0.72 - uTime * 2.15 + swell1 * 2.2;
         float waveBand1 = smoothstep(0.72, 0.96, sin(wavePhase1)) * (1.0 - smoothstep(1.5, 13.5, offshore));
-        float shoreLip = 1.0 - smoothstep(0.0, 1.85, offshore);
-        float foam = clamp(max(shoreLip * (0.78 + 0.22 * sin(uTime * 2.8 + cellRand * 6.2)), waveBand1 * 0.88), 0.0, 1.0);
+        float shoreLip = (1.0 - smoothstep(1.0, 3.4, -coastM)) * 0.4 + (1.0 - smoothstep(0.0, .8, offshore)) * (.26 + .45 * cellRand);
+        float foam = clamp(max(shoreLip * (0.78 + 0.22 * sin(uTime * 2.8 + cellRand * 6.2)), waveBand1 * 0.43), 0.0, 1.0);
         waterCol = mix(waterCol, srgb2lin(246.0, 252.0, 255.0), foam);
 
         // Sunlit golden-hour ocean sparkles
@@ -1338,10 +959,16 @@ function buildIslandOceanMaterial(uniforms) {
         float glint = smoothstep(0.86, 0.97, glintNoise * 0.7 + cellRand * 0.3) * (1.0 - shoreLip * 0.7);
         waterCol += srgb2lin(255.0, 246.0, 214.0) * (glint * 0.34);
 
+        // Wind on the sea and broken, warm specular reflections near the shore.
+        float waves = oNoise(wp*vec2(.57,2.9)+vec2(.38*uTime,-.85*uTime));
+        waterCol *= .72 + .57*waves;
+        float reflected = pow(max(0.0,cos(.33*wp.x+.48*sin(wp.y))),16.0);
+        waterCol += vec3(.83,.38,.095)*reflected*smoothstep(.49,.87,waves)
+          * (1.0-smoothstep(0.0,27.0,offshore)) * smoothstep(110.0,150.0,wp.y);
         // Seamless atmospheric blend into coastal horizon sky mist
         float distFocus = length(wp - uFocusXZ);
-        float horizonMix = smoothstep(240.0, 680.0, distFocus);
-        vec3 seaHorizon = srgb2lin(188.0, 224.0, 245.0);
+        float horizonMix = smoothstep(360.0, 1150.0, distFocus);
+        vec3 seaHorizon = srgb2lin(81.0, 139.0, 181.0);
         waterCol = mix(waterCol, seaHorizon, horizonMix);
 
         gl_FragColor = vec4(waterCol, 1.0);
@@ -3249,6 +2876,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     // ignore WebGL environment fallback errors
   }
 
+  const orbitFocus = new THREE.Vector3();
   const BASE_FRUSTUM = 34;
   const aspect0 = w0 / h0;
   const camera = new THREE.OrthographicCamera(
@@ -3422,9 +3050,6 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
   const publicSpace = createUlaanbaatarPublicSpace();
   scene.add(publicSpace.group);
-
-  const floatingSkyBanner = createFloatingSkyBanner();
-  scene.add(floatingSkyBanner.group);
 
   // Scattered scenic perimeter Meadow Groves + Coastal Shoreline Boulders (batched into 1 static mesh)
   const perimeterTreesGroup = new THREE.Group();
@@ -3607,10 +3232,6 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let highlightedId = null;
   let ogSettledFrames = 0;
 
-  const HOME_TX = 0;
-  const HOME_TZ = 22;
-  const HOME_AZ = 0.26;
-  const HOME_EL = 0.59;
   const MIN_EL = 0.135;
   const MAX_EL = 1.24;
   let ownerVerified = false;
@@ -3619,7 +3240,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   function getHomeZoom() {
     const w = canvas.clientWidth || window.innerWidth || 1280;
     const h = Math.max(1, canvas.clientHeight || window.innerHeight || 800);
-    return w / h < 0.78 ? 0.43 : 0.59;
+    return homeZoom(w/h);
   }
 
   function getBaseFpFov() {
@@ -3649,6 +3270,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   );
   const runIntroOnBoot = false;
   const initialHomeZoom = getHomeZoom();
+  let lastHomeZoom = initialHomeZoom;
 
   const sessionSpawnAng = Math.random() * Math.PI * 2;
   const sessionSpawnRad = 1.4 + Math.random() * 2.4;
@@ -3912,7 +3534,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const ndcX = locked ? 0 : ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     const ndcY = locked ? 0 : -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
     interactiveRaycaster.setFromCamera({ x: ndcX, y: ndcY }, fp.active ? fpCamera : camera);
-    interactiveRaycaster.far = fp.active ? 42 : 620;
+    interactiveRaycaster.far = fp.active ? 42 : camera.far;
     const hits = interactiveRaycaster.intersectObjects(hitTargets, false);
     if (!hits.length) return null;
     const top = hits[0].object;
@@ -4586,6 +4208,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
     if (gen === worldSnapshotGen) {
       isStreamingCreations = false;
+      publicSpace.syncBuildings(currentWorld.creations);
       deBunchVehicleRoutes(creationEntities);
       markSceneListsDirty();
       if (!ogMode && !hasWalkedOnce && !fp.active && !introSweep.firedWalk) {
@@ -4609,6 +4232,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     isStreamingCreations = false;
 
     currentWorld = world;
+
     const contribCount =
       typeof world.contributionCount === "number"
         ? world.contributionCount
@@ -4639,7 +4263,11 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       }
     }
 
-    if (ogMode || newSpecs.length <= 8) {
+    // Render the bounded portfolio seed as a single first frame. Keep streaming
+    // for large, user-extended worlds so they do not tie up input on startup.
+    const initialCity = creationEntities.size === 0 && newSpecs.length <= 80 &&
+      newSpecs.some(({ c }) => c.architecture === "urban" && c.isSeed);
+    if (ogMode || initialCity || newSpecs.length <= 8) {
       for (const spec of newSpecs) {
         instantiateCreationSpec(spec);
       }
@@ -4684,6 +4312,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
     deBunchVehicleRoutes(creationEntities);
 
+    if (!isStreamingCreations) publicSpace.syncBuildings(world.creations);
     const seenVillagers = new Set();
     world.villagers.forEach((v, idx) => {
       seenVillagers.add(v.id);
@@ -4958,7 +4587,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   }
 
   function getWalkSurfaceHeight(px, pz, curFeetY) {
-    let bestY = getIslandGroundHeight(px, pz);
+    let bestY = Math.max(getIslandGroundHeight(px,pz), bridgeHeight(px,pz) || -Infinity, ridgeHeight(px,pz) || -Infinity);
     for (const ent of creationEntities.values()) {
       if (!isSkateHalfpipeEntity(ent)) continue;
       const spec = getSkateHalfpipeSpec(ent);
@@ -5068,13 +4697,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         pushOut(column,-27,3.55);
       }
       for (const towerX of [-8,-5,5,8]) pushOut(towerX,54,4);
-      pushOut(37,140,10);
+
       for (const fountain of UB_FOUNTAINS) pushOut(fountain.x, fountain.z, fountain.radius + 0.38);
-      if (Math.abs(x - UB_RIVER.bridgeX) > UB_RIVER.bridgeHalfWidth - 0.65 &&
-        z > UB_RIVER.northBank - 0.35 && z < UB_RIVER.southBank + 0.35) {
-        z = z < (UB_RIVER.northBank + UB_RIVER.southBank) / 2
-          ? UB_RIVER.northBank - 0.35 : UB_RIVER.southBank + 0.35;
-      }
+      z = riverBarrier(x, z, horseRiding);
+      for (const [cx,cz,radius] of LANDMARKS) pushOut(cx,cz,radius);
       for (const pr of currentWorld?.props || []) {
         if (pr.kind === "pond") {
           pushOut(pr.x, pr.z, (pr.radius || 6.6) + 0.25);
@@ -6685,6 +6311,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activeMaxDpr));
     renderer.setSize(w, h, false);
     const aspect = w / h;
+    const nextHomeZoom = getHomeZoom();
+    if (Math.abs(cam.goalZoom - lastHomeZoom) < .001 && Math.abs(cam.goalEl - HOME_EL) < .001)
+      cam.goalZoom = nextHomeZoom;
+    lastHomeZoom = nextHomeZoom;
     camera.left = -BASE_FRUSTUM * aspect;
     camera.right = BASE_FRUSTUM * aspect;
     camera.top = BASE_FRUSTUM;
@@ -6817,9 +6447,6 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
     grassUniforms.uTime.value = t;
     citySignboard.stepCount(dt, !introSweep.active || introSweep.elapsed >= 0.24);
-    if (!ogMode && !prefersReducedMotion) {
-      floatingSkyBanner.step(t);
-    }
 
     const overview = !ogMode && !fp.active && (cam.el > 0.96 || cam.zoom < 0.62);
     if (overview !== isWideOverview) {
@@ -6829,7 +6456,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(innerWidth, innerHeight, false);
     }
-    publicSpace.step(overview || prefersReducedMotion ? 0 : t, worldAtmosphere.getState());
+
+    publicSpace.step(prefersReducedMotion ? 0 : t, worldAtmosphere.getState());
 
     // 1. Step all world entities (vehicles, contraptions, landmarks) & villagers FIRST
     // so passenger riding poses, doorway beacons, and remote peers lock onto exact frame-t transforms!
@@ -7611,7 +7239,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
       if (!handledByFpSwoop) {
         skyDome.visible = false;
-        const camDist = 240;
+        const bounds = orbitBounds(cam.zoom,cam.el,camera.right/BASE_FRUSTUM,BASE_FRUSTUM);
+        const camDist = bounds.distance;
+        camera.far = bounds.far;
+        oceanMesh.scale.set(bounds.waterScale,1,bounds.waterScale);
         const horiz = Math.cos(cam.el) * camDist;
         camera.position.set(
           cam.tx + Math.sin(cam.az) * horiz,
@@ -7732,8 +7363,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       }
     }
 
+    // Preserve fog appearance when pulling the orthographic eye back to clear the water.
+    const orbitView = !fp.active && !introSweep.usingFpCam;
+    const baseFog = scene.fog.density;
+    if (orbitView) scene.fog.density *= Math.min(1,240/camera.position.distanceTo(orbitFocus.set(cam.tx,cam.ty,cam.tz)));
     if (!isWideOverview && usePostProcessing && composer) composer.render();
-    else renderer.render(scene, fp.active || introSweep.usingFpCam ? fpCamera : camera);
+    else renderer.render(scene, orbitView ? camera : fpCamera);
+    scene.fog.density = baseFog;
 
     if (!firstFrameNotified) {
       firstFrameNotified = true;

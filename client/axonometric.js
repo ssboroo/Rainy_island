@@ -59,11 +59,11 @@ export function renderBlocks(blocks, pixels, angle=.48, tilt=.59) {
   return {canvas,left:l,top:t,width:W*norm,height:H*norm};
 }
 
-export function buildingImage(blueprint) {
+export function buildingImage(blueprint,angle,tilt) {
   const unit=.43;
   const boxes=blueprint.ops.filter(op=>op.op==="box").map(op=>[
     unit*op.x0,unit*op.y0,unit*op.z0,unit*op.x1,unit*op.y1,unit*op.z1,
     blueprint.palette[op.color]||"#e1dccd",
   ]);
-  return renderBlocks(boxes,14);
+  return renderBlocks(boxes,14,angle,tilt);
 }

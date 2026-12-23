@@ -1,4 +1,4 @@
-import { UB_PARKING, UB_STREETS } from "../src/ub_streets.ts";
+import { UB_PARKING, UB_STREETS, TUUL_OUTLINE } from "../src/ub_streets.ts";
 // Улаанбаатар — Minimal HUD: Live Mini-Map, Photo Mode, Tour Hub, Clean Settings & Secret Owner Control Room Panel
 import {
   RAINY_DISTRICTS,
@@ -58,6 +58,7 @@ export function createWorldHudV3({
     return RAINY_DISTRICTS.find((d) => d.id === best?.district) || RAINY_DISTRICTS[0];
   }
 
+  const mapUnitsPerWidth = 172 / .46;
   function drawMiniMap() {
     if (!miniCanvas) return;
     const ctx = miniCanvas.getContext("2d");
@@ -65,7 +66,7 @@ export function createWorldHudV3({
     const h = miniCanvas.height;
     const cx = w * 0.5;
     const cy = h * 0.5;
-    const scale = (w * 0.44) / 135;
+    const scale = w / mapUnitsPerWidth;
 
     ctx.clearRect(0, 0, w, h);
 
@@ -75,6 +76,13 @@ export function createWorldHudV3({
     ctx.arc(cx, cy, w * 0.48, 0, Math.PI * 2);
     ctx.fill();
 
+    ctx.beginPath();
+    for (const [x,z] of TUUL_OUTLINE) ctx.lineTo(cx+x*scale,cy+z*scale);
+    ctx.closePath();
+    ctx.fillStyle = "#277693";
+    ctx.fill();
+    ctx.fillStyle = "#f7be71";
+    ctx.fillRect(cx-1,cy+108*scale,2,26*scale);
     ctx.strokeStyle = "rgba(175, 193, 207, 0.42)";
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -108,8 +116,8 @@ export function createWorldHudV3({
     ctx.fill();
 
     // Current camera/player marker
-    const curX = Math.max(-130, Math.min(130, lastCamState.tx || 0));
-    const curZ = Math.max(-130, Math.min(130, lastCamState.tz || 0));
+    const curX = Math.max(-165, Math.min(165, lastCamState.tx || 0));
+    const curZ = Math.max(-165, Math.min(165, lastCamState.tz || 0));
     const mx = cx + curX * scale;
     const my = cy + curZ * scale;
     ctx.fillStyle = "#f5efe2";
@@ -136,9 +144,9 @@ export function createWorldHudV3({
     const rect = miniCanvas.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-    const wx = Math.max(-120, Math.min(120, nx * 130));
-    const wz = Math.max(-120, Math.min(120, ny * 130));
-    world.focusOn?.(wx, wz, { zoom: 0.92 });
+    const wx = Math.max(-165, Math.min(165, nx * mapUnitsPerWidth / 2));
+    const wz = Math.max(-165, Math.min(165, ny * mapUnitsPerWidth / 2));
+    world.focusOn?.(wx, wz, 0.92);
   });
   miniExpandBtn?.addEventListener("click", () => onOpenMap?.());
 
@@ -320,7 +328,7 @@ export function createWorldHudV3({
 
     if (activeSettingsTab === "environment") {
       const env = world.getEnvironmentState?.() || {
-        timeOfDay: "midday",
+        timeOfDay: "dusk",
         weather: "clear",
         season: "summer",
         ulaanbaatarSync: false,
@@ -542,7 +550,7 @@ export function createWorldHudV3({
     locationOverrides: {},
     customTours: [],
     worldSettings: {
-      timeOfDay: "midday",
+      timeOfDay: "dusk",
       weather: "clear",
       season: "summer",
       ulaanbaatarSync: false,
@@ -1008,7 +1016,7 @@ export function createWorldHudV3({
 
     // Tab 4: World Settings (persisted server defaults)
     const ws = worldConfigState.worldSettings || {
-      timeOfDay: "midday",
+      timeOfDay: "dusk",
       weather: "clear",
       season: "summer",
       ulaanbaatarSync: false,
