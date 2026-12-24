@@ -201,3 +201,19 @@ body.canvas-city :is(#cam-controls,#rw-minimap-wrap,.bottom-dock,[data-nav-view=
   #portfolio-dialog:has(.remote-apps) [data-folio-action="open-works"] {grid-column:1/-1}
   #portfolio-dialog:has(.remote-apps) .project-pager {margin-top:12px;padding-top:10px}
 }
+
+/* Keep the northern skyline clear on phones. */
+@media(max-width:760px) {
+  body:not(.canvas-city):not([data-walk-mobile="1"]) #city-hud {
+    top:auto;right:auto;left:10px;bottom:max(12px,env(safe-area-inset-bottom))
+  }
+}
+@media(max-width:1070px) and (max-height:539px) {
+  #cam-controls {top:auto;bottom:max(10px,env(safe-area-inset-bottom));right:10px;left:auto;gap:5px}
+  body.canvas-city #city-hud {top:auto;bottom:12px;left:10px;right:auto;max-width:calc(100vw - 84px)}
+  body:not(.canvas-city) #city-hud {top:auto;bottom:12px;left:10px;right:auto}
+  #rw-minimap-wrap {display:none}
+}
+@media(max-width:640px) and (max-height:539px) {
+  body:not(.canvas-city) #city-hud {display:none}
+}

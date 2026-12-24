@@ -1,3 +1,4 @@
+import { skyBlocks, skyAnchor, SKY_TITLE } from "./sky_banner.js";
 import { createUlaanbaatarPublicSpace } from "./ub_public_space.js";
 import { UB_CITY_LAYOUT, UB_FOUNTAINS, UB_PARKING, bridgeHeight, riverBarrier } from "../../src/ub_streets.ts";
 // GeminIsland — Endless Sunlit Voxel World Engine.
@@ -3051,6 +3052,25 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   const publicSpace = createUlaanbaatarPublicSpace();
   scene.add(publicSpace.group);
 
+  // A single draw call, independent of daylight and fog. No click or walk target.
+  const blocks = skyBlocks();
+  const banner = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(), new THREE.MeshBasicMaterial({fog:false, toneMapped:false}), blocks.length,
+  );
+  const transform = new THREE.Object3D();
+  const tint = new THREE.Color();
+  blocks.forEach(([x,y,z,w,h,d,color],i) => {
+    transform.position.set(x,y,z);
+    transform.scale.set(w,h,d);
+    transform.updateMatrix();
+    banner.setMatrixAt(i,transform.matrix);
+    banner.setColorAt(i,tint.set(color));
+  });
+  banner.name = SKY_TITLE;
+  banner.raycast = () => {};
+  let anchor = skyAnchor(w0,h0);
+  scene.add(banner);
+
   // Scattered scenic perimeter Meadow Groves + Coastal Shoreline Boulders (batched into 1 static mesh)
   const perimeterTreesGroup = new THREE.Group();
   scene.add(perimeterTreesGroup);
@@ -3240,7 +3260,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   function getHomeZoom() {
     const w = canvas.clientWidth || window.innerWidth || 1280;
     const h = Math.max(1, canvas.clientHeight || window.innerHeight || 800);
-    return homeZoom(w/h);
+    return homeZoom(w/h,h);
   }
 
   function getBaseFpFov() {
@@ -4692,10 +4712,6 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
     for (let pass = 0; pass < 2; pass++) {
       pushOut(CITY_SIGN_POS[0], CITY_SIGN_POS[1], 1.85);
-      for (let column=-8;column<=8;column+=2) {
-        pushOut(column,-30,3.8);
-        pushOut(column,-27,3.55);
-      }
       for (const towerX of [-8,-5,5,8]) pushOut(towerX,54,4);
 
       for (const fountain of UB_FOUNTAINS) pushOut(fountain.x, fountain.z, fountain.radius + 0.38);
@@ -5540,7 +5556,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   }
 
   function zoomAt(factor, clientX, clientY) {
-    const next = Math.min(3.4, Math.max(0.22, cam.goalZoom * factor));
+    const next = Math.min(3.4, Math.max(Math.min(.22,getHomeZoom()), cam.goalZoom * factor));
     const p = screenToGround(clientX, clientY);
     if (p && Math.hypot(p[0] - cam.goalTx, p[1] - cam.goalTz) < 135) {
       const k = 1 - cam.goalZoom / next;
@@ -6249,7 +6265,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (fp.active) exitFirstPerson(false);
     if (typeof tx === "number") cam.goalTx = tx;
     if (typeof tz === "number") cam.goalTz = tz;
-    if (typeof zoom === "number") cam.goalZoom = Math.min(3.4, Math.max(0.22, zoom));
+    if (typeof zoom === "number") cam.goalZoom = Math.min(3.4, Math.max(Math.min(.22,getHomeZoom()), zoom));
     if (typeof az === "number") cam.goalAz = az;
     if (typeof el === "number") cam.goalEl = Math.max(MIN_EL, Math.min(MAX_EL, el));
     cam.goalTy = typeof ty === "number" ? ty : lowAngleTargetY(cam.goalEl);
@@ -6311,6 +6327,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activeMaxDpr));
     renderer.setSize(w, h, false);
     const aspect = w / h;
+    anchor = skyAnchor(w,h);
     const nextHomeZoom = getHomeZoom();
     if (Math.abs(cam.goalZoom - lastHomeZoom) < .001 && Math.abs(cam.goalEl - HOME_EL) < .001)
       cam.goalZoom = nextHomeZoom;
@@ -6462,6 +6479,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     // 1. Step all world entities (vehicles, contraptions, landmarks) & villagers FIRST
     // so passenger riding poses, doorway beacons, and remote peers lock onto exact frame-t transforms!
     const preInside = interiorSystem.isInside();
+    banner.visible = !preInside;
+    const bob = prefersReducedMotion ? 0 : .42 * Math.sin(t * .56);
+    banner.position.set(anchor.x,anchor.y + bob,anchor.z);
+    banner.scale.setScalar(anchor.size);
+    const skyYaw = fp.active ? Math.atan2(fp.x-anchor.x,fp.z-anchor.z) : cam.az;
+    banner.rotation.set(fp.active ? 0 : -.5*cam.el,skyYaw,0,"YXZ");
     const preFocusX = fp.active ? fp.x : cam.tx;
     const preFocusZ = fp.active ? fp.z : cam.tz;
     const preActiveAz = fp.active ? fp.yaw : cam.az;

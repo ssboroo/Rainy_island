@@ -205,5 +205,17 @@ export function createLandscape(){
     for(let j=0;j<5;j++)add(x,3.24+j*.34,z,9-j*1.42,.38,9-j*1.42,j===4?"#ab542b":"#f3eee7");
     add(x,1.43,z+5.6,2.34,2.88,.38,"#d27831");
   }
+  // Northern garden. Leave the centre walk open between the avenue and square.
+  add(0,.044,-27.5,3.8,.08,18.4,"#dacdb4");
+  add(0,.042,-28,20,.076,2.8,"#e1d7c2");
+  for (const side of [-1,1]) {
+    for (const z of [-33,-23]) {
+      add(side*6.5,.12,z,6.8,.22,6.1,"#b8c596");
+      add(side*6.5,.25,z,6.2,.12,5.5,"#719552");
+      tree(side*7.8,z,4.9,1,.3);
+      tree(side*5.2,z+.8,3.8,4,.3);
+      lamp(side*2.4,z,0);
+    }
+  }
   return {solid,lights,water,halos,ripples,shade};
 }

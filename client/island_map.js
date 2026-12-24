@@ -1,3 +1,4 @@
+import { skyBlocks, skyAnchor } from "./voxel/sky_banner.js";
 import { renderBlocks } from "./axonometric.js";
 import { createLandscape } from "./voxel/island_landscape.js";
 import { clampPointToIsland } from "./voxel/island_surface.js";
@@ -14,6 +15,8 @@ export function createMapBackdrop(ctx,project) {
     blocks.push([x-a,y-h/2,z-b,x+a,y+h/2,z+b,col]);
   }
   const img=renderBlocks(blocks,6,HOME_AZ,Math.sin(HOME_EL));
+  const banner=renderBlocks(skyBlocks().map(([x,y,z,w,h,d,color])=>
+    [x-w/2,y-h/2,z-d/2,x+w/2,y+h/2,z+d/2,color]),12,.015,Math.sin(HOME_EL/2));
   const shore=[[-13,"#105582"],[-8,"#178597"],[-5,"#72babc"],[-3,"#def6e3"],[-2,"#cfc3a3"],[1,"#819f56"]].map(([m,color])=>{
     const path=Array.from({length:240},(_,i)=>{
       const a=Math.PI*i/120;
@@ -38,6 +41,11 @@ export function createMapBackdrop(ctx,project) {
         for(const [x,z] of path)ctx.lineTo(...project(x,z));
         ctx.closePath();ctx.fillStyle=color;ctx.fill();
       }
+    },
+    sky(width,height,scale){
+      const {x,y,z,size}=skyAnchor(width,height);
+      const [a,b]=project(x,z,y), unit=scale*size;
+      ctx.drawImage(banner.canvas,a+banner.left*unit,b+banner.top*unit,banner.width*unit,banner.height*unit);
     },
     scenery(scale){
       const [a,b]=project(0,0);

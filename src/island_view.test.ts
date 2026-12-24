@@ -1,6 +1,8 @@
 import test from "node:test";
 import { strict as assert } from "node:assert";
-import { orbitBounds, HOME_EL, homeZoom } from "../client/voxel/island_view.js";
+import { skyBlocks, skyAnchor, SKY_TITLE } from "../client/voxel/sky_banner.js";
+import { createUlaanbaatarPublicSpace } from "../client/voxel/ub_public_space.js";
+import { orbitBounds, HOME_AZ, HOME_EL, HOME_TX, HOME_TZ, homeZoom } from "../client/voxel/island_view.js";
 import { createLandscape, ridgeHeight } from "../client/voxel/island_landscape.js";
 import { TUUL_CROSSINGS, riverSection, riverBarrier, bridgeHeight, UB_STREETS } from "./ub_streets";
 const THREE = await import(import.meta.resolve("three"));
@@ -12,7 +14,7 @@ test("entire orthographic viewport can see the ocean at all orbit limits", () =>
   for (const [width,height] of [[2048,983],[1920,1080],[3440,1440],[390,844],[820,1180]]) {
     const aspect = width/height;
     const cam = new THREE.OrthographicCamera(-34*aspect,34*aspect,34,-34,12,980);
-    for (const zoom of [.22,.23,.32,.43,.59,.85,1.45,2.4,3.4,homeZoom(aspect)]) {
+    for (const zoom of [.22,.23,.32,.43,.59,.85,1.45,2.4,3.4,homeZoom(aspect,height)]) {
       for (const el of [.135,.195,.26,.32,.38,HOME_EL,.45,.455,.59,.8,1.01,1.24]) {
         const bounds = orbitBounds(zoom,el,aspect);
         const target = new THREE.Vector3(0,Math.max(0,.32-el)*14,22);
@@ -60,5 +62,44 @@ test("ridge is behind the city and all scenery instances have a valid volume",()
     assert.ok(box.slice(0,6).every(Number.isFinite));
     assert.ok(box.slice(3,6).every((n:number)=>n>0));
     assert.match(String(box[6]),/^#[a-f\d]{6}$/i);
+  }
+});
+
+test("the north garden behind the palace has a clear centre path, no extra hall or lights",()=>{
+  const { group } = createUlaanbaatarPublicSpace();
+  const mat = new THREE.Matrix4();
+  let pavers = 0;
+  for(const mesh of group.children){
+    if(!mesh.isInstancedMesh) continue;
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,mat);
+      const [x,y,z] = mat.elements.slice(12);
+      if(Math.abs(x)>10 || z < -36 || z > -20) continue;
+      const top=y+mat.elements[5]/2;
+      assert.ok(top<6, "Only the trees and lamps belong north of the square");
+      if(Math.abs(x)<1.8){
+        assert.ok(top<.2, "The path to the palace must remain unobstructed");
+        pavers++;
+      }
+    }
+  }
+  assert.ok(pavers>0);
+});
+
+test("the original cloud lettering clears the city toolbar at the home camera",()=>{
+  assert.equal(SKY_TITLE,"RAINY ISLAND");
+  const blocks=skyBlocks();
+  assert.ok(blocks.length>0);
+  for (const [width,height] of [[2048,983],[1440,850],[1280,620],[844,390],[667,375],[320,568],[390,844],[430,932]]) {
+    const {x,y,z,size}=skyAnchor(width,height);
+    const scale=height*homeZoom(width/height,height)/68;
+    const offset=(x-HOME_TX)*Math.cos(HOME_AZ)-(z-HOME_TZ)*Math.sin(HOME_AZ);
+    const depth=(x-HOME_TX)*Math.sin(HOME_AZ)+(z-HOME_TZ)*Math.cos(HOME_AZ);
+    const centre=height/2+scale*(depth*Math.sin(HOME_EL)-(y+.42)*Math.cos(HOME_EL));
+    for(const [bx,by,bz,w,h,d] of blocks){
+      assert.ok(Math.abs(offset+size*bx)+size*w/2<width/(2*scale));
+      const top=(by+h/2)*Math.cos(HOME_EL/2)-(bz-d/2)*Math.sin(HOME_EL/2);
+      assert.ok(centre-scale*size*top > (width<=1070 && height>=540 ? 103 : 56),String(width));
+    }
   }
 });

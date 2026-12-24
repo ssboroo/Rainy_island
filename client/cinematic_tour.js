@@ -92,7 +92,7 @@ export function buildGuidedTourStops(tourId, locale = "mn") {
           ? "Сүхбаатарын талбайгаас сэдэвлэсэн хотын төв."
           : "A city center inspired by Sükhbaatar Square.",
         x: 0,
-        z: -24,
+        z: 5,
         zoom: 0.84,
         az: 0.72,
         el: 0.58,

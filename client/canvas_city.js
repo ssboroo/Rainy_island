@@ -169,7 +169,7 @@ const backdrop=createMapBackdrop(g,project);
 function paint() {
   frame=null;
   const projects=getAllPortfolioProjects();
-  scale=height/68*homeZoom(width/height)*focus.zoom;
+  scale=height/68*homeZoom(width/height,height)*focus.zoom;
   backdrop.ground(width,height);
   let seed=17;
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -206,6 +206,7 @@ function paint() {
     g.fillStyle="#ffbe61";g.strokeStyle="#623c14";g.lineWidth=1.8;
     g.beginPath();g.arc(a,top-8,5.8,0,Math.PI*2);g.fill();g.stroke();
   }
+  backdrop.sky(width,height,scale);
   const target=targets.find(item=>item.p.id===(hovered||selected));
   if(target) label(target.a,target.top-22,target.p.title,true);
 }

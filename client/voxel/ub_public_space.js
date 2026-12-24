@@ -147,20 +147,9 @@ export function createUlaanbaatarPublicSpace() {
       }
     }
   }
-  // North portico and stepped colonnade of the Government Palace.
+  // The interactive civic hall at the origin is the only palace.
   const add = (...cell) => stone.push(cell);
   const cream = "#e8dfc9", bronze = "#93653a";
-  add(0,3,-30,19,6,6,cream);
-  for (let k=0;k<5;k++) add(0,.13+k*.25,-26-k*.4,17-k,.25,4,"#c5bba9");
-  for(let k=-8;k<=8;k++) {
-    add(k,3.65,-26.94,.66,3.9,.16,"#394657");
-    add(k,3.66,-25.5,.33,5,.34,cream);
-    add(k,6.05,-25.5,.55,.32,.55,bronze);
-  }
-  add(0,6.41,-29,20,.52,8.5,cream);
-  add(0,6.88,-29,8,.46,8.6,bronze);
-  add(0,8.2,-29,.1,3,.1,cream);
-  ["#ca353b","#2870b5","#ca353b"].forEach((c,i)=>add(.32+i*.62,9.12,-29,.62,.95,.09,c));
   // Blue Sky's tapering sail and Shangri-La's paired wings.
   const lit = [];
   for(let f=0;f<24;f++) {
@@ -179,13 +168,6 @@ export function createUlaanbaatarPublicSpace() {
       else stone.push(cell);
     }
     if(f===0) add(x,1,54,4,2,7,bronze);
-  }
-  // Blue copper roof and illuminated colonnade around the central square.
-  for(let k=0;k<4;k++){
-    add(0,7+k*.47,-29,20-2*k,.48,8.8-k*1.45,k===0?cream:"#28608d");
-  }
-  for(let k=-8;k<9;k+=2) {
-    landscape.lights.push([k+.38,3.38,-26.71,.62,3.55,.14,"#ffd990"]);
   }
   for(let x=-12;x<=12;x+=2){
     add(x,.084,9,.054,.02,55,"#bfa994");
